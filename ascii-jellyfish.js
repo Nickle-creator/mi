@@ -6,6 +6,7 @@
   const introNote = document.getElementById('jellyfishIntro');
   const dialogue = document.getElementById('jellyfishDialogue');
   const dialogueCopy = dialogue?.querySelector('.jellyfish-dialogue__copy');
+  const sting = document.querySelector('.jerry-sting');
   let stingTimer = 0;
   const arrivalIntro = !!introNote && document.documentElement.classList.contains('jellyfish-arrival');
 
@@ -715,15 +716,18 @@
     dialogueTimer = window.setTimeout(hideDialogue, ms);
   }
   function stingAt(x, y) {
+    if (!sting) return;
     const rect = root.getBoundingClientRect();
     const cx = rect.left + rect.width * 0.48, cy = rect.top + rect.height * 0.36;
     const angle = Math.atan2(y - cy, x - cx) * 180 / Math.PI;
-    root.style.setProperty('--sting-angle', `${angle.toFixed(1)}deg`);
-    root.classList.remove('is-stinging');
-    void root.offsetWidth;
-    root.classList.add('is-stinging');
+    sting.style.setProperty('--sting-angle', `${angle.toFixed(1)}deg`);
+    sting.style.left = `${Math.round(x)}px`;
+    sting.style.top = `${Math.round(y)}px`;
+    sting.classList.remove('is-stinging');
+    void sting.offsetWidth;
+    sting.classList.add('is-stinging');
     window.clearTimeout(stingTimer);
-    stingTimer = window.setTimeout(() => root.classList.remove('is-stinging'), 760);
+    stingTimer = window.setTimeout(() => sting.classList.remove('is-stinging'), 760);
   }
   /* lines caused directly by something the reader did (switching theme, playing music) skip the throttle */
   const speak = (text, ms) => { if (!inkRunning) showDialogue(text, ms); };
