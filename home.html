@@ -500,15 +500,26 @@
   @media (max-width:600px){ .jellyfish-intro{ width:min(12rem,calc(100vw - 24px)); padding:.8rem .85rem .7rem; } .jellyfish-intro__copy{ font-size:1.05rem; } }
   @media (prefers-reduced-motion:reduce){ .jellyfish-intro{ transition:none !important; } }
   .jellyfish-dialogue[hidden]{ display:none !important; }
-  .jellyfish-dialogue{ position:fixed; z-index:56; width:max-content; max-width:min(15rem,calc(100vw - 24px)); padding:.55rem .85rem; color:var(--ink); background:var(--print); border:1px solid var(--rule); border-radius:12px; opacity:0; transition:opacity .2s ease; pointer-events:none; }
-  .jellyfish-dialogue.is-visible{ opacity:1; }
-  .jellyfish-dialogue__copy{ font:400 1.05rem/1.25 var(--serif); }
-  /* small pointer toward Jerry */
-  .jellyfish-dialogue::after{ content:''; position:absolute; top:calc(var(--tail-y,50%) - 5px); left:-6px; width:10px; height:10px; background:var(--print); border:solid var(--rule); border-width:0 0 1px 1px; transform:rotate(45deg); }
-  .jellyfish-dialogue.is-left::after{ left:auto; right:-6px; border-width:1px 1px 0 0; }
+  .jellyfish-dialogue{ position:fixed; z-index:56; width:max-content; max-width:min(13rem,calc(100vw - 24px)); padding:.7rem .9rem .62rem; color:var(--ink); background:var(--print); border:1px solid var(--burn); box-shadow:5px 5px 0 var(--rule); opacity:0; transform:translate3d(-6px,6px,0) rotate(-.9deg) scale(.96); transform-origin:0 var(--tail-y,50%); transition:opacity .28s var(--ease2),transform .45s cubic-bezier(.3,1.4,.5,1); pointer-events:none; }
+  .jellyfish-dialogue.is-left{ transform-origin:100% var(--tail-y,50%); transform:translate3d(6px,6px,0) rotate(.9deg) scale(.96); }
+  .jellyfish-dialogue.is-visible{ opacity:1; transform:none; }
+  /* tape strip + the little pointer that aims at Jerry */
+  .jellyfish-dialogue::before{ content:'Jerry · Jellyfish'; display:block; margin-bottom:.3rem; padding-bottom:.28rem; border-bottom:1px solid var(--rule); color:var(--burn); font:500 .5rem/1.2 var(--sans); letter-spacing:.16em; text-transform:uppercase; }
+  .jellyfish-dialogue::after{ content:''; position:absolute; top:calc(var(--tail-y,50%) - 6px); left:-7px; width:11px; height:11px; background:var(--print); border:solid var(--burn); border-width:0 0 1px 1px; transform:rotate(45deg); }
+  .jellyfish-dialogue.is-left::after{ left:auto; right:-7px; border-width:1px 1px 0 0; }
+  .jellyfish-dialogue__copy{ font:400 1.1rem/1.15 var(--serif); letter-spacing:.005em; }
   /* while the ink is out he and his bubble stay on top of it */
   html.jellyfish-inked #asciiJellyfish{ z-index:210; }
   html.jellyfish-inked .jellyfish-dialogue{ z-index:211; }
+  /* the sting: a burst of electric-blue spikes where he hits you, plus a quick flash */
+  .jellyfish-sting{ position:fixed; z-index:205; width:15rem; height:15rem; margin:-7.5rem 0 0 -7.5rem; pointer-events:none; border-radius:50%;
+    background:repeating-conic-gradient(from var(--rot,0deg), rgba(205,228,255,.98) 0 2.5deg, transparent 2.5deg 18deg);
+    -webkit-mask-image:radial-gradient(circle, #000 6%, transparent 68%); mask-image:radial-gradient(circle, #000 6%, transparent 68%);
+    animation:stingBurst .55s cubic-bezier(.15,.8,.2,1) both; }
+  .jellyfish-sting::after{ content:''; position:absolute; inset:36%; border-radius:50%; background:radial-gradient(circle, #fff 0, rgba(150,190,255,.8) 45%, transparent 72%); }
+  @keyframes stingBurst{ 0%{ transform:scale(.15); opacity:1; } 35%{ opacity:1; } 100%{ transform:scale(1.35); opacity:0; } }
+  .jellyfish-flash{ position:fixed; inset:0; z-index:204; pointer-events:none; background:rgba(150,190,255,.5); animation:stingFlash .4s ease-out both; }
+  @keyframes stingFlash{ 0%{ opacity:1; } 100%{ opacity:0; } }
   @media (prefers-reduced-motion:reduce){ .jellyfish-dialogue{ transition:none !important; } }
   #arrivalSky{display:none}
   html.jellyfish-arrival #arrivalSky{display:block;position:fixed;inset:0;z-index:35;pointer-events:none;background:linear-gradient(rgba(210,154,82,.18),rgba(217,120,138,.08)),#07080c;animation:arrival-fade .55s .12s ease forwards}

@@ -700,18 +700,30 @@
   function hideDialogue() {
     if (!dialogue || dialogue.hidden) return;
     dialogue.classList.remove('is-visible');
-    window.clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(() => { dialogue.hidden = true; }, reducedMotion ? 0 : 220);
+    window.clearTimeout(typeTimer); window.clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(() => { dialogue.hidden = true; }, reducedMotion ? 0 : 320);
   }
+  let typeTimer = 0;
   function showDialogue(text, ms = 3000) {
     if (!dialogue || !dialogueCopy) return;
-    window.clearTimeout(dialogueTimer); window.clearTimeout(hideTimer);
+    window.clearTimeout(dialogueTimer); window.clearTimeout(hideTimer); window.clearTimeout(typeTimer);
     lastSayAt = performance.now();
-    dialogueCopy.textContent = text;
+    /* typed-out text: the rest stays in the layout (invisible) so the bubble never resizes while typing */
+    const typed = document.createElement('span'), rest = document.createElement('span');
+    rest.style.visibility = 'hidden';
+    dialogueCopy.replaceChildren(typed, rest);
     dialogue.hidden = false;
     positionDialogue();
     requestAnimationFrame(() => dialogue.classList.add('is-visible'));
-    dialogueTimer = window.setTimeout(hideDialogue, ms);
+    if (reducedMotion) { typed.textContent = text; }
+    else {
+      let n = 0; rest.textContent = text;
+      (function type() {
+        n++; typed.textContent = text.slice(0, n); rest.textContent = text.slice(n);
+        if (n < text.length) typeTimer = window.setTimeout(type, 30);
+      })();
+    }
+    dialogueTimer = window.setTimeout(hideDialogue, ms + (reducedMotion ? 0 : text.length * 30));
   }
   /* lines caused directly by something the reader did (switching theme, playing music) skip the throttle */
   const speak = (text, ms) => { if (!inkRunning) showDialogue(text, ms); };
@@ -775,7 +787,7 @@
     g.fillStyle = grad; g.fillRect(0, 0, 64, 64); }
   const smoothstep = (a, b, v) => { const n = clamp((v - a) / (b - a), 0, 1); return n * n * (3 - 2 * n); };
 
-  function startInk() {
+  function startInk(px, py) {
     inkRunning = true; inkCooldownUntil = performance.now() + 60000;
     showDialogue('Okay. That is enough.', 1500);
     if (reducedMotion) { window.setTimeout(() => { inkRunning = false; speak('Please be gentle.', 2400); }, 2200); return; }
@@ -785,19 +797,49 @@
     view.className = 'jellyfish-ink';
     view.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:200;pointer-events:none;';
     document.body.appendChild(view);
+    document.documentElement.classList.add('jellyfish-inked');
     const vctx = view.getContext('2d'), octx = off.getContext('2d', { willReadFrequently: true });
     const blobs = Array.from({ length: 70 }, () => ({ a: Math.random() * 6.283, k: 0.35 + Math.random() * 0.8, r0: 3 + Math.random() * 6, rg: 0.03 + Math.random() * 0.1 }));
     const t0 = performance.now();
     let origin = null, said = false;
-    const GROW_AT = 900, GROW = 1600, HOLD_UNTIL = 4300, DRAIN = 2500;
+    const GROW_AT = 1000, GROW = 1600, HOLD_UNTIL = 4400, DRAIN = 2500, LUNGE_AT = 520;
+    const jet = []; let lunged = false, stung = false;
     angryShake = 1;
+    /* wind up: he pulls back from where you poked him */
+    { const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.3, d = Math.hypot(cx - px, cy - py) || 1;
+      dartVX = (cx - px) / d * 260; dartVY = (cy - py) / d * 260; }
     (function frame(now) {
       const t = now - t0;
       angry = Math.min(1, t / 700) * (t < HOLD_UNTIL + DRAIN * 0.6 ? 1 : Math.max(0, 1 - (t - HOLD_UNTIL - DRAIN * 0.6) / 900));
+      if (t > LUNGE_AT && !lunged) { /* the lunge: straight at the spot you poked, tentacles trailing */
+        lunged = true; angryShake = 0.6;
+        const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.3, d = Math.hypot(px - cx, py - cy) || 1;
+        dartVX = (px - cx) / d * 1500; dartVY = (py - cy) / d * 1500; excite = 1; glow = 1;
+      }
+      if (lunged && !origin && t < GROW_AT + 200) { /* ink squirts out behind him as he goes */
+        jet.push({ x: (currentX + W * SCALE * 0.5) / SC, y: (currentY + H * SCALE * 0.4) / SC, r: 3 });
+        if (jet.length > 40) jet.shift();
+      }
+      if (t > GROW_AT - 120 && !stung) { /* contact: flash, spikes, and the page itself jolts */
+        stung = true;
+        const burst = document.createElement('div'); burst.className = 'jellyfish-sting';
+        burst.style.left = px + 'px'; burst.style.top = py + 'px'; burst.style.setProperty('--rot', Math.round(Math.random() * 18) + 'deg');
+        const flash = document.createElement('div'); flash.className = 'jellyfish-flash';
+        document.body.append(burst, flash);
+        window.setTimeout(() => { burst.remove(); flash.remove(); }, 700);
+        document.querySelector('main')?.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-7px,4px)' }, { transform: 'translate(6px,-5px)' }, { transform: 'translate(-4px,2px)' }, { transform: 'translate(0,0)' }], { duration: 340, easing: 'ease-out' });
+      }
       if (t > GROW_AT && !origin) {
         angryShake = 0.35;
         document.documentElement.classList.add('jellyfish-inked');
-        origin = [(currentX + W * SCALE * 0.5) / SC, (currentY + H * SCALE * 0.3) / SC];
+        origin = [px / SC, py / SC]; /* the flood spreads from the spot he stung */
+      }
+      if (!origin && jet.length) { /* before the flood: just the squirt of ink behind him */
+        octx.globalCompositeOperation = 'source-over'; octx.clearRect(0, 0, w, h); octx.globalCompositeOperation = 'lighter'; octx.globalAlpha = 0.5;
+        for (const j of jet) { j.r += 0.35; octx.drawImage(sprite, j.x - j.r, j.y - j.r, j.r * 2, j.r * 2); octx.drawImage(sprite, j.x - j.r, j.y - j.r, j.r * 2, j.r * 2); }
+        const src = octx.getImageData(0, 0, w, h), out = vctx.createImageData(w, h), sd = src.data, od = out.data;
+        for (let i = 0; i < sd.length; i += 4) { const d = sd[i] / 255, a = smoothstep(0.28, 0.4, d); if (a <= 0) continue; const depth = clamp((d - 0.3) / 0.55, 0, 1); od[i] = 34 - 29 * depth; od[i + 1] = 78 - 66 * depth; od[i + 2] = 190 - 126 * depth; od[i + 3] = a * 255; }
+        vctx.putImageData(out, 0, 0);
       }
       if (origin) {
         const u = clamp((t - GROW_AT) / GROW, 0, 1), e = 1 - Math.pow(1 - u, 3);
@@ -805,6 +847,7 @@
         const maxD = Math.hypot(Math.max(origin[0], w - origin[0]), Math.max(origin[1], h - origin[1])) * 1.1;
         octx.globalCompositeOperation = 'source-over'; octx.clearRect(0, 0, w, h);
         octx.globalCompositeOperation = 'lighter'; octx.globalAlpha = 0.5;
+        for (const j of jet) { j.r += 0.35; octx.drawImage(sprite, j.x - j.r, j.y - j.r, j.r * 2, j.r * 2); octx.drawImage(sprite, j.x - j.r, j.y - j.r, j.r * 2, j.r * 2); }
         const rc = maxD * 1.45 * e;
         for (let n = 0; n < 3; n++) octx.drawImage(sprite, origin[0] - rc, origin[1] - rc, rc * 2, rc * 2);
         for (const b of blobs) {
@@ -925,7 +968,7 @@
       if (inkRunning) return;
       const now = performance.now();
       pokeTimes = pokeTimes.filter((x) => now - x < 14000); pokeTimes.push(now);
-      if (pokeTimes.length >= 5 && now > inkCooldownUntil) { pokeTimes = []; startInk(); return; }
+      if (pokeTimes.length >= 5 && now > inkCooldownUntil) { pokeTimes = []; startInk(e.clientX, e.clientY); return; }
       showDialogue(POKE_SEQ[Math.min(pokeTimes.length, POKE_SEQ.length) - 1], 1800);
       if (reducedMotion) return;
       const d = Math.hypot(dx, dy) || 1;
