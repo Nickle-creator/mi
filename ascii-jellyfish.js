@@ -6,6 +6,7 @@
   const introNote = document.getElementById('jellyfishIntro');
   const dialogue = document.getElementById('jellyfishDialogue');
   const dialogueCopy = dialogue?.querySelector('.jellyfish-dialogue__copy');
+  let stingTimer = 0;
   const arrivalIntro = !!introNote && document.documentElement.classList.contains('jellyfish-arrival');
 
   /* ------------------------------------------------------------------
@@ -713,6 +714,17 @@
     requestAnimationFrame(() => dialogue.classList.add('is-visible'));
     dialogueTimer = window.setTimeout(hideDialogue, ms);
   }
+  function stingAt(x, y) {
+    const rect = root.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.48, cy = rect.top + rect.height * 0.36;
+    const angle = Math.atan2(y - cy, x - cx) * 180 / Math.PI;
+    root.style.setProperty('--sting-angle', `${angle.toFixed(1)}deg`);
+    root.classList.remove('is-stinging');
+    void root.offsetWidth;
+    root.classList.add('is-stinging');
+    window.clearTimeout(stingTimer);
+    stingTimer = window.setTimeout(() => root.classList.remove('is-stinging'), 760);
+  }
   /* lines caused directly by something the reader did (switching theme, playing music) skip the throttle */
   const speak = (text, ms) => { if (!inkRunning) showDialogue(text, ms); };
   /* automatic lines: skipped while he is busy, you are scrolling fast, or the arrival note is up */
@@ -926,6 +938,7 @@
       const now = performance.now();
       pokeTimes = pokeTimes.filter((x) => now - x < 14000); pokeTimes.push(now);
       if (pokeTimes.length >= 5 && now > inkCooldownUntil) { pokeTimes = []; startInk(); return; }
+      stingAt(e.clientX, e.clientY);
       showDialogue(POKE_SEQ[Math.min(pokeTimes.length, POKE_SEQ.length) - 1], 1800);
       if (reducedMotion) return;
       const d = Math.hypot(dx, dy) || 1;

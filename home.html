@@ -510,6 +510,12 @@
   html.jellyfish-inked #asciiJellyfish{ z-index:210; }
   html.jellyfish-inked .jellyfish-dialogue{ z-index:211; }
   @media (prefers-reduced-motion:reduce){ .jellyfish-dialogue{ transition:none !important; } }
+  .jerry-sting{ position:absolute; left:43%; top:33%; width:8.5rem; height:1.6rem; opacity:0; pointer-events:none; transform-origin:0 50%; transform:rotate(var(--sting-angle,18deg)) scaleX(.2); }
+  .jerry-sting::before{ content:''; position:absolute; left:0; top:.62rem; width:7.2rem; height:.22rem; background:linear-gradient(90deg,rgba(217,120,138,.1),var(--burn),#f6d27b); clip-path:polygon(0 38%,82% 38%,82% 0,100% 50%,82% 100%,82% 62%,0 62%); box-shadow:0 0 .5rem rgba(217,120,138,.8); }
+  .jerry-sting::after{ content:'✦'; position:absolute; right:.2rem; top:-.08rem; color:#f6d27b; font:1.2rem/1 var(--serif); text-shadow:0 0 .5rem var(--burn); }
+  #asciiJellyfish.is-stinging .jerry-sting{ animation:jerry-sting .72s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes jerry-sting{ 0%{ opacity:0; transform:rotate(var(--sting-angle,18deg)) scaleX(.15); } 18%{ opacity:1; transform:rotate(var(--sting-angle,18deg)) scaleX(1.08); } 45%{ opacity:1; transform:rotate(var(--sting-angle,18deg)) scaleX(.92); } 100%{ opacity:0; transform:rotate(var(--sting-angle,18deg)) scaleX(.15); } }
+  @media (prefers-reduced-motion:reduce){ #asciiJellyfish.is-stinging .jerry-sting{ animation:jerry-sting .4s ease both; } }
   #arrivalSky{display:none}
   html.jellyfish-arrival #arrivalSky{display:block;position:fixed;inset:0;z-index:35;pointer-events:none;background:linear-gradient(rgba(210,154,82,.18),rgba(217,120,138,.08)),#07080c;animation:arrival-fade .55s .12s ease forwards}
   #arrivalSky div{position:absolute;inset:-4%;background:url('art/hero-starry.webp') center/cover no-repeat;animation:arrival-drift 1.8s linear forwards}
@@ -522,6 +528,7 @@
 
 <div id="asciiJellyfish" class="ascii-jellyfish" aria-hidden="true">
   <canvas class="ascii-jellyfish__canvas" width="648" height="616">A 3D ASCII jellyfish.</canvas>
+  <span class="jerry-sting" aria-hidden="true"></span>
 </div>
 <div id="arrivalSky" aria-hidden="true"><div></div></div>
 <aside id="jellyfishIntro" class="jellyfish-intro" role="status" aria-live="polite" hidden>
