@@ -57,7 +57,7 @@
   const smooth = (a, b, v) => { const n = clamp((v - a) / (b - a), 0, 1); return n * n * (3 - 2 * n); };
   const fract = (v) => v - Math.floor(v);
 
-  let paletteMix = 0;
+  let paletteMix = 0, angry = 0, angryShake = 0;
   let targetPaletteMix = document.documentElement.dataset.theme === 'night' ? 0 : 1;
   const NIGHT_ACCENT = [217, 120, 138];
   const NIGHT_CORE = [243, 236, 223];
@@ -65,7 +65,9 @@
   const PAPER_CORE = [236, 62, 110];   /* hot rose highlights */
   const themeRgb = (core = false) => {
     const night = core ? NIGHT_CORE : NIGHT_ACCENT, paper = core ? PAPER_CORE : PAPER_ACCENT;
-    return night.map((value, i) => Math.round(value + (paper[i] - value) * paletteMix));
+    const base = night.map((value, i) => value + (paper[i] - value) * paletteMix);
+    const rage = core ? [200, 225, 255] : [120, 175, 255];
+    return base.map((value, i) => Math.round(value + (rage[i] - value) * angry));
   };
   const themeColor = (core = false) => `rgb(${themeRgb(core).join(', ')})`;
   const themeRgba = (core, alpha) => `rgba(${themeRgb(core).join(', ')}, ${alpha})`;
@@ -73,7 +75,7 @@
   const themeObserver = new MutationObserver(() => {
     const night = document.documentElement.dataset.theme === 'night';
     targetPaletteMix = night ? 0 : 1;
-    showDialogue(night ? 'Back to the dark.' : 'Ooh. Paper.', 2200);
+    speak(pick(night ? THEME_LINES.night : THEME_LINES.paper), 2200);
   });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
@@ -475,8 +477,8 @@
     if (reducedMotion || fastScrolling) return;
     moodSettleTimer = window.setTimeout(() => {
       applyMood(activeSpreadMood);
-      const line = SECTION_LINES[activeSpreadMood];
-      if (line && !spokenSections.has(activeSpreadMood) && say(line, 2600)) spokenSections.add(activeSpreadMood);
+      const pool = SECTION_LINES[activeSpreadMood];
+      if (pool && !spokenSections.has(activeSpreadMood) && say(pick(pool), 2600)) spokenSections.add(activeSpreadMood);
     }, 620);
   }
 
@@ -643,6 +645,7 @@
   };
 
   function setPosition(x, y, scale) {
+    if (angryShake > 0) { x += (Math.random() - 0.5) * 7 * angryShake; y += (Math.random() - 0.5) * 7 * angryShake; }
     root.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${(SCALE * scale).toFixed(3)})`;
     if (dialogue && !dialogue.hidden) positionDialogue();
   }
@@ -664,11 +667,19 @@
   /* ---- Jerry's speech bubble ----
      Lines come from: a greeting, the story sections, theme switches, being poked and being left alone.
      Automatic lines are throttled so he never talks over himself or while you scroll quickly. */
-  let hideTimer = 0, typeTimer = 0, lastSayAt = 0, pokes = 0, idleLines = 0, greeted = false;
+  let hideTimer = 0, lastSayAt = 0, idleLines = 0, greeted = false, endSaid = false, backSaid = false, deepest = 0, fastBursts = 0, slowSaid = false;
   const spokenSections = new Set();
-  const SECTION_LINES = { bright: 'Oh, this one is a good memory.', curious: 'Hmm. Curious.', sunglasses: 'Very cool.', wave: 'Hi there!', dreamy: 'Aww.' };
-  const POKE_LINES = ['Ouch!', 'Hey!', 'Rude.', 'That tickles.'];
-  const IDLE_LINES = ['You there?', 'Still here?', 'I will just float.'];
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const SECTION_LINES = {
+    bright: ['Oh, this one is a good memory.', 'Look at that smile.'],
+    curious: ['Hmm. Curious.', 'What are we looking at?'],
+    sunglasses: ['Very cool.', 'Look at you.'],
+    wave: ['Hi there!', 'Hello!'],
+    dreamy: ['Aww.', 'I could stay here a while.']
+  };
+  const POKE_SEQ = ['Ouch!', 'Hey!', 'Rude.', 'I am warning you.'];
+  const IDLE_LINES = ['You there?', 'Still here?', 'I will just float.', 'Take your time.', 'No rush. I live here.', 'Nice page, right?'];
+  const THEME_LINES = { paper: ['Ooh. Paper.', 'Bright in here.'], night: ['Back to the dark.', 'Ah, that is better.'] };
   const dialogueBusy = () => !dialogue.hidden && dialogue.classList.contains('is-visible');
   function positionDialogue() {
     if (!dialogue || dialogue.hidden) return;
@@ -688,32 +699,22 @@
   }
   function hideDialogue() {
     if (!dialogue || dialogue.hidden) return;
-    window.clearTimeout(typeTimer);
     dialogue.classList.remove('is-visible');
     window.clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(() => { dialogue.hidden = true; }, reducedMotion ? 0 : 320);
+    hideTimer = window.setTimeout(() => { dialogue.hidden = true; }, reducedMotion ? 0 : 220);
   }
   function showDialogue(text, ms = 3000) {
     if (!dialogue || !dialogueCopy) return;
-    window.clearTimeout(dialogueTimer); window.clearTimeout(hideTimer); window.clearTimeout(typeTimer);
+    window.clearTimeout(dialogueTimer); window.clearTimeout(hideTimer);
     lastSayAt = performance.now();
-    /* typed-out text: the rest stays in the layout (invisible) so the bubble never resizes while typing */
-    const typed = document.createElement('span'), rest = document.createElement('span');
-    rest.style.visibility = 'hidden';
-    dialogueCopy.replaceChildren(typed, rest);
+    dialogueCopy.textContent = text;
     dialogue.hidden = false;
     positionDialogue();
     requestAnimationFrame(() => dialogue.classList.add('is-visible'));
-    if (reducedMotion) { typed.textContent = text; }
-    else {
-      let n = 0; rest.textContent = text;
-      (function type() {
-        n++; typed.textContent = text.slice(0, n); rest.textContent = text.slice(n);
-        if (n < text.length) typeTimer = window.setTimeout(type, 30);
-      })();
-    }
-    dialogueTimer = window.setTimeout(hideDialogue, ms + (reducedMotion ? 0 : text.length * 30));
+    dialogueTimer = window.setTimeout(hideDialogue, ms);
   }
+  /* lines caused directly by something the reader did (switching theme, playing music) skip the throttle */
+  const speak = (text, ms) => { if (!inkRunning) showDialogue(text, ms); };
   /* automatic lines: skipped while he is busy, you are scrolling fast, or the arrival note is up */
   function say(text, ms) {
     if (fastScrolling || dialogueBusy() || (arrivalIntro && !introNote.hidden) || performance.now() - lastSayAt < 7000) return false;
@@ -763,6 +764,96 @@
     idleDrift = 0;
   }
 
+  /* ---- he has had enough: a cloud of deep blue ink fills the screen, then drains away ----
+     The ink is a tiny canvas (1/5 resolution) of overlapping soft blobs, thresholded so the edges look like spreading liquid,
+     then stretched over the viewport by CSS. Nothing heavy: ~100 sprite draws and ~40k pixels per frame, for six seconds. */
+  let pokeTimes = [], inkCooldownUntil = 0, inkRunning = false;
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 64;
+  { const g = sprite.getContext('2d'), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.5, 'rgba(255,255,255,.42)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64); }
+  const smoothstep = (a, b, v) => { const n = clamp((v - a) / (b - a), 0, 1); return n * n * (3 - 2 * n); };
+
+  function startInk() {
+    inkRunning = true; inkCooldownUntil = performance.now() + 60000;
+    showDialogue('Okay. That is enough.', 1500);
+    if (reducedMotion) { window.setTimeout(() => { inkRunning = false; speak('Please be gentle.', 2400); }, 2200); return; }
+    const SC = 5, w = Math.max(60, Math.ceil(innerWidth / SC)), h = Math.max(60, Math.ceil(innerHeight / SC));
+    const view = document.createElement('canvas'), off = document.createElement('canvas');
+    view.width = off.width = w; view.height = off.height = h;
+    view.className = 'jellyfish-ink';
+    view.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:200;pointer-events:none;';
+    document.body.appendChild(view);
+    const vctx = view.getContext('2d'), octx = off.getContext('2d', { willReadFrequently: true });
+    const blobs = Array.from({ length: 70 }, () => ({ a: Math.random() * 6.283, k: 0.35 + Math.random() * 0.8, r0: 3 + Math.random() * 6, rg: 0.03 + Math.random() * 0.1 }));
+    const t0 = performance.now();
+    let origin = null, said = false;
+    const GROW_AT = 900, GROW = 1600, HOLD_UNTIL = 4300, DRAIN = 2500;
+    angryShake = 1;
+    (function frame(now) {
+      const t = now - t0;
+      angry = Math.min(1, t / 700) * (t < HOLD_UNTIL + DRAIN * 0.6 ? 1 : Math.max(0, 1 - (t - HOLD_UNTIL - DRAIN * 0.6) / 900));
+      if (t > GROW_AT && !origin) {
+        angryShake = 0.35;
+        document.documentElement.classList.add('jellyfish-inked');
+        origin = [(currentX + W * SCALE * 0.5) / SC, (currentY + H * SCALE * 0.3) / SC];
+      }
+      if (origin) {
+        const u = clamp((t - GROW_AT) / GROW, 0, 1), e = 1 - Math.pow(1 - u, 3);
+        const drain = clamp((t - HOLD_UNTIL) / DRAIN, 0, 1), dz = drain * drain * (3 - 2 * drain);
+        const maxD = Math.hypot(Math.max(origin[0], w - origin[0]), Math.max(origin[1], h - origin[1])) * 1.1;
+        octx.globalCompositeOperation = 'source-over'; octx.clearRect(0, 0, w, h);
+        octx.globalCompositeOperation = 'lighter'; octx.globalAlpha = 0.5;
+        const rc = maxD * 1.45 * e;
+        for (let n = 0; n < 3; n++) octx.drawImage(sprite, origin[0] - rc, origin[1] - rc, rc * 2, rc * 2);
+        for (const b of blobs) {
+          const d = maxD * b.k * e, r = b.r0 + b.rg * maxD * e;
+          const x = origin[0] + Math.cos(b.a) * d, y = origin[1] + Math.sin(b.a) * d + dz * 8;
+          octx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
+          octx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
+        }
+        const src = octx.getImageData(0, 0, w, h), out = vctx.createImageData(w, h), sd = src.data, od = out.data;
+        const thr = 0.3 + dz * 1.15;
+        for (let y = 0; y < h; y++) {
+          const th = thr + (1 - y / h) * 0.9 * dz;          /* the top lets go first, so it drips downward */
+          for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4, d = sd[i] / 255, a = smoothstep(th - 0.05, th + 0.05, d);
+            if (a <= 0) continue;
+            const depth = clamp((d - th) / 0.55, 0, 1);
+            od[i] = 34 - 29 * depth; od[i + 1] = 78 - 66 * depth; od[i + 2] = 190 - 126 * depth; od[i + 3] = a * 255;
+          }
+        }
+        vctx.putImageData(out, 0, 0);
+        if (t > 2700 && !said) { said = true; showDialogue('You were warned.', 2200); }
+      }
+      if (t < HOLD_UNTIL + DRAIN + 80) requestAnimationFrame(frame);
+      else {
+        view.remove(); document.documentElement.classList.remove('jellyfish-inked');
+        angry = 0; angryShake = 0; inkRunning = false;
+        window.setTimeout(() => showDialogue('Sorry. I overreact.', 2600), 700);
+      }
+    })(t0);
+  }
+
+  /* ---- a few more things worth a comment ---- */
+  const bgMusic = document.getElementById('bgMusic');
+  let musicPlayed = false, musicPaused = false;
+  bgMusic?.addEventListener('play', () => { if (!musicPlayed) { musicPlayed = true; speak('Good song.', 2400); } });
+  bgMusic?.addEventListener('pause', () => { if (musicPlayed && !musicPaused) { musicPaused = true; speak('Aw. I was dancing.', 2600); } });
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = performance.now(); return; }
+    if (hiddenAt && performance.now() - hiddenAt > 20000) window.setTimeout(() => say('Oh, you are back.', 2400), 900);
+  });
+  window.setTimeout(() => say('Still reading? I am touched.', 3000), 150000);
+  function commentOnScroll() {
+    const d = depthOnPage();
+    deepest = Math.max(deepest, d);
+    if (!endSaid && d > 0.94) { endSaid = true; window.setTimeout(() => say('That is the end. Go back up?', 3000), 700); }
+    if (!backSaid && deepest > 0.5 && d < 0.04) { backSaid = true; window.setTimeout(() => say('Back at the top. Again?', 2600), 700); }
+  }
+
   const wake = () => { lastActive = performance.now(); };
 
   function onScroll() {
@@ -776,7 +867,9 @@
     scheduleIdleDialogue();
     wake();
     if (reducedMotion) return;
+    commentOnScroll();
     if (speed > 1.25) {
+      if (!fastScrolling && ++fastBursts === 4 && !slowSaid) { slowSaid = true; window.setTimeout(() => say('Slow down. You will miss things.', 3000), 1200); }
       fastScrolling = true;
       root.dataset.scroll = 'fast';
       window.clearTimeout(moodSettleTimer);
@@ -829,7 +922,11 @@
     const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.27;
     const dx = cx - e.clientX, dy = cy - e.clientY;
     if (Math.hypot(dx, dy) < 190 * SCALE) {
-      showDialogue(POKE_LINES[Math.min(pokes++, POKE_LINES.length - 1) === 0 ? 0 : 1 + Math.floor(Math.random() * (POKE_LINES.length - 1))], 1800);
+      if (inkRunning) return;
+      const now = performance.now();
+      pokeTimes = pokeTimes.filter((x) => now - x < 14000); pokeTimes.push(now);
+      if (pokeTimes.length >= 5 && now > inkCooldownUntil) { pokeTimes = []; startInk(); return; }
+      showDialogue(POKE_SEQ[Math.min(pokeTimes.length, POKE_SEQ.length) - 1], 1800);
       if (reducedMotion) return;
       const d = Math.hypot(dx, dy) || 1;
       excite = 1;
