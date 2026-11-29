@@ -716,18 +716,19 @@
     dialogueTimer = window.setTimeout(hideDialogue, ms);
   }
   function stingAt(x, y) {
-    if (!sting) return;
+    const target = sting || document.querySelector('.jerry-sting');
+    if (!target) return;
     const rect = root.getBoundingClientRect();
     const cx = rect.left + rect.width * 0.48, cy = rect.top + rect.height * 0.36;
     const angle = Math.atan2(y - cy, x - cx) * 180 / Math.PI;
-    sting.style.setProperty('--sting-angle', `${angle.toFixed(1)}deg`);
-    sting.style.left = `${Math.round(x)}px`;
-    sting.style.top = `${Math.round(y)}px`;
-    sting.classList.remove('is-stinging');
-    void sting.offsetWidth;
-    sting.classList.add('is-stinging');
+    target.style.setProperty('--sting-angle', `${angle.toFixed(1)}deg`);
+    target.style.left = `${Math.round(x)}px`;
+    target.style.top = `${Math.round(y)}px`;
+    target.classList.remove('is-stinging');
+    void target.offsetWidth;
+    target.classList.add('is-stinging');
     window.clearTimeout(stingTimer);
-    stingTimer = window.setTimeout(() => sting.classList.remove('is-stinging'), 760);
+    stingTimer = window.setTimeout(() => target.classList.remove('is-stinging'), 760);
   }
   /* lines caused directly by something the reader did (switching theme, playing music) skip the throttle */
   const speak = (text, ms) => { if (!inkRunning) showDialogue(text, ms); };
