@@ -646,7 +646,7 @@
 
   function setPosition(x, y, scale) {
     if (angryShake > 0) { x += (Math.random() - 0.5) * 7 * angryShake; y += (Math.random() - 0.5) * 7 * angryShake; }
-    root.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${(SCALE * scale).toFixed(3)})`;
+    root.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${(SCALE * scale * (1 + puff)).toFixed(3)})`;
     if (dialogue && !dialogue.hidden) positionDialogue();
   }
 
@@ -669,17 +669,25 @@
      Automatic lines are throttled so he never talks over himself or while you scroll quickly. */
   let hideTimer = 0, lastSayAt = 0, idleLines = 0, greeted = false, endSaid = false, backSaid = false, deepest = 0, fastBursts = 0, slowSaid = false;
   const spokenSections = new Set();
+  const idleStart = Math.floor(Math.random() * 11);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const SECTION_LINES = {
-    bright: ['Oh, this one is a good memory.', 'Look at that smile.'],
-    curious: ['Hmm. Curious.', 'What are we looking at?'],
-    sunglasses: ['Very cool.', 'Look at you.'],
-    wave: ['Hi there!', 'Hello!'],
-    dreamy: ['Aww.', 'I could stay here a while.']
+    bright: ['Oh, this one is a good memory.', 'Look at that smile.', 'I would frame this one.'],
+    curious: ['Hmm. Curious.', 'What are we looking at?', 'There is a story here.'],
+    sunglasses: ['Very cool.', 'Look at you.', 'Stylish.'],
+    wave: ['Hi there!', 'Hello!', 'Wave back. Go on.'],
+    dreamy: ['Aww.', 'I could stay here a while.', 'Is it getting dusty in here?']
   };
   const POKE_SEQ = ['Ouch!', 'Hey!', 'Rude.', 'I am warning you.'];
-  const IDLE_LINES = ['You there?', 'Still here?', 'I will just float.', 'Take your time.', 'No rush. I live here.', 'Nice page, right?'];
-  const THEME_LINES = { paper: ['Ooh. Paper.', 'Bright in here.'], night: ['Back to the dark.', 'Ah, that is better.'] };
+  const POKE_AFTER = ['Again?!', 'I have more ink.', 'Do not test me.'];
+  const hr = new Date().getHours();
+  const IDLE_LINES = [
+    'You there?', 'Still here?', 'I will just float.', 'Take your time.', 'No rush. I live here.', 'Nice page, right?',
+    'Fun fact: I have no brain. It is great.', 'Fun fact: I am mostly water. So are you.', 'Fun fact: some of my cousins never die.',
+    'I do not have bones either.', 'Careful. I sting. Allegedly.',
+    hr >= 23 || hr < 5 ? 'It is late. Are you sleepy?' : hr < 12 ? 'Good morning, by the way.' : hr < 18 ? 'Nice afternoon for floating.' : 'Good evening.'
+  ];
+  const THEME_LINES = { paper: ['Ooh. Paper.', 'Bright in here.', 'My eyes. I have none, but still.'], night: ['Back to the dark.', 'Ah, that is better.', 'Lights out. Good.'] };
   const dialogueBusy = () => !dialogue.hidden && dialogue.classList.contains('is-visible');
   function positionDialogue() {
     if (!dialogue || dialogue.hidden) return;
@@ -739,7 +747,7 @@
       if (idleDialogueShown) return;
       if (fastScrolling || (arrivalIntro && !introNote.hidden) || dialogueBusy()) { scheduleIdleDialogue(); return; }
       idleDialogueShown = true;
-      showDialogue(IDLE_LINES[idleLines++ % IDLE_LINES.length], 3000);
+      showDialogue(IDLE_LINES[(idleStart + idleLines++ * 5) % IDLE_LINES.length], 3000);
     }, 12000);
   }
   function greet() {
@@ -779,7 +787,7 @@
   /* ---- he has had enough: a cloud of deep blue ink fills the screen, then drains away ----
      The ink is a tiny canvas (1/5 resolution) of overlapping soft blobs, thresholded so the edges look like spreading liquid,
      then stretched over the viewport by CSS. Nothing heavy: ~100 sprite draws and ~40k pixels per frame, for six seconds. */
-  let pokeTimes = [], inkCooldownUntil = 0, inkRunning = false;
+  let pokeTimes = [], inkCooldownUntil = 0, inkRunning = false, rages = 0, puff = 0;
   const sprite = document.createElement('canvas');
   sprite.width = sprite.height = 64;
   { const g = sprite.getContext('2d'), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -788,8 +796,8 @@
   const smoothstep = (a, b, v) => { const n = clamp((v - a) / (b - a), 0, 1); return n * n * (3 - 2 * n); };
 
   function startInk(px, py) {
-    inkRunning = true; inkCooldownUntil = performance.now() + 60000;
-    showDialogue('Okay. That is enough.', 1500);
+    inkRunning = true; rages++; pokeTimes = [];
+    showDialogue(rages > 1 ? 'That is it. AGAIN.' : 'Okay. That is enough.', 1400);
     if (reducedMotion) { window.setTimeout(() => { inkRunning = false; speak('Please be gentle.', 2400); }, 2200); return; }
     const SC = 5, w = Math.max(60, Math.ceil(innerWidth / SC)), h = Math.max(60, Math.ceil(innerHeight / SC));
     const view = document.createElement('canvas'), off = document.createElement('canvas');
@@ -803,16 +811,22 @@
     const t0 = performance.now();
     let origin = null, said = false;
     const GROW_AT = 1000, GROW = 1600, HOLD_UNTIL = 4400, DRAIN = 2500, LUNGE_AT = 520;
-    const jet = []; let lunged = false, stung = false;
+    const jet = []; let lunged = false, stung = false, frameN = 0, lineStage = 0;
     angryShake = 1;
+    tricks.tentacleFan(); tricks.pulseCascade(); /* wind-up: tentacles flare, bell pulses */
+    const burst = (name, ms) => window.setTimeout(() => { if (inkRunning) tricks[name](); }, ms);
+    burst('flash', 250);
     /* wind up: he pulls back from where you poked him */
     { const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.3, d = Math.hypot(cx - px, cy - py) || 1;
       dartVX = (cx - px) / d * 260; dartVY = (cy - py) / d * 260; }
     (function frame(now) {
       const t = now - t0;
+      puff = t < LUNGE_AT ? 0.22 * Math.sin(Math.min(1, t / LUNGE_AT) * Math.PI / 2) : Math.max(0.05, 0.22 - (t - LUNGE_AT) / 500 * 0.17) + 0.04 * Math.sin(t / 130) * (t < HOLD_UNTIL ? 1 : 0);
+      if (t > GROW_AT && t < HOLD_UNTIL && (frameN++ % 42) === 0) tricks[['barrelRoll', 'pulseCascade', 'tentacleFan', 'flash', 'corkscrew'][frameN % 5]]();
       angry = Math.min(1, t / 700) * (t < HOLD_UNTIL + DRAIN * 0.6 ? 1 : Math.max(0, 1 - (t - HOLD_UNTIL - DRAIN * 0.6) / 900));
       if (t > LUNGE_AT && !lunged) { /* the lunge: straight at the spot you poked, tentacles trailing */
         lunged = true; angryShake = 0.6;
+        corkscrew = Math.random() < 0.5 ? -0.8 : 0.8; ruffle = 1.3; tricks.corkscrew(); showDialogue('Take that!', 900);
         const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.3, d = Math.hypot(px - cx, py - cy) || 1;
         dartVX = (px - cx) / d * 1500; dartVY = (py - cy) / d * 1500; excite = 1; glow = 1;
       }
@@ -822,6 +836,7 @@
       }
       if (t > GROW_AT - 120 && !stung) { /* contact: flash, spikes, and the page itself jolts */
         stung = true;
+        tricks.flash(); tricks.bellBloom();
         const burst = document.createElement('div'); burst.className = 'jellyfish-sting';
         burst.style.left = px + 'px'; burst.style.top = py + 'px'; burst.style.setProperty('--rot', Math.round(Math.random() * 18) + 'deg');
         const flash = document.createElement('div'); flash.className = 'jellyfish-flash';
@@ -868,13 +883,15 @@
           }
         }
         vctx.putImageData(out, 0, 0);
-        if (t > 2700 && !said) { said = true; showDialogue('You were warned.', 2200); }
+        if (t > 2000 && lineStage === 0) { lineStage = 1; showDialogue(pick(['Ink attack!', 'Blue everything!', 'Swim in it.']), 1000); }
+        if (t > 2900 && lineStage === 1) { lineStage = 2; showDialogue('You were warned.', 1400); }
+        if (t > HOLD_UNTIL + 500 && lineStage === 2) { lineStage = 3; showDialogue(pick(['Now look what you made me do.', 'I did not want to do that.', 'It is draining. Finally.']), 1600); }
       }
       if (t < HOLD_UNTIL + DRAIN + 80) requestAnimationFrame(frame);
       else {
         view.remove(); document.documentElement.classList.remove('jellyfish-inked');
-        angry = 0; angryShake = 0; inkRunning = false;
-        window.setTimeout(() => showDialogue('Sorry. I overreact.', 2600), 700);
+        angry = 0; angryShake = 0; puff = 0; inkRunning = false; pokeTimes = [];
+        window.setTimeout(() => showDialogue(pick(['Sorry. I overreact.', 'I will wash that off later.', 'Do not tell the others.', 'That was not my best moment.']), 2600), 700);
       }
     })(t0);
   }
@@ -968,8 +985,10 @@
       if (inkRunning) return;
       const now = performance.now();
       pokeTimes = pokeTimes.filter((x) => now - x < 14000); pokeTimes.push(now);
-      if (pokeTimes.length >= 5 && now > inkCooldownUntil) { pokeTimes = []; startInk(e.clientX, e.clientY); return; }
-      showDialogue(POKE_SEQ[Math.min(pokeTimes.length, POKE_SEQ.length) - 1], 1800);
+      const need = rages ? 3 : 5; /* after the first time he is on edge */
+      if (pokeTimes.length >= need) { startInk(e.clientX, e.clientY); return; }
+      const seq = rages ? POKE_AFTER : POKE_SEQ;
+      showDialogue(seq[Math.min(pokeTimes.length, seq.length) - 1], 1800);
       if (reducedMotion) return;
       const d = Math.hypot(dx, dy) || 1;
       excite = 1;
