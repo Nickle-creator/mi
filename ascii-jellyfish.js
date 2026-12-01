@@ -493,6 +493,32 @@
   }, { threshold: [0.34, 0.55, 0.78], rootMargin: '-12% 0px -18% 0px' });
   document.querySelectorAll('[data-jerry]').forEach((spread) => spreadMoodObserver.observe(spread));
 
+
+  /* angry details (only while he is furious): brows, eyes, a jagged mouth, steam and swearing, all plain ASCII */
+  function drawAngry(time) {
+    if (angry < 0.05) return;
+    const pos = project(0, 0.76, 0.92);
+    if (!pos) return;
+    const x = pos.col * CELL_W + (Math.random() - 0.5) * 1.6, y = pos.row * CELL_H + (Math.random() - 0.5) * 1.6;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, angry * 1.4);
+    ctx.font = '700 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(0,0,0,.9)';
+    const put = (str, px, py, fill) => { ctx.fillStyle = fill; ctx.strokeText(str, px, py); ctx.fillText(str, px, py); };
+    put('\\   /', x, y - 15, '#ff8a96');          /* furrowed brows */
+    put('O   O', x, y, '#f2f7ff');                  /* glaring eyes */
+    put('/\\/\\/\\', x, y + 15, '#f2f7ff');         /* jagged, gritted mouth */
+    for (let i = 0; i < 3; i++) {                   /* steam puffing off the top of his bell */
+      const k = (time * 0.9 + i / 3) % 1;
+      ctx.globalAlpha = Math.min(1, angry * 1.4) * (1 - k) * 0.85;
+      put(i % 2 ? '*' : '~', x + (i - 1) * 26 + Math.sin(time * 6 + i * 2) * 4, y - 36 - k * 42, '#ffb3bb');
+    }
+    ctx.globalAlpha = Math.min(1, angry * 1.4);
+    put(['#@!', '%$&', '!?#', '@#%!'][Math.floor(time * 5) % 4], x + 46, y - 30, '#ff8a96'); /* swearing */
+    ctx.restore();
+  }
+
   /* ---------------- sim + render ---------------- */
   let frameCount = 0, lastHalo = -1;
 
@@ -578,6 +604,7 @@
       }
     }
     ctx.globalAlpha = 1;
+    drawAngry(t);
     drawParticles();
 
     // cheap soft halo (CSS filter instead of per-glyph shadowBlur)
@@ -667,7 +694,7 @@
   /* ---- Jerry's speech bubble ----
      Lines come from: a greeting, the story sections, theme switches, being poked and being left alone.
      Automatic lines are throttled so he never talks over himself or while you scroll quickly. */
-  let hideTimer = 0, lastSayAt = 0, idleLines = 0, greeted = false, endSaid = false, backSaid = false, deepest = 0, fastBursts = 0, slowSaid = false;
+  let hideTimer = 0, lastSayAt = 0, idleLines = 0, endSaid = false, backSaid = false, deepest = 0, fastBursts = 0, slowSaid = false;
   const spokenSections = new Set();
   const idleStart = Math.floor(Math.random() * 11);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -678,8 +705,8 @@
     wave: ['Hi there!', 'Hello!', 'Wave back. Go on.'],
     dreamy: ['Aww.', 'I could stay here a while.', 'Is it getting dusty in here?']
   };
-  const POKE_SEQ = ['Ouch!', 'Hey!', 'Rude.', 'I am warning you.'];
-  const POKE_AFTER = ['Again?!', 'I have more ink.', 'Do not test me.'];
+  const POKE_SEQ = ['Ouch!', 'Hey!', 'Rude.', 'Okay, that hurts.', 'I am warning you.', 'Stop it.', 'Last warning.'];
+  const POKE_AFTER = ['Again?!', 'I have more ink.', 'Do not test me.', 'Last. Warning.'];
   const hr = new Date().getHours();
   const IDLE_LINES = [
     'You there?', 'Still here?', 'I will just float.', 'Take your time.', 'No rush. I live here.', 'Nice page, right?',
@@ -750,11 +777,6 @@
       showDialogue(IDLE_LINES[(idleStart + idleLines++ * 5) % IDLE_LINES.length], 3000);
     }, 12000);
   }
-  function greet() {
-    if (greeted) return;
-    greeted = true;
-    window.setTimeout(() => showDialogue('Psst. Do not poke me.', 3200), 1400);
-  }
   let introDismissTimer = 0;
   function hideIntroNote() {
     if (!arrivalIntro || introNote.hidden) return;
@@ -763,7 +785,6 @@
     window.setTimeout(() => {
       introNote.hidden = true;
       document.documentElement.classList.remove('jellyfish-arrival');
-      greet();
     }, reducedMotion ? 30 : 500);
   }
   function showIntroNote() {
@@ -793,34 +814,74 @@
   { const g = sprite.getContext('2d'), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.5, 'rgba(255,255,255,.42)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = grad; g.fillRect(0, 0, 64, 64); }
-  const smoothstep = (a, b, v) => { const n = clamp((v - a) / (b - a), 0, 1); return n * n * (3 - 2 * n); };
+
+  /* The ink is typed, not painted: a hidden grid (one cell per character) holds how "wet" each spot is, and every cell is shown
+     as a character from the ramp  . : - = + * # % @  on deep blue. Glyphs come from a pre-drawn atlas, so a frame is ~6k cheap blits. */
+  const INK_RAMP = '.:-=+*#%@', INK_CW = 11, INK_CH = 18, INK_NB = 8;
+  let glyphAtlas = null;
+  function inkAtlas() {
+    if (glyphAtlas) return glyphAtlas;
+    const c = document.createElement('canvas'); c.width = INK_RAMP.length * INK_CW; c.height = INK_NB * INK_CH;
+    const g = c.getContext('2d'); g.font = '700 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let b = 0; b < INK_NB; b++) {
+      const k = b / (INK_NB - 1);
+      g.fillStyle = `rgb(${Math.round(160 - 110 * k)}, ${Math.round(205 - 105 * k)}, ${Math.round(255 - 55 * k)})`;
+      for (let i = 0; i < INK_RAMP.length; i++) g.fillText(INK_RAMP[i], i * INK_CW + INK_CW / 2, b * INK_CH + INK_CH / 2 + 1);
+    }
+    return (glyphAtlas = c);
+  }
+  const SHOCK = [
+    [' \\ | / ', '--(*)--', ' / | \\ '],
+    ['  .  \\ | /  .  ', ' .  \\  |  /  . ', '----- (@) -----', " '  /  |  \\  ' ", "  '  / | \\  '  "],
+    ['  .   .  \\ | /  .   .  ', ' .   \\    \\|/    /   . ', ' --- ----- (#) ----- --- ', " '   /    /|\\    \\   ' ", "  '   .  / | \\  .   '  "]
+  ];
 
   function startInk(px, py) {
     inkRunning = true; rages++; pokeTimes = [];
     showDialogue(rages > 1 ? 'That is it. AGAIN.' : 'Okay. That is enough.', 1400);
     if (reducedMotion) { window.setTimeout(() => { inkRunning = false; speak('Please be gentle.', 2400); }, 2200); return; }
-    const SC = 5, w = Math.max(60, Math.ceil(innerWidth / SC)), h = Math.max(60, Math.ceil(innerHeight / SC));
+    const vw = innerWidth, vh = innerHeight, cols = Math.ceil(vw / INK_CW), rows = Math.ceil(vh / INK_CH);
     const view = document.createElement('canvas'), off = document.createElement('canvas');
-    view.width = off.width = w; view.height = off.height = h;
+    view.width = vw; view.height = vh; off.width = cols; off.height = rows;
     view.className = 'jellyfish-ink';
     view.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:200;pointer-events:none;';
     document.body.appendChild(view);
     document.documentElement.classList.add('jellyfish-inked');
-    const vctx = view.getContext('2d'), octx = off.getContext('2d', { willReadFrequently: true });
-    const blobs = Array.from({ length: 70 }, () => ({ a: Math.random() * 6.283, k: 0.35 + Math.random() * 0.8, r0: 3 + Math.random() * 6, rg: 0.03 + Math.random() * 0.1 }));
+    const vctx = view.getContext('2d'), octx = off.getContext('2d', { willReadFrequently: true }), atlas = inkAtlas();
+    const BG = ['rgba(6,14,70,.45)', 'rgba(6,14,70,.78)', 'rgb(6,14,70)'];
+    const blobs = Array.from({ length: 70 }, () => ({ a: Math.random() * 6.283, k: 0.35 + Math.random() * 0.8, r0: 14 + Math.random() * 30, rg: 0.03 + Math.random() * 0.1 }));
+    const blob = (x, y, r) => { const rx = r / INK_CW, ry = r / INK_CH; octx.drawImage(sprite, x / INK_CW - rx, y / INK_CH - ry, rx * 2, ry * 2); };
     const t0 = performance.now();
-    let origin = null, said = false;
+    let origin = null;
     const GROW_AT = 1000, GROW = 1600, HOLD_UNTIL = 4400, DRAIN = 2500, LUNGE_AT = 520;
-    const jet = []; let lunged = false, stung = false, frameN = 0, lineStage = 0;
+    const jet = []; let lunged = false, stung = false, frameN = 0, lineStage = 0, tick = 0;
     angryShake = 1;
     tricks.tentacleFan(); tricks.pulseCascade(); /* wind-up: tentacles flare, bell pulses */
-    const burst = (name, ms) => window.setTimeout(() => { if (inkRunning) tricks[name](); }, ms);
-    burst('flash', 250);
+    window.setTimeout(() => { if (inkRunning) tricks.flash(); }, 250);
     /* wind up: he pulls back from where you poked him */
     { const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.3, d = Math.hypot(cx - px, cy - py) || 1;
       dartVX = (cx - px) / d * 260; dartVY = (cy - py) / d * 260; }
+    /* type the hidden wetness grid onto the screen */
+    function typeInk(thr, dz) {
+      const sd = octx.getImageData(0, 0, cols, rows).data;
+      vctx.clearRect(0, 0, vw, vh);
+      let lastBg = -1;
+      for (let y = 0; y < rows; y++) {
+        const th = thr + (1 - y / rows) * 0.9 * dz;          /* the top lets go first, so it drips downward */
+        for (let x = 0; x < cols; x++) {
+          const v = sd[(y * cols + x) * 4] / 255 - th;
+          if (v < -0.02) continue;
+          const vv = clamp((v + 0.02) / 0.75, 0, 1), n = ((x * 131 + y * 71 + (tick >> 2) * 17) % 7) / 7; /* shimmer */
+          const idx = clamp(Math.floor(vv * 8.99 - n * 3 * vv), 0, INK_RAMP.length - 1), bk = Math.min(INK_NB - 1, Math.floor(vv * 7.99));
+          const bg = vv > 0.55 ? 2 : vv > 0.3 ? 1 : vv > 0.12 ? 0 : -1;
+          if (bg >= 0) { if (bg !== lastBg) { vctx.fillStyle = BG[bg]; lastBg = bg; } vctx.fillRect(x * INK_CW, y * INK_CH, INK_CW, INK_CH); }
+          vctx.drawImage(atlas, idx * INK_CW, bk * INK_CH, INK_CW, INK_CH, x * INK_CW, y * INK_CH, INK_CW, INK_CH);
+        }
+      }
+    }
+    function drawJet() { for (const j of jet) { j.r += 1.8; blob(j.x, j.y, j.r); blob(j.x, j.y, j.r); } }
     (function frame(now) {
-      const t = now - t0;
+      const t = now - t0; tick++;
       puff = t < LUNGE_AT ? 0.22 * Math.sin(Math.min(1, t / LUNGE_AT) * Math.PI / 2) : Math.max(0.05, 0.22 - (t - LUNGE_AT) / 500 * 0.17) + 0.04 * Math.sin(t / 130) * (t < HOLD_UNTIL ? 1 : 0);
       if (t > GROW_AT && t < HOLD_UNTIL && (frameN++ % 42) === 0) tricks[['barrelRoll', 'pulseCascade', 'tentacleFan', 'flash', 'corkscrew'][frameN % 5]]();
       angry = Math.min(1, t / 700) * (t < HOLD_UNTIL + DRAIN * 0.6 ? 1 : Math.max(0, 1 - (t - HOLD_UNTIL - DRAIN * 0.6) / 900));
@@ -831,58 +892,44 @@
         dartVX = (px - cx) / d * 1500; dartVY = (py - cy) / d * 1500; excite = 1; glow = 1;
       }
       if (lunged && !origin && t < GROW_AT + 200) { /* ink squirts out behind him as he goes */
-        jet.push({ x: (currentX + W * SCALE * 0.5) / SC, y: (currentY + H * SCALE * 0.4) / SC, r: 3 });
+        jet.push({ x: currentX + W * SCALE * 0.5, y: currentY + H * SCALE * 0.4, r: 14 });
         if (jet.length > 40) jet.shift();
       }
-      if (t > GROW_AT - 120 && !stung) { /* contact: flash, spikes, and the page itself jolts */
+      if (t > GROW_AT - 120 && !stung) { /* contact: an ASCII shock burst where he hits you, and the page itself jolts */
         stung = true;
         tricks.flash(); tricks.bellBloom();
-        const burst = document.createElement('div'); burst.className = 'jellyfish-sting';
-        burst.style.left = px + 'px'; burst.style.top = py + 'px'; burst.style.setProperty('--rot', Math.round(Math.random() * 18) + 'deg');
-        const flash = document.createElement('div'); flash.className = 'jellyfish-flash';
-        document.body.append(burst, flash);
-        window.setTimeout(() => { burst.remove(); flash.remove(); }, 700);
+        const burst = document.createElement('pre'); burst.className = 'jellyfish-sting';
+        burst.style.left = px + 'px'; burst.style.top = py + 'px';
+        document.body.append(burst);
+        let f = 0; const next = () => { burst.textContent = SHOCK[Math.min(f, SHOCK.length - 1)].join('\n'); f++; };
+        next(); const iv = window.setInterval(next, 90);
+        window.setTimeout(() => { window.clearInterval(iv); burst.remove(); }, 640);
         document.querySelector('main')?.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-7px,4px)' }, { transform: 'translate(6px,-5px)' }, { transform: 'translate(-4px,2px)' }, { transform: 'translate(0,0)' }], { duration: 340, easing: 'ease-out' });
       }
       if (t > GROW_AT && !origin) {
         angryShake = 0.35;
-        document.documentElement.classList.add('jellyfish-inked');
-        origin = [px / SC, py / SC]; /* the flood spreads from the spot he stung */
+        origin = [px, py]; /* the flood spreads from the spot he stung */
       }
-      if (!origin && jet.length) { /* before the flood: just the squirt of ink behind him */
-        octx.globalCompositeOperation = 'source-over'; octx.clearRect(0, 0, w, h); octx.globalCompositeOperation = 'lighter'; octx.globalAlpha = 0.5;
-        for (const j of jet) { j.r += 0.35; octx.drawImage(sprite, j.x - j.r, j.y - j.r, j.r * 2, j.r * 2); octx.drawImage(sprite, j.x - j.r, j.y - j.r, j.r * 2, j.r * 2); }
-        const src = octx.getImageData(0, 0, w, h), out = vctx.createImageData(w, h), sd = src.data, od = out.data;
-        for (let i = 0; i < sd.length; i += 4) { const d = sd[i] / 255, a = smoothstep(0.28, 0.4, d); if (a <= 0) continue; const depth = clamp((d - 0.3) / 0.55, 0, 1); od[i] = 34 - 29 * depth; od[i + 1] = 78 - 66 * depth; od[i + 2] = 190 - 126 * depth; od[i + 3] = a * 255; }
-        vctx.putImageData(out, 0, 0);
+      if (tick % 2 === 0) { /* the ASCII ink updates at 30fps; Jerry himself still runs at full speed */
+        octx.globalCompositeOperation = 'source-over'; octx.clearRect(0, 0, cols, rows);
+        octx.globalCompositeOperation = 'lighter'; octx.globalAlpha = 0.5;
+        if (!origin && jet.length) { drawJet(); typeInk(0.3, 0); }
+        if (origin) {
+          const u = clamp((t - GROW_AT) / GROW, 0, 1), e = 1 - Math.pow(1 - u, 3);
+          const drain = clamp((t - HOLD_UNTIL) / DRAIN, 0, 1), dz = drain * drain * (3 - 2 * drain);
+          const maxD = Math.hypot(Math.max(origin[0], vw - origin[0]), Math.max(origin[1], vh - origin[1])) * 1.1;
+          drawJet();
+          const rc = maxD * 1.45 * e;
+          for (let n = 0; n < 3; n++) blob(origin[0], origin[1], rc);
+          for (const b of blobs) {
+            const d = maxD * b.k * e, r = b.r0 + b.rg * maxD * e;
+            const x = origin[0] + Math.cos(b.a) * d, y = origin[1] + Math.sin(b.a) * d + dz * 40;
+            blob(x, y, r); blob(x, y, r);
+          }
+          typeInk(0.3 + dz * 1.15, dz);
+        }
       }
       if (origin) {
-        const u = clamp((t - GROW_AT) / GROW, 0, 1), e = 1 - Math.pow(1 - u, 3);
-        const drain = clamp((t - HOLD_UNTIL) / DRAIN, 0, 1), dz = drain * drain * (3 - 2 * drain);
-        const maxD = Math.hypot(Math.max(origin[0], w - origin[0]), Math.max(origin[1], h - origin[1])) * 1.1;
-        octx.globalCompositeOperation = 'source-over'; octx.clearRect(0, 0, w, h);
-        octx.globalCompositeOperation = 'lighter'; octx.globalAlpha = 0.5;
-        for (const j of jet) { j.r += 0.35; octx.drawImage(sprite, j.x - j.r, j.y - j.r, j.r * 2, j.r * 2); octx.drawImage(sprite, j.x - j.r, j.y - j.r, j.r * 2, j.r * 2); }
-        const rc = maxD * 1.45 * e;
-        for (let n = 0; n < 3; n++) octx.drawImage(sprite, origin[0] - rc, origin[1] - rc, rc * 2, rc * 2);
-        for (const b of blobs) {
-          const d = maxD * b.k * e, r = b.r0 + b.rg * maxD * e;
-          const x = origin[0] + Math.cos(b.a) * d, y = origin[1] + Math.sin(b.a) * d + dz * 8;
-          octx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
-          octx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
-        }
-        const src = octx.getImageData(0, 0, w, h), out = vctx.createImageData(w, h), sd = src.data, od = out.data;
-        const thr = 0.3 + dz * 1.15;
-        for (let y = 0; y < h; y++) {
-          const th = thr + (1 - y / h) * 0.9 * dz;          /* the top lets go first, so it drips downward */
-          for (let x = 0; x < w; x++) {
-            const i = (y * w + x) * 4, d = sd[i] / 255, a = smoothstep(th - 0.05, th + 0.05, d);
-            if (a <= 0) continue;
-            const depth = clamp((d - th) / 0.55, 0, 1);
-            od[i] = 34 - 29 * depth; od[i + 1] = 78 - 66 * depth; od[i + 2] = 190 - 126 * depth; od[i + 3] = a * 255;
-          }
-        }
-        vctx.putImageData(out, 0, 0);
         if (t > 2000 && lineStage === 0) { lineStage = 1; showDialogue(pick(['Ink attack!', 'Blue everything!', 'Swim in it.']), 1000); }
         if (t > 2900 && lineStage === 1) { lineStage = 2; showDialogue('You were warned.', 1400); }
         if (t > HOLD_UNTIL + 500 && lineStage === 2) { lineStage = 3; showDialogue(pick(['Now look what you made me do.', 'I did not want to do that.', 'It is draining. Finally.']), 1600); }
@@ -984,8 +1031,8 @@
     if (Math.hypot(dx, dy) < 190 * SCALE) {
       if (inkRunning) return;
       const now = performance.now();
-      pokeTimes = pokeTimes.filter((x) => now - x < 14000); pokeTimes.push(now);
-      const need = rages ? 3 : 5; /* after the first time he is on edge */
+      pokeTimes = pokeTimes.filter((x) => now - x < 16000); pokeTimes.push(now);
+      const need = rages ? 5 : 8; /* it takes a lot of poking; after the first time he is on edge */
       if (pokeTimes.length >= need) { startInk(e.clientX, e.clientY); return; }
       const seq = rages ? POKE_AFTER : POKE_SEQ;
       showDialogue(seq[Math.min(pokeTimes.length, seq.length) - 1], 1800);
@@ -1006,7 +1053,6 @@
     positionDialogue();
   }, { passive: true });
   scheduleIdleDialogue();
-  if (!arrivalIntro) window.setTimeout(greet, 5000);
 
   const initialDepth = depthOnPage();
   scrollDepth = initialDepth;
