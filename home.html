@@ -509,10 +509,10 @@
   .jellyfish-dialogue.is-left::after{ left:auto; right:-7px; border-width:1px 1px 0 0; }
   .jellyfish-dialogue__copy{ font:400 1.1rem/1.15 var(--serif); letter-spacing:.005em; }
   /* while the ink is out he and his bubble stay on top of it */
-  html.jellyfish-inked #asciiJellyfish{ z-index:210; }
+  html.jellyfish-inked #asciiJellyfish{ z-index:210; filter:drop-shadow(0 0 5px rgba(2,8,45,.95)) drop-shadow(0 0 14px rgba(2,8,45,.7)); }
   html.jellyfish-inked .jellyfish-dialogue{ z-index:211; }
   /* the sting: an ASCII shock burst where he hits you */
-  .jellyfish-sting{ position:fixed; z-index:205; margin:0; transform:translate(-50%,-50%); pointer-events:none; white-space:pre; text-align:center; font:700 1.2rem/1.05 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#d6e8ff; text-shadow:0 0 .5rem #5f9bff, 0 0 1.2rem #3b6fe0; animation:stingBurst .64s cubic-bezier(.15,.8,.2,1) both; }
+  .jellyfish-sting{ position:fixed; z-index:205; margin:0; transform:translate(-50%,-50%); pointer-events:none; white-space:pre; text-align:center; font:700 .95rem/1.05 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#d6e8ff; text-shadow:0 0 .5rem #5f9bff, 0 0 1.2rem #3b6fe0; animation:stingBurst .64s cubic-bezier(.15,.8,.2,1) both; }
   @keyframes stingBurst{ 0%{ transform:translate(-50%,-50%) scale(.4); opacity:1; } 55%{ opacity:1; } 100%{ transform:translate(-50%,-50%) scale(1.5); opacity:0; } }
   @media (prefers-reduced-motion:reduce){ .jellyfish-dialogue{ transition:none !important; } }
   #arrivalSky{display:none}

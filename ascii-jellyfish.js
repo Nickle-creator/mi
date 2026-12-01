@@ -66,7 +66,7 @@
   const themeRgb = (core = false) => {
     const night = core ? NIGHT_CORE : NIGHT_ACCENT, paper = core ? PAPER_CORE : PAPER_ACCENT;
     const base = night.map((value, i) => value + (paper[i] - value) * paletteMix);
-    const rage = core ? [200, 225, 255] : [120, 175, 255];
+    const rage = core ? [255, 246, 232] : [255, 205, 160];
     return base.map((value, i) => Math.round(value + (rage[i] - value) * angry));
   };
   const themeColor = (core = false) => `rgb(${themeRgb(core).join(', ')})`;
@@ -494,31 +494,6 @@
   document.querySelectorAll('[data-jerry]').forEach((spread) => spreadMoodObserver.observe(spread));
 
 
-  /* angry details (only while he is furious): brows, eyes, a jagged mouth, steam and swearing, all plain ASCII */
-  function drawAngry(time) {
-    if (angry < 0.05) return;
-    const pos = project(0, 0.76, 0.92);
-    if (!pos) return;
-    const x = pos.col * CELL_W + (Math.random() - 0.5) * 1.6, y = pos.row * CELL_H + (Math.random() - 0.5) * 1.6;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, angry * 1.4);
-    ctx.font = '700 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(0,0,0,.9)';
-    const put = (str, px, py, fill) => { ctx.fillStyle = fill; ctx.strokeText(str, px, py); ctx.fillText(str, px, py); };
-    put('\\   /', x, y - 15, '#ff8a96');          /* furrowed brows */
-    put('O   O', x, y, '#f2f7ff');                  /* glaring eyes */
-    put('/\\/\\/\\', x, y + 15, '#f2f7ff');         /* jagged, gritted mouth */
-    for (let i = 0; i < 3; i++) {                   /* steam puffing off the top of his bell */
-      const k = (time * 0.9 + i / 3) % 1;
-      ctx.globalAlpha = Math.min(1, angry * 1.4) * (1 - k) * 0.85;
-      put(i % 2 ? '*' : '~', x + (i - 1) * 26 + Math.sin(time * 6 + i * 2) * 4, y - 36 - k * 42, '#ffb3bb');
-    }
-    ctx.globalAlpha = Math.min(1, angry * 1.4);
-    put(['#@!', '%$&', '!?#', '@#%!'][Math.floor(time * 5) % 4], x + 46, y - 30, '#ff8a96'); /* swearing */
-    ctx.restore();
-  }
-
   /* ---------------- sim + render ---------------- */
   let frameCount = 0, lastHalo = -1;
 
@@ -604,7 +579,6 @@
       }
     }
     ctx.globalAlpha = 1;
-    drawAngry(t);
     drawParticles();
 
     // cheap soft halo (CSS filter instead of per-glyph shadowBlur)
@@ -815,17 +789,18 @@
     grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.5, 'rgba(255,255,255,.42)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = grad; g.fillRect(0, 0, 64, 64); }
 
-  /* The ink is typed, not painted: a hidden grid (one cell per character) holds how "wet" each spot is, and every cell is shown
-     as a character from the ramp  . : - = + * # % @  on deep blue. Glyphs come from a pre-drawn atlas, so a frame is ~6k cheap blits. */
-  const INK_RAMP = '.,:;-=+*o', INK_CW = 9, INK_CH = 14, INK_NB = 8;
+  /* The ink is typed, not painted: a hidden grid (one tiny cell per character) holds how "wet" each spot is. It is shown as a
+     smooth deep-blue body with fine characters on top, tinted in many blues so it reads as one textured liquid, not as letters. */
+  const INK_RAMP = '.:;+=*', INK_CW = 6, INK_CH = 10, INK_NB = 14;
+  const INK_STOPS = [[30, 66, 190], [48, 100, 230], [80, 150, 255], [130, 196, 255], [200, 230, 255]];
   let glyphAtlas = null;
   function inkAtlas() {
     if (glyphAtlas) return glyphAtlas;
     const c = document.createElement('canvas'); c.width = INK_RAMP.length * INK_CW; c.height = INK_NB * INK_CH;
-    const g = c.getContext('2d'); g.font = '700 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const g = c.getContext('2d'); g.font = '600 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let b = 0; b < INK_NB; b++) {
-      const k = b / (INK_NB - 1);
-      g.fillStyle = `rgb(${Math.round(160 - 110 * k)}, ${Math.round(205 - 105 * k)}, ${Math.round(255 - 55 * k)})`;
+      const k = b / (INK_NB - 1) * (INK_STOPS.length - 1), i0 = Math.min(INK_STOPS.length - 2, Math.floor(k)), f = k - i0;
+      g.fillStyle = `rgb(${INK_STOPS[i0].map((v, j) => Math.round(v + (INK_STOPS[i0 + 1][j] - v) * f)).join(',')})`;
       for (let i = 0; i < INK_RAMP.length; i++) g.fillText(INK_RAMP[i], i * INK_CW + INK_CW / 2, b * INK_CH + INK_CH / 2 + 1);
     }
     return (glyphAtlas = c);
@@ -848,8 +823,11 @@
     document.body.appendChild(view);
     document.documentElement.classList.add('jellyfish-inked');
     const vctx = view.getContext('2d'), octx = off.getContext('2d', { willReadFrequently: true }), atlas = inkAtlas();
-    const BG = ['rgba(5,12,60,.22)', 'rgba(5,12,60,.5)', 'rgba(5,12,60,.8)'];
-    const blobs = Array.from({ length: 70 }, () => ({ a: Math.random() * 6.283, k: 0.35 + Math.random() * 0.8, r0: 14 + Math.random() * 30, rg: 0.03 + Math.random() * 0.1 }));
+    const tint = document.createElement('canvas'); tint.width = cols; tint.height = rows;
+    const tctx = tint.getContext('2d'), tid = tctx.createImageData(cols, rows), gcode = new Uint8Array(cols * rows), gcol = new Uint8Array(cols * rows);
+    /* the sting: long tapering arms that whip out of the contact point, and a flood that follows them */
+    const arms = Array.from({ length: 18 }, (_, i) => ({ a: i / 18 * 6.283 + Math.random() * 0.25, len: 0.5 + Math.random() * 0.75, w: 0.6 + Math.random() * 0.8, bend: (Math.random() - 0.5) * 1.1 }));
+    const blobs = Array.from({ length: 110 }, () => ({ a: Math.random() * 6.283, k: 0.2 + Math.random() * 0.95, r0: 8 + Math.random() * 20, rg: 0.015 + Math.random() * 0.06 }));
     const blob = (x, y, r) => { const rx = r / INK_CW, ry = r / INK_CH; octx.drawImage(sprite, x / INK_CW - rx, y / INK_CH - ry, rx * 2, ry * 2); };
     const t0 = performance.now();
     let origin = null;
@@ -861,24 +839,31 @@
     /* wind up: he pulls back from where you poked him */
     { const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.3, d = Math.hypot(cx - px, cy - py) || 1;
       dartVX = (cx - px) / d * 260; dartVY = (cy - py) / d * 260; }
-    /* type the hidden wetness grid onto the screen */
-    const bg0 = (vv) => (vv > 0.12 ? 0 : -1);
-    function typeInk(thr, dz) {
-      const sd = octx.getImageData(0, 0, cols, rows).data;
-      vctx.clearRect(0, 0, vw, vh);
-      let lastBg = -1;
+    /* type the hidden wetness grid onto the screen: smooth body first, characters on top */
+    function typeInk(thr, dz, time) {
+      const sd = octx.getImageData(0, 0, cols, rows).data, tdat = tid.data;
+      gcode.fill(255);
       for (let y = 0; y < rows; y++) {
         const th = thr + (1 - y / rows) * 0.9 * dz;          /* the top lets go first, so it drips downward */
         for (let x = 0; x < cols; x++) {
-          const v = sd[(y * cols + x) * 4] / 255 - th;
-          if (v < -0.02) continue;
-          const vv = clamp((v + 0.02) / 0.75, 0, 1), n = ((x * 131 + y * 71 + (tick >> 2) * 17) % 7) / 7; /* shimmer */
-          if (n > 0.3 + vv * 1.1) { if (bg0(vv) >= 0) {} continue; }
-          const idx = clamp(Math.floor(vv * 8.99 - n * 3 * vv), 0, INK_RAMP.length - 1), bk = Math.min(INK_NB - 1, Math.floor(vv * 7.99));
-          const bg = vv > 0.6 ? 2 : vv > 0.35 ? 1 : vv > 0.12 ? 0 : -1;
-          if (bg >= 0) { if (bg !== lastBg) { vctx.fillStyle = BG[bg]; lastBg = bg; } vctx.fillRect(x * INK_CW, y * INK_CH, INK_CW, INK_CH); }
-          vctx.drawImage(atlas, idx * INK_CW, bk * INK_CH, INK_CW, INK_CH, x * INK_CW, y * INK_CH, INK_CW, INK_CH);
+          const i = y * cols + x, v = sd[i * 4] / 255 - th;
+          if (v <= 0) { tdat[i * 4 + 3] = 0; continue; }
+          const vv = clamp(v / 0.9, 0, 1);
+          const n = clamp(0.5 + 0.22 * Math.sin(x * 0.09 + time * 0.0008) + 0.2 * Math.sin(y * 0.13 - time * 0.0006 + x * 0.05) + 0.14 * Math.sin((x + y * 1.7) * 0.31 + time * 0.0011), 0, 1); /* slow drifting current */
+          const al = vv * vv * (3 - 2 * vv) * 0.96, k = 0.2 + n * 0.8;
+          const k2 = k * k; tdat[i * 4] = 4 + 40 * k2; tdat[i * 4 + 1] = 12 + 110 * k2; tdat[i * 4 + 2] = 70 + 170 * k; tdat[i * 4 + 3] = al * 255;
+          const h = ((x * 374761 + y * 668265) >>> 0) % 100 / 100;
+          if (vv < 0.12 || h > 0.12 + vv * 0.36) continue;
+          gcode[i] = clamp(Math.floor(vv * 6.5 + (h - 0.5) * 2), 0, INK_RAMP.length - 1);
+          gcol[i] = clamp(Math.round((n * 0.55 + vv * 0.15 + h * 0.3) * (INK_NB - 1) * 0.8), 0, INK_NB - 1);
         }
+      }
+      tctx.putImageData(tid, 0, 0);
+      vctx.clearRect(0, 0, vw, vh);
+      vctx.imageSmoothingEnabled = true; vctx.imageSmoothingQuality = 'high'; vctx.filter = 'blur(4px)'; vctx.drawImage(tint, 0, 0, vw, vh); vctx.filter = 'none';
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        const i = y * cols + x; if (gcode[i] === 255) continue;
+        vctx.drawImage(atlas, gcode[i] * INK_CW, gcol[i] * INK_CH, INK_CW, INK_CH, x * INK_CW, y * INK_CH, INK_CW, INK_CH);
       }
     }
     function drawJet() { for (const j of jet) { j.r += 1.8; blob(j.x, j.y, j.r); blob(j.x, j.y, j.r); } }
@@ -912,23 +897,29 @@
         angryShake = 0.35;
         origin = [px, py]; /* the flood spreads from the spot he stung */
       }
-      if (tick % 2 === 0) { /* the ASCII ink updates at 30fps; Jerry himself still runs at full speed */
+      { /* every frame, so it stays smooth */
         octx.globalCompositeOperation = 'source-over'; octx.clearRect(0, 0, cols, rows);
         octx.globalCompositeOperation = 'lighter'; octx.globalAlpha = 0.5;
-        if (!origin && jet.length) { drawJet(); typeInk(0.3, 0); }
+        if (!origin && jet.length) { drawJet(); typeInk(0.3, 0, t); }
         if (origin) {
-          const u = clamp((t - GROW_AT) / GROW, 0, 1), e = 1 - Math.pow(1 - u, 3);
+          const u = clamp((t - GROW_AT) / GROW, 0, 1), e = u * u * (3 - 2 * u), ea = 1 - Math.pow(1 - clamp(u * 1.7, 0, 1), 3); /* arms outrun the flood */
           const drain = clamp((t - HOLD_UNTIL) / DRAIN, 0, 1), dz = drain * drain * (3 - 2 * drain);
           const maxD = Math.hypot(Math.max(origin[0], vw - origin[0]), Math.max(origin[1], vh - origin[1])) * 1.1;
           drawJet();
-          const rc = maxD * 1.45 * e;
-          for (let n = 0; n < 3; n++) blob(origin[0], origin[1], rc);
+          for (let n = 0; n < 2; n++) blob(origin[0], origin[1], 40 + maxD * 0.35 * e);
+          for (const m of arms) { /* a whip of ink: blobs along a bending line, thick at the root, thin at the tip */
+            const L = maxD * 1.2 * m.len * ea, steps = Math.max(8, Math.ceil(L / 7));
+            for (let q = 1; q <= steps; q++) {
+              const f = q / steps, ang = m.a + m.bend * f * f + Math.sin(t / 380 + m.a * 3) * 0.05 * f, d = L * f;
+              { const ax = origin[0] + Math.cos(ang) * d, ay = origin[1] + Math.sin(ang) * d, ar = (9 + (1 - f) * 40 * m.w) * (0.4 + 0.6 * ea); blob(ax, ay, ar); blob(ax, ay, ar); }
+            }
+          }
           for (const b of blobs) {
             const d = maxD * b.k * e, r = b.r0 + b.rg * maxD * e;
             const x = origin[0] + Math.cos(b.a) * d, y = origin[1] + Math.sin(b.a) * d + dz * 40;
             blob(x, y, r); blob(x, y, r);
           }
-          typeInk(0.3 + dz * 1.15, dz);
+          typeInk(0.2 + dz * 1.25, dz, t);
         }
       }
       if (origin) {
