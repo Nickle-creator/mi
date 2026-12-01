@@ -817,12 +817,12 @@
 
   /* The ink is typed, not painted: a hidden grid (one cell per character) holds how "wet" each spot is, and every cell is shown
      as a character from the ramp  . : - = + * # % @  on deep blue. Glyphs come from a pre-drawn atlas, so a frame is ~6k cheap blits. */
-  const INK_RAMP = '.:-=+*#%@', INK_CW = 11, INK_CH = 18, INK_NB = 8;
+  const INK_RAMP = '.,:;-=+*o', INK_CW = 9, INK_CH = 14, INK_NB = 8;
   let glyphAtlas = null;
   function inkAtlas() {
     if (glyphAtlas) return glyphAtlas;
     const c = document.createElement('canvas'); c.width = INK_RAMP.length * INK_CW; c.height = INK_NB * INK_CH;
-    const g = c.getContext('2d'); g.font = '700 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const g = c.getContext('2d'); g.font = '700 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let b = 0; b < INK_NB; b++) {
       const k = b / (INK_NB - 1);
       g.fillStyle = `rgb(${Math.round(160 - 110 * k)}, ${Math.round(205 - 105 * k)}, ${Math.round(255 - 55 * k)})`;
@@ -848,7 +848,7 @@
     document.body.appendChild(view);
     document.documentElement.classList.add('jellyfish-inked');
     const vctx = view.getContext('2d'), octx = off.getContext('2d', { willReadFrequently: true }), atlas = inkAtlas();
-    const BG = ['rgba(6,14,70,.45)', 'rgba(6,14,70,.78)', 'rgb(6,14,70)'];
+    const BG = ['rgba(5,12,60,.22)', 'rgba(5,12,60,.5)', 'rgba(5,12,60,.8)'];
     const blobs = Array.from({ length: 70 }, () => ({ a: Math.random() * 6.283, k: 0.35 + Math.random() * 0.8, r0: 14 + Math.random() * 30, rg: 0.03 + Math.random() * 0.1 }));
     const blob = (x, y, r) => { const rx = r / INK_CW, ry = r / INK_CH; octx.drawImage(sprite, x / INK_CW - rx, y / INK_CH - ry, rx * 2, ry * 2); };
     const t0 = performance.now();
@@ -862,6 +862,7 @@
     { const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.3, d = Math.hypot(cx - px, cy - py) || 1;
       dartVX = (cx - px) / d * 260; dartVY = (cy - py) / d * 260; }
     /* type the hidden wetness grid onto the screen */
+    const bg0 = (vv) => (vv > 0.12 ? 0 : -1);
     function typeInk(thr, dz) {
       const sd = octx.getImageData(0, 0, cols, rows).data;
       vctx.clearRect(0, 0, vw, vh);
@@ -872,8 +873,9 @@
           const v = sd[(y * cols + x) * 4] / 255 - th;
           if (v < -0.02) continue;
           const vv = clamp((v + 0.02) / 0.75, 0, 1), n = ((x * 131 + y * 71 + (tick >> 2) * 17) % 7) / 7; /* shimmer */
+          if (n > 0.3 + vv * 1.1) { if (bg0(vv) >= 0) {} continue; }
           const idx = clamp(Math.floor(vv * 8.99 - n * 3 * vv), 0, INK_RAMP.length - 1), bk = Math.min(INK_NB - 1, Math.floor(vv * 7.99));
-          const bg = vv > 0.55 ? 2 : vv > 0.3 ? 1 : vv > 0.12 ? 0 : -1;
+          const bg = vv > 0.6 ? 2 : vv > 0.35 ? 1 : vv > 0.12 ? 0 : -1;
           if (bg >= 0) { if (bg !== lastBg) { vctx.fillStyle = BG[bg]; lastBg = bg; } vctx.fillRect(x * INK_CW, y * INK_CH, INK_CW, INK_CH); }
           vctx.drawImage(atlas, idx * INK_CW, bk * INK_CH, INK_CW, INK_CH, x * INK_CW, y * INK_CH, INK_CW, INK_CH);
         }
