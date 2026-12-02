@@ -1674,6 +1674,7 @@
       if (inkRunning) return;
       const now = performance.now();
       pokeTimes = pokeTimes.filter((x) => now - x < 16000); pokeTimes.push(now);
+      try { if (navigator.vibrate && !reducedMotion) navigator.vibrate(10); } catch (err) { /* not supported */ }
       const need = rages ? 5 : 8; /* it takes a lot of poking; after the first time he is on edge */
       if (pokeTimes.length >= need) { startInk(e.clientX, e.clientY); return; }
       const seq = rages ? POKE_AFTER : POKE_SEQ;

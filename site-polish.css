@@ -127,3 +127,8 @@
 @media(prefers-reduced-motion:reduce){
   .vinyl-ascii-accent,.vinyl-ascii-disc,.record-fallback pre{animation:none}
 }
+
+/* touch polish: no grey tap flash, no double-tap zoom on controls, no accidental selection on Jerry */
+html{-webkit-tap-highlight-color:transparent}
+button,a,.ctl,summary{touch-action:manipulation}
+#asciiJellyfish,.jellyfish-dialogue,.mast .controls{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
