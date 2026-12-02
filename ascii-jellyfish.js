@@ -779,161 +779,810 @@
     idleDrift = 0;
   }
 
-  /* ---- he has had enough: a cloud of deep blue ink fills the screen, then drains away ----
-     The ink is a tiny canvas (1/5 resolution) of overlapping soft blobs, thresholded so the edges look like spreading liquid,
-     then stretched over the viewport by CSS. Nothing heavy: ~100 sprite draws and ~40k pixels per frame, for six seconds. */
-  let pokeTimes = [], inkCooldownUntil = 0, inkRunning = false, rages = 0, puff = 0;
-  const sprite = document.createElement('canvas');
-  sprite.width = sprite.height = 64;
-  { const g = sprite.getContext('2d'), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.5, 'rgba(255,255,255,.42)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grad; g.fillRect(0, 0, 64, 64); }
+  /* ---- he has had enough: Jerry floods the page with living digital ink ----
+     One fixed canvas, one low-resolution density grid, one pre-rendered glyph
+     atlas. Every frame the grid is rebuilt: a domain-warped flood front, long
+     curling tendrils, a contact shock ring and the clear bubble around Jerry.
+     It is painted twice: a smooth tinted body scaled up from one pixel per cell,
+     then tiny `0`/`1` glyphs blitted from the atlas, then a blurred copy of the
+     bright cells composited with `lighter` for bloom. Everything is removed when
+     the drain finishes, so he can lose his temper again later.
 
-  /* The ink is typed, not painted: a hidden grid (one tiny cell per character) holds how "wet" each spot is. It is shown as a
-     smooth deep-blue body with fine characters on top, tinted in many blues so it reads as one textured liquid, not as letters. */
-  const INK_RAMP = '.:;+=*', INK_CW = 6, INK_CH = 10, INK_NB = 14;
-  const INK_STOPS = [[30, 66, 190], [48, 100, 230], [80, 150, 255], [130, 196, 255], [200, 230, 255]];
-  let glyphAtlas = null;
-  function inkAtlas() {
-    if (glyphAtlas) return glyphAtlas;
-    const c = document.createElement('canvas'); c.width = INK_RAMP.length * INK_CW; c.height = INK_NB * INK_CH;
-    const g = c.getContext('2d'); g.font = '600 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (let b = 0; b < INK_NB; b++) {
-      const k = b / (INK_NB - 1) * (INK_STOPS.length - 1), i0 = Math.min(INK_STOPS.length - 2, Math.floor(k)), f = k - i0;
-      g.fillStyle = `rgb(${INK_STOPS[i0].map((v, j) => Math.round(v + (INK_STOPS[i0 + 1][j] - v) * f)).join(',')})`;
-      for (let i = 0; i < INK_RAMP.length; i++) g.fillText(INK_RAMP[i], i * INK_CW + INK_CW / 2, b * INK_CH + INK_CH / 2 + 1);
-    }
-    return (glyphAtlas = c);
+     Single file: this block also injects its own stylesheet (INK_CSS) while the
+     effect runs, so nothing has to be added to home.html. */
+  let pokeTimes = [], inkCooldownUntil = 0, inkRunning = false, rages = 0, puff = 0;
+
+  /* ---- tunables ---- */
+  const INK = {
+    cellW: 7,              // glyph cell width, px (desktop)
+    cellH: 10,             // glyph cell height, px (desktop); 8-10 px tall digits
+    cellWLow: 9,           // coarser grid for narrow screens
+    cellHLow: 13,
+    narrowAt: 760,         // viewport width below this uses the coarse grid
+    glyphs: ['.', ',', ':', "'", '+', '*', '0', '1'], // edges -> body
+    shades: 14,            // atlas rows: abyss navy -> pale crest
+    bloom: 0.42,           // strength of the blurred bright layer
+    dprCap: 2,             // never render above 2x
+    tendrils: 18,          // sting tendrils (12-20 per the brief)
+    floodMs: 1600,         // ragged front crosses the screen in this long
+    holdUntil: 4400,       // ms of full coverage before the ink starts to drain
+    drainMs: 2500,         // top-to-bottom drain
+    contactAt: 1000,       // sting lands here (flood begins)
+    lungeAt: 520,          // he lunges here
+    shockMs: 340           // contact ring
+  };
+
+  /* ---- stylesheet, injected by this same block (paste nothing into home.html) ---- */
+  const INK_CSS = `
+  .jellyfish-ink {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 200;
+    pointer-events: none;
   }
-  const SHOCK = [
-    [' \\ | / ', '--(*)--', ' / | \\ '],
-    ['  .  \\ | /  .  ', ' .  \\  |  /  . ', '----- (@) -----', " '  /  |  \\  ' ", "  '  / | \\  '  "],
-    ['  .   .  \\ | /  .   .  ', ' .   \\    \\|/    /   . ', ' --- ----- (#) ----- --- ', " '   /    /|\\    \\   ' ", "  '   .  / | \\  .   '  "]
-  ];
+
+  /* Jerry and his voice stay above the flood */
+  html.jellyfish-inked #asciiJellyfish { z-index: 210; }
+  html.jellyfish-inked .jellyfish-dialogue { z-index: 211; }
+
+  /* the ASCII shock burst where he stings */
+  .jellyfish-sting {
+    position: fixed;
+    z-index: 212;
+    margin: 0;
+    padding: 0;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    white-space: pre;
+    text-align: center;
+    font: 600 11px/1.05 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 0.02em;
+    color: #a8ecff;
+    text-shadow:
+      0 0 6px rgba(111, 214, 255, 0.85),
+      0 0 18px rgba(47, 125, 255, 0.55);
+    will-change: transform, opacity, filter;
+    animation: stingBurst 640ms cubic-bezier(0.16, 0.84, 0.3, 1) forwards;
+  }
+
+  @keyframes stingBurst {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.35);
+      filter: blur(0);
+    }
+    18% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.04);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.9);
+      filter: blur(2px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .jellyfish-sting {
+      animation-duration: 1ms;
+    }
+  }
+  `;
 
   function startInk(px, py) {
-    inkRunning = true; rages++; pokeTimes = [];
+    if (inkRunning) return;
+    inkRunning = true;
+    rages++;
+    pokeTimes = [];
     showDialogue(rages > 1 ? 'That is it. AGAIN.' : 'Okay. That is enough.', 1400);
-    if (reducedMotion) { window.setTimeout(() => { inkRunning = false; speak('Please be gentle.', 2400); }, 2200); return; }
-    const vw = innerWidth, vh = innerHeight, cols = Math.ceil(vw / INK_CW), rows = Math.ceil(vh / INK_CH);
-    const view = document.createElement('canvas'), off = document.createElement('canvas');
-    view.width = vw; view.height = vh; off.width = cols; off.height = rows;
+
+    if (reducedMotion) {
+      window.setTimeout(() => {
+        inkRunning = false;
+        speak('Please be gentle.', 2400);
+      }, 2200);
+      return;
+    }
+
+    const cfg = INK;
+    const narrow = window.innerWidth < cfg.narrowAt;
+    const cellW = narrow ? cfg.cellWLow : cfg.cellW;
+    const cellH = narrow ? cfg.cellHLow : cfg.cellH;
+    const dpr = Math.min(cfg.dprCap, window.devicePixelRatio || 1);
+    const vw = Math.max(1, window.innerWidth);
+    const vh = Math.max(1, window.innerHeight);
+    const gw = Math.ceil(vw / cellW) + 1;
+    const gh = Math.ceil(vh / cellH) + 1;
+    const ncell = gw * gh;
+    const paintW = gw * cellW, paintH = gh * cellH;
+    const glyphs = cfg.glyphs, ng = glyphs.length, shades = cfg.shades;
+    const cwD = Math.max(2, Math.round(cellW * dpr));
+    const chD = Math.max(2, Math.round(cellH * dpr));
+    const GI_DOT = Math.max(0, glyphs.indexOf('.'));
+    const GI_COMMA = Math.max(0, glyphs.indexOf(','));
+    const GI_COLON = Math.max(0, glyphs.indexOf(':'));
+    const GI_APOS = Math.max(0, glyphs.indexOf("'"));
+    const GI_PLUS = Math.max(0, glyphs.indexOf('+'));
+    const GI_STAR = Math.max(0, glyphs.indexOf('*'));
+    const GI_ZERO = Math.max(0, glyphs.indexOf('0'));
+    const GI_ONE = Math.max(0, glyphs.indexOf('1'));
+
+    /* ---- layers ---- */
+    const view = document.createElement('canvas');
     view.className = 'jellyfish-ink';
+    view.width = Math.round(vw * dpr);
+    view.height = Math.round(vh * dpr);
     view.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:200;pointer-events:none;';
+    const vctx = view.getContext('2d');
+    if (!vctx) {
+      inkRunning = false;
+      return;
+    }
     document.body.appendChild(view);
+    let styleEl = null;
+    if (!document.getElementById('jellyfish-ink-style')) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'jellyfish-ink-style';
+      styleEl.textContent = INK_CSS;
+      document.head.appendChild(styleEl);
+    }
     document.documentElement.classList.add('jellyfish-inked');
-    const vctx = view.getContext('2d'), octx = off.getContext('2d', { willReadFrequently: true }), atlas = inkAtlas();
-    const tint = document.createElement('canvas'); tint.width = cols; tint.height = rows;
-    const tctx = tint.getContext('2d'), tid = tctx.createImageData(cols, rows), gcode = new Uint8Array(cols * rows), gcol = new Uint8Array(cols * rows);
-    /* the sting: long tapering arms that whip out of the contact point, and a flood that follows them */
-    const arms = Array.from({ length: 18 }, (_, i) => ({ a: i / 18 * 6.283 + Math.random() * 0.25, len: 0.5 + Math.random() * 0.75, w: 0.6 + Math.random() * 0.8, bend: (Math.random() - 0.5) * 1.1 }));
-    const blobs = Array.from({ length: 110 }, () => ({ a: Math.random() * 6.283, k: 0.2 + Math.random() * 0.95, r0: 8 + Math.random() * 20, rg: 0.015 + Math.random() * 0.06 }));
-    const blob = (x, y, r) => { const rx = r / INK_CW, ry = r / INK_CH; octx.drawImage(sprite, x / INK_CW - rx, y / INK_CH - ry, rx * 2, ry * 2); };
-    const t0 = performance.now();
-    let origin = null;
-    const GROW_AT = 1000, GROW = 1600, HOLD_UNTIL = 4400, DRAIN = 2500, LUNGE_AT = 520;
-    const jet = []; let lunged = false, stung = false, frameN = 0, lineStage = 0, tick = 0;
-    angryShake = 1;
-    tricks.tentacleFan(); tricks.pulseCascade(); /* wind-up: tentacles flare, bell pulses */
-    window.setTimeout(() => { if (inkRunning) tricks.flash(); }, 250);
-    /* wind up: he pulls back from where you poked him */
-    { const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.3, d = Math.hypot(cx - px, cy - py) || 1;
-      dartVX = (cx - px) / d * 260; dartVY = (cy - py) / d * 260; }
-    /* type the hidden wetness grid onto the screen: smooth body first, characters on top */
-    function typeInk(thr, dz, time) {
-      const sd = octx.getImageData(0, 0, cols, rows).data, tdat = tid.data;
-      gcode.fill(255);
-      for (let y = 0; y < rows; y++) {
-        const th = thr + (1 - y / rows) * 0.9 * dz;          /* the top lets go first, so it drips downward */
-        for (let x = 0; x < cols; x++) {
-          const i = y * cols + x, v = sd[i * 4] / 255 - th;
-          if (v <= 0) { tdat[i * 4 + 3] = 0; continue; }
-          const vv = clamp(v / 0.9, 0, 1);
-          const n = clamp(0.5 + 0.22 * Math.sin(x * 0.09 + time * 0.0008) + 0.2 * Math.sin(y * 0.13 - time * 0.0006 + x * 0.05) + 0.14 * Math.sin((x + y * 1.7) * 0.31 + time * 0.0011), 0, 1); /* slow drifting current */
-          const al = vv * vv * (3 - 2 * vv) * 0.96, k = 0.2 + n * 0.8;
-          const k2 = k * k; tdat[i * 4] = 4 + 40 * k2; tdat[i * 4 + 1] = 12 + 110 * k2; tdat[i * 4 + 2] = 70 + 170 * k; tdat[i * 4 + 3] = al * 255;
-          const h = ((x * 374761 + y * 668265) >>> 0) % 100 / 100;
-          if (vv < 0.12 || h > 0.12 + vv * 0.36) continue;
-          gcode[i] = clamp(Math.floor(vv * 6.5 + (h - 0.5) * 2), 0, INK_RAMP.length - 1);
-          gcol[i] = clamp(Math.round((n * 0.55 + vv * 0.15 + h * 0.3) * (INK_NB - 1) * 0.8), 0, INK_NB - 1);
-        }
+    const prevZ = root.style.zIndex;
+    const prevDialogueZ = dialogue ? dialogue.style.zIndex : '';
+    root.style.zIndex = '210';
+    if (dialogue) dialogue.style.zIndex = '211';
+    vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    /* one pixel per cell: the smooth ink body, scaled up over the viewport */
+    const bodyCanvas = document.createElement('canvas');
+    bodyCanvas.width = gw;
+    bodyCanvas.height = gh;
+    const bodyCtx = bodyCanvas.getContext('2d');
+    const bodyImg = bodyCtx.createImageData(gw, gh);
+
+    /* one pixel per cell again: the bright cells the bloom is built from */
+    const glowCanvas = document.createElement('canvas');
+    glowCanvas.width = gw;
+    glowCanvas.height = gh;
+    const glowCtx = glowCanvas.getContext('2d');
+    const glowImg = glowCtx.createImageData(gw, gh);
+
+    /* ---- glyph atlas: every glyph in every shade, baked once ---- */
+    const atlas = document.createElement('canvas');
+    atlas.width = ng * cwD;
+    atlas.height = shades * chD;
+    const actx = atlas.getContext('2d');
+    actx.textAlign = 'center';
+    actx.textBaseline = 'middle';
+    actx.font = '600 ' + Math.round(chD * 0.86) + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    const PAL = [
+      [3, 10, 46],     // abyss
+      [6, 18, 74],     // deep navy
+      [11, 42, 140],   // midnight
+      [18, 63, 196],   // cobalt
+      [47, 125, 255],  // electric azure
+      [74, 163, 255],  // sky
+      [111, 214, 255], // cyan glint
+      [168, 236, 255], // pale cyan
+      [230, 247, 255]  // crest white
+    ];
+    const VIOLET = [75, 63, 209];
+    for (let s = 0; s < shades; s++) {
+      const u = s / (shades - 1);
+      const k = u * (PAL.length - 1);
+      const i0 = Math.min(PAL.length - 2, Math.floor(k));
+      const f = k - i0;
+      let r = Math.round(PAL[i0][0] + (PAL[i0 + 1][0] - PAL[i0][0]) * f);
+      let g = Math.round(PAL[i0][1] + (PAL[i0 + 1][1] - PAL[i0][1]) * f);
+      let b = Math.round(PAL[i0][2] + (PAL[i0 + 1][2] - PAL[i0][2]) * f);
+      if (u < 0.24) { // a whisper of violet in the deepest shadow
+        const v = (0.24 - u) / 0.24 * 0.45;
+        r = Math.round(r + (VIOLET[0] - r) * v);
+        g = Math.round(g + (VIOLET[1] - g) * v);
+        b = Math.round(b + (VIOLET[2] - b) * v);
       }
-      tctx.putImageData(tid, 0, 0);
-      vctx.clearRect(0, 0, vw, vh);
-      vctx.imageSmoothingEnabled = true; vctx.imageSmoothingQuality = 'high'; vctx.filter = 'blur(4px)'; vctx.drawImage(tint, 0, 0, vw, vh); vctx.filter = 'none';
-      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-        const i = y * cols + x; if (gcode[i] === 255) continue;
-        vctx.drawImage(atlas, gcode[i] * INK_CW, gcol[i] * INK_CH, INK_CW, INK_CH, x * INK_CW, y * INK_CH, INK_CW, INK_CH);
+      actx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+      for (let i = 0; i < ng; i++) {
+        actx.fillText(glyphs[i], i * cwD + cwD / 2, s * chD + chD / 2 + chD * 0.02);
       }
     }
-    function drawJet() { for (const j of jet) { j.r += 1.8; blob(j.x, j.y, j.r); blob(j.x, j.y, j.r); } }
-    (function frame(now) {
-      const t = now - t0; tick++;
-      puff = t < LUNGE_AT ? 0.22 * Math.sin(Math.min(1, t / LUNGE_AT) * Math.PI / 2) : Math.max(0.05, 0.22 - (t - LUNGE_AT) / 500 * 0.17) + 0.04 * Math.sin(t / 130) * (t < HOLD_UNTIL ? 1 : 0);
-      if (t > GROW_AT && t < HOLD_UNTIL && (frameN++ % 42) === 0) tricks[['barrelRoll', 'pulseCascade', 'tentacleFan', 'flash', 'corkscrew'][frameN % 5]]();
-      angry = Math.min(1, t / 700) * (t < HOLD_UNTIL + DRAIN * 0.6 ? 1 : Math.max(0, 1 - (t - HOLD_UNTIL - DRAIN * 0.6) / 900));
-      if (t > LUNGE_AT && !lunged) { /* the lunge: straight at the spot you poked, tentacles trailing */
-        lunged = true; angryShake = 0.6;
-        corkscrew = Math.random() < 0.5 ? -0.8 : 0.8; ruffle = 1.3; tricks.corkscrew(); showDialogue('Take that!', 900);
-        const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.3, d = Math.hypot(px - cx, py - cy) || 1;
-        dartVX = (px - cx) / d * 1500; dartVY = (py - cy) / d * 1500; excite = 1; glow = 1;
+
+    /* ---- body LUT: thin = lighter blue haze, thick = abyss navy ---- */
+    const BODY_N = 33;
+    const bodyRGB = new Uint8Array(BODY_N * 3);
+    const bodyAlpha = new Uint8Array(BODY_N);
+    const BODY_C = [
+      [74, 156, 232],
+      [30, 96, 202],
+      [11, 42, 140],
+      [6, 18, 74],
+      [3, 10, 46]
+    ];
+    for (let i = 0; i < BODY_N; i++) {
+      const u = i / (BODY_N - 1);
+      const k = u * (BODY_C.length - 1);
+      const i0 = Math.min(BODY_C.length - 2, Math.floor(k));
+      const f = k - i0;
+      let r = BODY_C[i0][0] + (BODY_C[i0 + 1][0] - BODY_C[i0][0]) * f;
+      let g = BODY_C[i0][1] + (BODY_C[i0 + 1][1] - BODY_C[i0][1]) * f;
+      let b = BODY_C[i0][2] + (BODY_C[i0 + 1][2] - BODY_C[i0][2]) * f;
+      if (u > 0.84) { // sparing violet-indigo in the deepest ink
+        const v = (u - 0.84) / 0.16 * 0.22;
+        r += (VIOLET[0] - r) * v;
+        g += (VIOLET[1] - g) * v;
+        b += (VIOLET[2] - b) * v;
       }
-      if (lunged && !origin && t < GROW_AT + 200) { /* ink squirts out behind him as he goes */
-        jet.push({ x: currentX + W * SCALE * 0.5, y: currentY + H * SCALE * 0.4, r: 14 });
-        if (jet.length > 40) jet.shift();
-      }
-      if (t > GROW_AT - 120 && !stung) { /* contact: an ASCII shock burst where he hits you, and the page itself jolts */
-        stung = true;
-        tricks.flash(); tricks.bellBloom();
-        const burst = document.createElement('pre'); burst.className = 'jellyfish-sting';
-        burst.style.left = px + 'px'; burst.style.top = py + 'px';
-        document.body.append(burst);
-        let f = 0; const next = () => { burst.textContent = SHOCK[Math.min(f, SHOCK.length - 1)].join('\n'); f++; };
-        next(); const iv = window.setInterval(next, 90);
-        window.setTimeout(() => { window.clearInterval(iv); burst.remove(); }, 640);
-        document.querySelector('main')?.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-7px,4px)' }, { transform: 'translate(6px,-5px)' }, { transform: 'translate(-4px,2px)' }, { transform: 'translate(0,0)' }], { duration: 340, easing: 'ease-out' });
-      }
-      if (t > GROW_AT && !origin) {
-        angryShake = 0.35;
-        origin = [px, py]; /* the flood spreads from the spot he stung */
-      }
-      { /* every frame, so it stays smooth */
-        octx.globalCompositeOperation = 'source-over'; octx.clearRect(0, 0, cols, rows);
-        octx.globalCompositeOperation = 'lighter'; octx.globalAlpha = 0.5;
-        if (!origin && jet.length) { drawJet(); typeInk(0.3, 0, t); }
-        if (origin) {
-          const u = clamp((t - GROW_AT) / GROW, 0, 1), e = u * u * (3 - 2 * u), ea = 1 - Math.pow(1 - clamp(u * 1.7, 0, 1), 3); /* arms outrun the flood */
-          const drain = clamp((t - HOLD_UNTIL) / DRAIN, 0, 1), dz = drain * drain * (3 - 2 * drain);
-          const maxD = Math.hypot(Math.max(origin[0], vw - origin[0]), Math.max(origin[1], vh - origin[1])) * 1.1;
-          drawJet();
-          for (let n = 0; n < 2; n++) blob(origin[0], origin[1], 40 + maxD * 0.35 * e);
-          for (const m of arms) { /* a whip of ink: blobs along a bending line, thick at the root, thin at the tip */
-            const L = maxD * 1.2 * m.len * ea, steps = Math.max(8, Math.ceil(L / 7));
-            for (let q = 1; q <= steps; q++) {
-              const f = q / steps, ang = m.a + m.bend * f * f + Math.sin(t / 380 + m.a * 3) * 0.05 * f, d = L * f;
-              { const ax = origin[0] + Math.cos(ang) * d, ay = origin[1] + Math.sin(ang) * d, ar = (9 + (1 - f) * 40 * m.w) * (0.4 + 0.6 * ea); blob(ax, ay, ar); blob(ax, ay, ar); }
-            }
+      bodyRGB[i * 3] = r;
+      bodyRGB[i * 3 + 1] = g;
+      bodyRGB[i * 3 + 2] = b;
+      bodyAlpha[i] = Math.round(242 * Math.pow(u, 0.72));
+    }
+
+    /* ---- smooth wrap-around noise, sampled with a domain warp ---- */
+    const TEX = 128, MASK = TEX - 1;
+    function makeTex() {
+      const a = new Float32Array(TEX * TEX);
+      const b = new Float32Array(TEX * TEX);
+      for (let i = 0; i < a.length; i++) a[i] = Math.random();
+      for (let pass = 0; pass < 3; pass++) {
+        for (let y = 0; y < TEX; y++) {
+          const up = ((y - 1) & MASK) * TEX, cur = y * TEX, dn = ((y + 1) & MASK) * TEX;
+          for (let x = 0; x < TEX; x++) {
+            const l = (x - 1) & MASK, r = (x + 1) & MASK;
+            b[cur + x] = (a[up + l] + a[up + x] + a[up + r] +
+                          a[cur + l] + a[cur + x] * 2 + a[cur + r] +
+                          a[dn + l] + a[dn + x] + a[dn + r]) * 0.111111;
           }
-          for (const b of blobs) {
-            const d = maxD * b.k * e, r = b.r0 + b.rg * maxD * e;
-            const x = origin[0] + Math.cos(b.a) * d, y = origin[1] + Math.sin(b.a) * d + dz * 40;
-            blob(x, y, r); blob(x, y, r);
-          }
-          typeInk(0.2 + dz * 1.25, dz, t);
+        }
+        a.set(b);
+      }
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < a.length; i++) {
+        const v = a[i];
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+      const inv = 1 / Math.max(0.0001, hi - lo);
+      for (let i = 0; i < a.length; i++) a[i] = (a[i] - lo) * inv;
+      return a;
+    }
+    const texA = makeTex(), texB = makeTex(), texC = makeTex();
+
+    function samp(tex, x, y) {
+      const xi = Math.floor(x), yi = Math.floor(y);
+      const fx = x - xi, fy = y - yi;
+      const x0 = xi & MASK, x1 = (xi + 1) & MASK;
+      const y0 = (yi & MASK) * TEX, y1 = ((yi + 1) & MASK) * TEX;
+      const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+      const top = tex[y0 + x0] + (tex[y0 + x1] - tex[y0 + x0]) * u;
+      const bot = tex[y1 + x0] + (tex[y1 + x1] - tex[y1 + x0]) * u;
+      return top + (bot - top) * v;
+    }
+
+    /* ---- per-run buffers (allocated once, never in the frame loop) ---- */
+    const dens = new Float32Array(ncell);
+    const heat = new Float32Array(ncell);
+    const halo = new Float32Array(ncell);
+    const glyphBuf = new Int32Array(ncell);
+    const colX = new Float32Array(gw);
+    const rowY = new Float32Array(gh);
+    const vig = new Float32Array(ncell);
+    for (let x = 0; x < gw; x++) colX[x] = x * cellW + cellW * 0.5;
+    for (let y = 0; y < gh; y++) {
+      rowY[y] = y * cellH + cellH * 0.5;
+      const ny = (rowY[y] / vh) * 2 - 1;
+      for (let x = 0; x < gw; x++) {
+        const nx = (colX[x] / vw) * 2 - 1;
+        vig[y * gw + x] = 1 - 0.2 * (nx * nx + ny * ny);
+      }
+    }
+
+    const maxR = Math.hypot(Math.max(px, vw - px), Math.max(py, vh - py)) * 1.15;
+    const jolt = document.querySelector('main');
+
+    /* ---- tendrils: 18 whips, thick at the root, hair-thin at the tip ---- */
+    const tendrils = [];
+    for (let i = 0; i < cfg.tendrils; i++) {
+      tendrils.push({
+        a: i / cfg.tendrils * Math.PI * 2 + (Math.random() - 0.5) * 0.6,
+        curl: (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 0.95),
+        len: 0.5 + Math.random() * 0.9,
+        root: 1.3 + Math.random() * 1.9,
+        phase: Math.random() * 6.283,
+        speed: 0.45 + Math.random() * 0.8
+      });
+    }
+
+    function stamp(cx, cy, radius, power) {
+      const r = radius < 0.7 ? 0.7 : radius;
+      const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(gw - 1, Math.ceil(cx + r));
+      const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(gh - 1, Math.ceil(cy + r));
+      if (x0 > x1 || y0 > y1) return;
+      const inv = 1 / (r * r);
+      for (let y = y0; y <= y1; y++) {
+        const dy = y - cy, dy2 = dy * dy, row = y * gw;
+        for (let x = x0; x <= x1; x++) {
+          const dx = x - cx;
+          const q = (dx * dx + dy2) * inv;
+          if (q >= 1) continue;
+          const f = power * (1 - q) * (1 - q);
+          if (f <= 0) continue;
+          const i = row + x;
+          const v = dens[i] + f;
+          dens[i] = v > 1.4 ? 1.4 : v;
         }
       }
-      if (origin) {
-        if (t > 2000 && lineStage === 0) { lineStage = 1; showDialogue(pick(['Ink attack!', 'Blue everything!', 'Swim in it.']), 1000); }
-        if (t > 2900 && lineStage === 1) { lineStage = 2; showDialogue('You were warned.', 1400); }
-        if (t > HOLD_UNTIL + 500 && lineStage === 2) { lineStage = 3; showDialogue(pick(['Now look what you made me do.', 'I did not want to do that.', 'It is draining. Finally.']), 1600); }
+    }
+
+    function paintTendrils(tSec, grow) {
+      const ox = px / cellW, oy = py / cellH;
+      const reach = (narrow ? 1.05 : 1.25) * Math.max(gw, gh);
+      for (let k = 0; k < tendrils.length; k++) {
+        const m = tendrils[k];
+        const g = smooth(0, 1, clamp(grow * 1.7 - k * 0.02, 0, 1));
+        if (g <= 0.001) continue;
+        const L = reach * m.len * g;
+        const steps = Math.max(8, Math.min(90, Math.round(L * 1.1)));
+        const curl = m.curl * (0.75 + 0.4 * Math.sin(tSec * m.speed + m.phase));
+        for (let s = 1; s <= steps; s++) {
+          const u = s / steps;
+          const ang = m.a + curl * u * u * 1.5 + Math.sin(tSec * 0.8 + m.phase + u * 3.4) * 0.3 * u;
+          const d = L * u;
+          const cx = ox + Math.cos(ang) * d;
+          const cy = oy + Math.sin(ang) * d;
+          const rad = m.root * (1 - u) * (1 - u) + 0.6;
+          stamp(cx, cy, rad, (1.05 / rad) * (1 - 0.55 * u));
+        }
       }
-      if (t < HOLD_UNTIL + DRAIN + 80) requestAnimationFrame(frame);
-      else {
-        view.remove(); document.documentElement.classList.remove('jellyfish-inked');
-        angry = 0; angryShake = 0; puff = 0; inkRunning = false; pokeTimes = [];
-        window.setTimeout(() => showDialogue(pick(['Sorry. I overreact.', 'I will wash that off later.', 'Do not tell the others.', 'That was not my best moment.']), 2600), 700);
+    }
+
+    /* ---- rising digits, like bright bubbles in the hold ---- */
+    const sparks = [];
+    for (let i = 0; i < 24; i++) sparks.push({ x: 0, y: 0, vx: 0, vy: 0, age: 1, life: 1 });
+    let sparkClock = 0, sparkCursor = 0;
+
+    function spawnSpark() {
+      sparkCursor = (sparkCursor + 1) % sparks.length;
+      const s = sparks[sparkCursor];
+      s.x = clamp(px + (Math.random() - 0.5) * Math.min(vw, 900), 0, vw - cellW);
+      s.y = clamp(py + (Math.random() - 0.35) * Math.min(vh, 700), 0, vh - cellH);
+      s.vx = (Math.random() - 0.5) * 14;
+      s.vy = -(24 + Math.random() * 44);
+      s.age = 0;
+      s.life = 1.3 + Math.random() * 1.9;
+    }
+
+    function updateSparks(dt, t) {
+      const alive = t > cfg.contactAt + 350 && t < cfg.holdUntil + cfg.drainMs * 0.7;
+      if (alive) {
+        sparkClock -= dt;
+        if (sparkClock <= 0) {
+          spawnSpark();
+          sparkClock = 0.09 + Math.random() * 0.17;
+        }
       }
-    })(t0);
+      for (let i = 0; i < sparks.length; i++) {
+        const s = sparks[i];
+        if (s.age >= s.life) continue;
+        s.age += dt;
+        s.x += (s.vx + Math.sin((s.age + i * 0.7) * 2.3) * 10) * dt;
+        s.y += s.vy * dt;
+        s.vy -= 7 * dt;
+      }
+    }
+
+    /* ---- contact burst ---- */
+    const SHOCK = [
+      ['  \\ | /  ', ' --(*)-- ', '  / | \\  '],
+      [' . \\ | / . ', ' . \\ | / . ', ' ---- (@) ---- ', ' . / | \\ . ', ' . / | \\ . '],
+      [' . . \\ | / . . ', ' . \\ \\|/ / . ', ' --- --- (##) --- --- ', " ' / /|\\ \\ ' ", " ' . / | \\ . ' "]
+    ];
+
+    const started = performance.now();
+    let lastNow = 0, raf = 0, done = false, ending = false;
+    let lunged = false, stung = false, lineStage = 0, burstEl = null;
+    const timers = [];
+
+    function showStingBurst(x, y) {
+      const burst = document.createElement('pre');
+      burst.className = 'jellyfish-sting';
+      burst.style.left = x + 'px';
+      burst.style.top = y + 'px';
+      burst.setAttribute('aria-hidden', 'true');
+      burst.textContent = SHOCK[0].join('\n');
+      document.body.appendChild(burst);
+      burstEl = burst;
+      let f = 0;
+      const iv = window.setInterval(() => {
+        f = Math.min(f + 1, SHOCK.length - 1);
+        burst.textContent = SHOCK[f].join('\n');
+      }, 90);
+      timers.push(iv);
+      timers.push(window.setTimeout(() => {
+        window.clearInterval(iv);
+        if (burst.parentNode) burst.parentNode.removeChild(burst);
+        if (burstEl === burst) burstEl = null;
+      }, 640));
+    }
+
+    function drawSparks() {
+      for (let i = 0; i < sparks.length; i++) {
+        const s = sparks[i];
+        if (s.age >= s.life) continue;
+        const f = s.age / s.life;
+        vctx.globalAlpha = clamp(1 - f * f, 0, 1);
+        const x = Math.round(s.x / cellW) * cellW;
+        const y = Math.round(s.y / cellH) * cellH;
+        vctx.drawImage(atlas, GI_ONE * cwD, (shades - 1) * chD, cwD, chD, x, y, cellW, cellH);
+      }
+      vctx.globalAlpha = 1;
+    }
+
+    function teardown() {
+      if (done) return;
+      done = true;
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      for (let i = 0; i < timers.length; i++) {
+        clearTimeout(timers[i]);
+        clearInterval(timers[i]);
+      }
+      timers.length = 0;
+      window.removeEventListener('resize', onResize);
+      document.documentElement.classList.remove('jellyfish-inked');
+      if (burstEl && burstEl.parentNode) burstEl.parentNode.removeChild(burstEl);
+      burstEl = null;
+      if (styleEl && styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
+      styleEl = null;
+      if (view.parentNode) view.parentNode.removeChild(view);
+      root.style.zIndex = prevZ;
+      if (dialogue) dialogue.style.zIndex = prevDialogueZ;
+      angry = 0;
+      angryShake = 0;
+      puff = 0;
+      inkRunning = false;
+      pokeTimes = [];
+    }
+
+    function finish() {
+      if (ending || done) return;
+      ending = true;
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      view.style.transition = 'opacity 280ms ease-out';
+      view.style.opacity = '0';
+      window.setTimeout(teardown, 300);
+      window.setTimeout(() => {
+        showDialogue(pick([
+          'Sorry. I overreact.',
+          'I will wash that off later.',
+          'Do not tell the others.',
+          'That was not my best moment.'
+        ]), 2600);
+      }, 700);
+    }
+
+    /* A phone's address bar changes innerHeight while scrolling: only give up
+       when the viewport really changed shape. */
+    function onResize() {
+      if (done || ending) return;
+      if (Math.abs(window.innerWidth - vw) > 28 || Math.abs(window.innerHeight - vh) > 240) teardown();
+    }
+
+    function frame(now) {
+      if (done) return;
+      const t = now - started;
+      const dt = lastNow ? Math.min(0.06, (now - lastNow) / 1000) : 0.016;
+      lastNow = now;
+      const tSec = t * 0.001;
+
+      /* ---- Jerry's temper, frame by frame ---- */
+      if (t < cfg.lungeAt) {
+        puff = 0.22 * Math.sin((t / cfg.lungeAt) * Math.PI * 0.5);
+      } else {
+        puff = Math.max(0.05, 0.22 - (t - cfg.lungeAt) / 500 * 0.17) +
+          0.04 * Math.sin(t / 130) * (t < cfg.holdUntil ? 1 : 0);
+      }
+      angry = Math.min(1, t / 700) * (t < cfg.holdUntil + cfg.drainMs * 0.6
+        ? 1
+        : Math.max(0, 1 - (t - cfg.holdUntil - cfg.drainMs * 0.6) / 900));
+
+      const attack = t - cfg.contactAt;
+      const grow = attack <= 0 ? 0 : clamp(attack / cfg.floodMs, 0, 1);
+      const growE = smooth(0, 1, grow);
+      const drain = clamp((t - cfg.holdUntil) / cfg.drainMs, 0, 1);
+
+      if (t > cfg.lungeAt && !lunged) {
+        lunged = true;
+        angryShake = 0.6;
+        corkscrew = Math.random() < 0.5 ? -0.8 : 0.8;
+        ruffle = 1.3;
+        tricks.corkscrew();
+        showDialogue('Take that!', 900);
+        const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.3;
+        const d = Math.hypot(px - cx, py - cy) || 1;
+        dartVX = (px - cx) / d * 1500;
+        dartVY = (py - cy) / d * 1500;
+        excite = 1;
+        glow = 1;
+      }
+
+      if (t >= cfg.contactAt && !stung) {
+        stung = true;
+        angryShake = 0.35;
+        tricks.flash();
+        tricks.bellBloom();
+        showStingBurst(px, py);
+        if (jolt && typeof jolt.animate === 'function') {
+          jolt.animate([
+            { transform: 'translate(0,0)' },
+            { transform: 'translate(-7px,4px)' },
+            { transform: 'translate(6px,-5px)' },
+            { transform: 'translate(-4px,2px)' },
+            { transform: 'translate(0,0)' }
+          ], { duration: 340, easing: 'ease-out' });
+        }
+      }
+
+      if (t > 2000 && lineStage === 0) {
+        lineStage = 1;
+        showDialogue(pick(['Ink attack!', 'Blue everything!', 'Swim in it.']), 1000);
+      }
+      if (t > 2900 && lineStage === 1) {
+        lineStage = 2;
+        showDialogue('You were warned.', 1400);
+      }
+      if (t > cfg.holdUntil + 500 && lineStage === 2) {
+        lineStage = 3;
+        showDialogue(pick([
+          'Now look what you made me do.',
+          'I did not want to do that.',
+          'It is draining. Finally.'
+        ]), 1600);
+      }
+
+      updateSparks(dt, t);
+
+      /* ---- rebuild the density grid ---- */
+      dens.fill(0);
+      heat.fill(0);
+      halo.fill(0);
+      glyphBuf.fill(-1);
+
+      const jx = currentX + W * SCALE * 0.5;
+      const jy = currentY + H * SCALE * 0.27;
+      const bubbleR = (52 + 7 * Math.sin(pulse * Math.PI * 2)) * (narrow ? 0.85 : 1);
+
+      if (attack <= 0) {
+        /* a faint smear of ink behind him as he lunges in */
+        if (t > cfg.lungeAt) {
+          stamp(jx / cellW, jy / cellH, 3.4, 0.5);
+          stamp(jx / cellW, (jy + 16) / cellH, 2.4, 0.3);
+        }
+      } else {
+        const shockOn = attack < cfg.shockMs;
+        const shockU = shockOn ? attack / cfg.shockMs : 1;
+        const shockE = 1 - (1 - shockU) * (1 - shockU) * (1 - shockU);
+        const shockR = cellW * (3 + 74 * shockE);
+        const shockW = cellW * (5.5 * (1 - shockU) + 1.6);
+        const edgeBase = maxR * (0.12 + 1.2 * growE);
+        const warpAmt = cellW * (2.5 + 9 * growE);
+        const drift = drain * 1.6;
+
+        paintTendrils(tSec, grow);
+
+        for (let gy = 0, i = 0; gy < gh; gy++) {
+          const y = rowY[gy];
+          const yn = y / vh;
+          for (let gx = 0; gx < gw; gx++, i++) {
+            const x = colX[gx];
+            const fx = gx * 0.11;
+            const fy = gy * 0.13 + drift;
+
+            /* slow domain-warped current: light and dark blues travel through */
+            let flow;
+            if (narrow) {
+              flow = samp(texA, fx + tSec * 0.22, fy + tSec * 0.15);
+            } else {
+              const wx = samp(texB, fx * 0.55 + tSec * 0.42, fy * 0.55 - tSec * 0.27) - 0.5;
+              const wy = samp(texC, fx * 0.55 - tSec * 0.31, fy * 0.55 + tSec * 0.38) - 0.5;
+              flow = samp(texA, fx + wx * 2.8, fy + wy * 2.8);
+            }
+
+            let d = 0, h = 0;
+            const dx = x - px, dy = y - py;
+            const r = Math.sqrt(dx * dx + dy * dy);
+            const edge = edgeBase + (flow - 0.5) * 2 * warpAmt;
+            const front = edge - r;
+            const feather = cellW * (3.2 + 3.4 * flow);
+            if (front > -feather) {
+              const u = clamp(front / feather, 0, 1);
+              d = u * u * (3 - 2 * u) * (0.8 + 0.32 * flow);
+            }
+
+            /* droplets thrown ahead of the ragged front */
+            if (r > edge - feather && r < edge + cellW * 30 && d < 0.3) {
+              const dn = samp(texB, fx * 2.2 + 4.1, fy * 2.2 + 2.7);
+              const drop = smooth(0.64, 0.84, dn) * (1 - clamp((r - edge) / (cellW * 30), 0, 1));
+              if (drop * 0.9 > d) d = drop * 0.9;
+            }
+
+            /* contact: one crisp ring of digits racing outward */
+            if (shockOn) {
+              const q = (r - shockR - (flow - 0.5) * cellW * 7) / shockW;
+              if (q > -3 && q < 3) {
+                const ring = Math.exp(-q * q) * (1 - shockU);
+                if (ring > d) d = ring;
+                if (ring > h) h = ring;
+              }
+            }
+
+            /* Jerry's bubble: ink parts around him and breathes with his pulse */
+            const jdx = x - jx, jdy = y - jy;
+            const jd2 = jdx * jdx + jdy * jdy;
+            const bOuter = bubbleR * 2.1;
+            if (jd2 < bOuter * bOuter) {
+              const jd = Math.sqrt(jd2);
+              d *= smooth(0, 1, clamp((jd - bubbleR * 0.52) / (bubbleR * 0.8), 0, 1));
+              const rq = (jd - bubbleR) / (bubbleR * 0.28);
+              const rim = Math.exp(-rq * rq) * 0.62;
+              if (rim > h) h = rim;
+              halo[i] = 1 - smooth(0, 1, clamp((jd - bubbleR * 0.6) / (bubbleR * 1.9), 0, 1));
+            }
+
+            /* drain: the top lets go first, ragged rivulets run down */
+            if (drain > 0) {
+              const riv = (samp(texA, gx * 0.17 + 11.3, tSec * 0.05 + 7.7) - 0.5) * 0.36;
+              const line = drain * 1.4 - 0.22 + riv;
+              const local = yn - line;
+              d *= smooth(0, 1, clamp((local + 0.09) / 0.2, 0, 1));
+              d *= 1 - 0.55 * drain * drain;
+              d *= 1 - smooth(0.84, 1, drain);
+              const e = Math.exp(-((local - 0.04) / 0.08) * ((local - 0.04) / 0.08)) * (1 - drain * 0.65);
+              if (e > h) h = e;
+            }
+
+            if (d > 0.02) {
+              dens[i] = d;
+              if (h > heat[i]) heat[i] = h;
+            }
+          }
+        }
+      }
+
+      /* ---- paint the body, one pixel per cell, then the digits on top ---- */
+      const bd = bodyImg.data, gd = glowImg.data;
+      bd.fill(0);
+      gd.fill(0);
+
+      for (let gy = 0, i = 0; gy < gh; gy++) {
+        for (let gx = 0; gx < gw; gx++, i++) {
+          const d = dens[i];
+          if (d < 0.045) continue;
+
+          const dl = gx > 0 ? dens[i - 1] : d;
+          const dr = gx < gw - 1 ? dens[i + 1] : d;
+          const du = gy > 0 ? dens[i - gw] : d;
+          const dd = gy < gh - 1 ? dens[i + gw] : d;
+          const crest = clamp((dl + du - dr - dd) * 1.8, -0.5, 0.85);
+          const hv = heat[i];
+          let b = (0.24 + 0.5 * d + 0.3 * crest + 0.6 * hv) * vig[i];
+          b = b < 0 ? 0 : b > 1 ? 1 : b;
+
+          const cover = clamp((d - 0.04) / 0.75, 0, 1);
+          const li = (cover * (BODY_N - 1)) | 0;
+          let cr = bodyRGB[li * 3], cg = bodyRGB[li * 3 + 1], cb = bodyRGB[li * 3 + 2];
+          let ca = bodyAlpha[li];
+          const hl = halo[i];
+          if (hl > 0.02) {
+            const k = hl * 0.92;
+            cr += (2 - cr) * k;
+            cg += (5 - cg) * k;
+            cb += (18 - cb) * k;
+            const ha = 208 * hl;
+            if (ha > ca) ca = ha;
+          }
+          const p = i * 4;
+          bd[p] = cr;
+          bd[p + 1] = cg;
+          bd[p + 2] = cb;
+          bd[p + 3] = ca;
+
+          const gl = b > 0.58 ? (b - 0.58) * 2.2 : 0;
+          if (gl > 0.02) {
+            gd[p] = 150;
+            gd[p + 1] = 224;
+            gd[p + 2] = 255;
+            gd[p + 3] = gl > 1 ? 255 : (gl * 200) | 0;
+          }
+
+          /* presence and glyph from density plus a slow, staggered hash */
+          const presence = 0.2 + 0.8 * clamp(d * 1.5, 0, 1);
+          const step = (tSec * 4.5 + ((i * 97) & 255) / 256) | 0;
+          let hh = (Math.imul(i, 0x27d4eb2d) ^ Math.imul(step, 0x165667b1)) >>> 0;
+          hh ^= hh >>> 15;
+          hh = Math.imul(hh, 0x85ebca6b) >>> 0;
+          hh ^= hh >>> 13;
+          if ((hh & 1023) * 0.0009765625 > presence) continue;
+
+          let gi;
+          if (d > 0.62) {
+            gi = (hh & 7) < 5 ? GI_ONE : GI_ZERO;
+          } else if (d > 0.3) {
+            const k = (hh >>> 3) & 7;
+            gi = k < 3 ? GI_ONE : k < 5 ? GI_ZERO : k < 6 ? GI_COLON : k < 7 ? GI_PLUS : GI_STAR;
+          } else {
+            const k = (hh >>> 5) & 7;
+            gi = k < 3 ? GI_DOT : k < 5 ? GI_COMMA : k < 7 ? GI_COLON : GI_APOS;
+          }
+          const bucket = clamp((b * (shades - 1) + 0.5) | 0, 0, shades - 1);
+          glyphBuf[i] = bucket * ng + gi;
+        }
+      }
+
+      vctx.clearRect(0, 0, vw, vh);
+      bodyCtx.putImageData(bodyImg, 0, 0);
+      vctx.imageSmoothingEnabled = true;
+      vctx.imageSmoothingQuality = narrow ? 'low' : 'high';
+      vctx.drawImage(bodyCanvas, 0, 0, paintW, paintH);
+
+      vctx.imageSmoothingEnabled = false;
+      for (let gy = 0, i = 0; gy < gh; gy++) {
+        const y = gy * cellH;
+        for (let gx = 0; gx < gw; gx++, i++) {
+          const a = glyphBuf[i];
+          if (a < 0) continue;
+          const gi = a % ng;
+          const bucket = (a / ng) | 0;
+          vctx.drawImage(atlas, gi * cwD, bucket * chD, cwD, chD, gx * cellW, y, cellW, cellH);
+        }
+      }
+      vctx.imageSmoothingEnabled = true;
+
+      drawSparks();
+
+      /* bloom: a blurred, bright copy of the crests, added on top */
+      if (!narrow && cfg.bloom > 0) {
+        glowCtx.putImageData(glowImg, 0, 0);
+        vctx.globalCompositeOperation = 'lighter';
+        vctx.globalAlpha = cfg.bloom;
+        vctx.filter = 'blur(4px)';
+        vctx.drawImage(glowCanvas, 0, 0, paintW, paintH);
+        vctx.filter = 'none';
+        vctx.globalAlpha = 1;
+        vctx.globalCompositeOperation = 'source-over';
+      }
+
+      if (t > cfg.holdUntil + cfg.drainMs + 120) {
+        finish();
+        return;
+      }
+      raf = requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', onResize, { passive: true });
+    angryShake = 1;
+    tricks.tentacleFan();
+    tricks.pulseCascade();
+    timers.push(window.setTimeout(() => {
+      if (!done) tricks.flash();
+    }, 250));
+
+    /* wind-up: he pulls back from the spot you poked him */
+    {
+      const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.3;
+      const d = Math.hypot(cx - px, cy - py) || 1;
+      dartVX = (cx - px) / d * 260;
+      dartVY = (cy - py) / d * 260;
+    }
+
+    raf = requestAnimationFrame(frame);
   }
 
   /* ---- a few more things worth a comment ---- */
