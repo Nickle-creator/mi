@@ -1674,7 +1674,6 @@
       if (inkRunning) return;
       const now = performance.now();
       pokeTimes = pokeTimes.filter((x) => now - x < 16000); pokeTimes.push(now);
-      try { if (navigator.vibrate && !reducedMotion) navigator.vibrate(10); } catch (err) { /* not supported */ }
       const need = rages ? 5 : 8; /* it takes a lot of poking; after the first time he is on edge */
       if (pokeTimes.length >= need) { startInk(e.clientX, e.clientY); return; }
       const seq = rages ? POKE_AFTER : POKE_SEQ;
@@ -1688,6 +1687,13 @@
       if (Math.random() < 0.45) randomTrick();
       nextTrick = 8;
     }
+  }, { passive: true });
+  /* Phones only allow vibration right after a finished tap (not on the press itself), so it lives on pointerup */
+  window.addEventListener('pointerup', (e) => {
+    if (reducedMotion || e.pointerType === 'mouse' || !navigator.vibrate) return;
+    const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.27;
+    if (Math.hypot(cx - e.clientX, cy - e.clientY) >= 190 * SCALE) return;
+    try { navigator.vibrate(inkRunning ? [30, 50, 30, 50, 90] : 12); } catch (err) { /* not supported */ }
   }, { passive: true });
   window.addEventListener('resize', () => {
     currentX = clamp(currentX, 8, maxX());
