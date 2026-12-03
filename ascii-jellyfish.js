@@ -1780,4 +1780,6 @@
   } else {
     window.requestAnimationFrame(animate);
   }
+  /* a tiny public hook for the small add-on scripts (hearts, sleep, special dates) */
+  window.jerry = Object.freeze({ speak: (text, ms) => speak(text, ms), isInking: () => inkRunning });
 })();

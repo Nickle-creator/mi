@@ -133,3 +133,29 @@ html{-webkit-tap-highlight-color:transparent}
 button,a,.ctl,summary{touch-action:manipulation}
 #asciiJellyfish,.jellyfish-dialogue,.mast .controls{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
+/* time-aware opening line.
+   The slot is always in the page and always reserves its own height, so the
+   line can fade in without moving anything. */
+
+.hero-eyebrow {
+  margin: 0 0 0.85rem;
+  min-height: 1.5em;
+  font: 600 0.68rem/1.5 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-variant: small-caps;
+  letter-spacing: 0.24em;
+  color: var(--burn, #d9788a);
+  opacity: 0;
+  transition: opacity 900ms ease;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hero-eyebrow.is-shown {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-eyebrow {
+    transition: none;
+  }
+}
