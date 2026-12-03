@@ -5,8 +5,8 @@
 
 (function () {
   var DATES = [
-    { on: '12-14', text: 'Happy anniversary, Mimi. I would choose you again.' },
-    { on: '01-04', text: 'Happy birthday, Mimi. Today is entirely yours.' }
+    { on: '12-14' },
+    { on: '01-04' }
   ];
   var GLOW = 'rgba(255, 138, 170, 0.17)';
 
@@ -41,9 +41,6 @@
       box.insertBefore(glow, box.firstChild);
       window.setTimeout(function () { glow.classList.add('is-on'); }, 220);
     }
-    window.setTimeout(function () {
-      if (window.jerry) { try { window.jerry.speak(hit.text, 5600); } catch (e) {} }
-    }, 1600);
   }
 
   if (document.readyState === 'complete') apply();
