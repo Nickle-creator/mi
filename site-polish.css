@@ -159,3 +159,6 @@ button,a,.ctl,summary{touch-action:manipulation}
     transition: none;
   }
 }
+
+/* no double-tap zoom anywhere (pinch zoom still works) */
+html,body{touch-action:manipulation}
