@@ -389,14 +389,14 @@
 </style>
 <link rel="stylesheet" href="ascii-jellyfish.css?v=scrapbook-palette-2">
 <link rel="stylesheet" href="site-polish.css?v=ascii-vinyl-12">
-<script src="ascii-jellyfish.js?v=scrapbook-palette-6" defer></script>
+<script src="ascii-jellyfish.js?v=scrapbook-palette-7" defer></script>
 <script src="fish-school.js?v=scrapbook-palette-1" defer></script>
 <script src="site-polish.js?v=collage-vinyl-5" defer></script>
 <script src="time-greeting.js?v=1" defer></script>
 <script src="special-dates.js?v=1" defer></script>
 <script src="jerry-sleep.js?v=1" defer></script>
 <script src="jerry-hearts.js?v=4" defer></script>
-<script src="rose-bloom.js?v=1" defer></script>
+<script src="rose-bloom.js?v=2" defer></script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=mimi-record-2" />
 <link rel="canonical" href="https://nickle-creator.github.io/mi/home.html" />
 <meta property="og:type" content="website" />
@@ -510,16 +510,15 @@
   @media (max-width:600px){ .jellyfish-intro{ width:min(12rem,calc(100vw - 24px)); padding:.8rem .85rem .7rem; } .jellyfish-intro__copy{ font-size:1.05rem; } }
   @media (prefers-reduced-motion:reduce){ .jellyfish-intro{ transition:none !important; } }
   .jellyfish-dialogue[hidden]{ display:none !important; }
-  .jellyfish-dialogue{ position:fixed; z-index:56; width:max-content; max-width:min(13rem,calc(100vw - 24px)); padding:.7rem .9rem .62rem; color:var(--ink); background:var(--print); border:1px solid var(--burn); box-shadow:5px 5px 0 var(--rule); opacity:0; transform:translate3d(-6px,6px,0) rotate(-.9deg) scale(.96); transform-origin:0 var(--tail-y,50%); transition:opacity .28s var(--ease2),transform .45s cubic-bezier(.3,1.4,.5,1); pointer-events:none; }
-  .jellyfish-dialogue.is-left{ transform-origin:100% var(--tail-y,50%); transform:translate3d(6px,6px,0) rotate(.9deg) scale(.96); }
+  .jellyfish-dialogue{ position:fixed; right:12px; left:auto !important; z-index:56; width:max-content; max-width:min(13rem,calc(100vw - 24px)); padding:.7rem .9rem .62rem; color:var(--ink); background:var(--print); border:1px solid var(--burn); box-shadow:5px 5px 0 var(--rule); opacity:0; transform:translate3d(6px,6px,0) rotate(.9deg) scale(.96); transform-origin:100% var(--tail-y,50%); transition:opacity .28s var(--ease2),transform .45s cubic-bezier(.3,1.4,.5,1); pointer-events:none; }
   .jellyfish-dialogue.is-visible{ opacity:1; transform:none; }
   /* tape strip + the little pointer that aims at Jerry */
   .jellyfish-dialogue::before{ content:'Jerry · Jellyfish'; display:block; margin-bottom:.3rem; padding-bottom:.28rem; border-bottom:1px solid var(--rule); color:var(--burn); font:500 .5rem/1.2 var(--sans); letter-spacing:.16em; text-transform:uppercase; }
   .jellyfish-dialogue::after{ content:''; position:absolute; top:calc(var(--tail-y,50%) - 6px); left:-7px; width:11px; height:11px; background:var(--print); border:solid var(--burn); border-width:0 0 1px 1px; transform:rotate(45deg); }
-  .jellyfish-dialogue.is-left::after{ left:auto; right:-7px; border-width:1px 1px 0 0; }
+  .jellyfish-dialogue.is-left::after{ left:-7px; right:auto; border-width:0 0 1px 1px; }
   .jellyfish-dialogue__copy{ font:400 1.1rem/1.15 var(--serif); letter-spacing:.005em; }
   /* while the ink is out he and his bubble stay on top of it */
-  html.jellyfish-inked #asciiJellyfish{ z-index:210; filter:drop-shadow(0 0 5px rgba(2,8,45,.95)) drop-shadow(0 0 14px rgba(2,8,45,.7)); }
+  html.jellyfish-inked #asciiJellyfish{ z-index:210; }
   html.jellyfish-inked .jellyfish-dialogue{ z-index:211; }
   /* the sting: an ASCII shock burst where he hits you */
   .jellyfish-sting{ position:fixed; z-index:205; margin:0; transform:translate(-50%,-50%); pointer-events:none; white-space:pre; text-align:center; font:700 .95rem/1.05 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#d6e8ff; text-shadow:0 0 .5rem #5f9bff, 0 0 1.2rem #3b6fe0; animation:stingBurst .64s cubic-bezier(.15,.8,.2,1) both; }
@@ -596,8 +595,7 @@
 
     <div class="wrap hero-in">
       <div class="hero-top">
-        <span class="label"><b>No. 01</b>&nbsp;&nbsp;/&nbsp;&nbsp;For Mimi,</span>
-        <span class="label">5 stories · 8 reasons · 5 snapshots</span>
+        <span class="label"><b>No. 01</b>&nbsp;&nbsp;/&nbsp;&nbsp;For Mimi</span>
       </div>
 
       <p class="hero-eyebrow" id="timeGreeting" aria-live="polite"></p>

@@ -692,18 +692,16 @@
   const dialogueBusy = () => !dialogue.hidden && dialogue.classList.contains('is-visible');
   function positionDialogue() {
     if (!dialogue || dialogue.hidden) return;
-    /* follow the jellyfish's body, not his (mostly empty) canvas, and point the tail at him */
+    /* Keep the bubble on one stable side so it never jumps across the screen. */
     const bx = currentX + W * SCALE * 0.5, by = currentY + H * SCALE * 0.27;
     const w = dialogue.offsetWidth || 190, h = dialogue.offsetHeight || 70, reach = 84;
     const safeTop = (document.querySelector('.mast')?.getBoundingClientRect().bottom || 0) + 8;
     const maxTop = Math.max(safeTop, window.innerHeight - h - 12);
-    let left = bx + reach, side = 'right';
-    if (left + w > window.innerWidth - 12) { left = bx - reach - w; side = 'left'; }
-    left = clamp(left, 12, Math.max(12, window.innerWidth - w - 12));
     const top = clamp(by - h * 0.5, safeTop, maxTop);
-    dialogue.style.left = `${Math.round(left)}px`;
+    dialogue.style.left = 'auto';
+    dialogue.style.right = '12px';
     dialogue.style.top = `${Math.round(top)}px`;
-    dialogue.classList.toggle('is-left', side === 'left');
+    dialogue.classList.remove('is-left');
     dialogue.style.setProperty('--tail-y', `${Math.round(clamp(by - top, 16, h - 16))}px`);
   }
   function hideDialogue() {
