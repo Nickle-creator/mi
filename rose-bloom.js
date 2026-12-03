@@ -32,11 +32,14 @@
     bottom: 0.90
   };
 
-  /* deep burgundy to dusty crimson, dark forest greens, warm printed accents */
+  /* deep burgundy to dusty crimson, plus distinct garden-flower palettes */
   var COLORS = {
     stem: [[30, 54, 38], [38, 66, 44], [46, 78, 50]],
     leaf: [[52, 90, 60], [66, 110, 70], [82, 128, 82], [42, 76, 50]],
     rose: [[74, 16, 32], [104, 24, 42], [134, 40, 56], [166, 78, 88], [196, 128, 126]],
+    lilac: [[45, 28, 64], [76, 48, 104], [112, 76, 136], [158, 120, 166], [202, 170, 196]],
+    daisy: [[232, 211, 164], [245, 229, 188], [255, 243, 205], [176, 116, 34], [224, 164, 54]],
+    camellia: [[92, 30, 42], [146, 48, 62], [190, 74, 82], [220, 116, 112], [244, 170, 150]],
     accent: [[198, 168, 136], [168, 138, 108]]
   };
 
@@ -61,6 +64,9 @@
   var STEM = COLORS.stem.map(pack);
   var LEAF = COLORS.leaf.map(pack);
   var ROSE = COLORS.rose.map(pack);
+  var LILAC = COLORS.lilac.map(pack);
+  var DAISY = COLORS.daisy.map(pack);
+  var CAMELLIA = COLORS.camellia.map(pack);
   var ACCENT = COLORS.accent.map(pack);
   var TAU = Math.PI * 2;
 
@@ -194,7 +200,7 @@
       });
     }
 
-    /* roses: a sparse opening bud, then fuller clusters deeper along the stem */
+    /* flowers: a sparse opening bud, then distinct species deeper along the stem */
     roses = [];
     var roseAt = [0.012, 0.18, 0.31, 0.43, 0.54, 0.64, 0.73, 0.82, 0.90, 0.955];
     var base = Math.max(3.2, Math.min(8.6, H * 0.155));
@@ -206,6 +212,7 @@
         rot: hash2(r * 13, 3) * TAU,
         phase: hash2(r * 7, 19) * TAU,
         shape: r === 0 ? 3 : r % 4,
+        type: r === 0 ? 'rose' : ['rose', 'lilac', 'daisy', 'camellia'][r % 4],
         t: 0,
         delay: r * TIMING.bloomStagger / 1000
       });
@@ -309,6 +316,93 @@
     }
   }
 
+  function flowerAnchor(flower, scale) {
+    var b = Math.min(1, flower.t);
+    var p = at(flower.d);
+    var tl = Math.sqrt(p.tx * p.tx + p.ty * p.ty) || 1;
+    var nx = -p.ty / tl, ny = p.tx / tl;
+    var R = flower.r * (0.34 + 0.66 * b) * (scale || 1);
+    return {
+      b: b,
+      p: p,
+      R: R,
+      hx: p.x + nx * flower.side * (R * 0.72 + 1.2),
+      hy: p.y + ny * flower.side * (R * 0.72 + 1.2)
+    };
+  }
+
+  function drawStalk(a) {
+    for (var s = 0; s <= 1.01; s += 0.2) {
+      put(a.p.x + (a.hx - a.p.x) * s, a.p.y + (a.hy - a.p.y) * s,
+        s > 0.6 ? STEM[1] : STEM[0]);
+    }
+  }
+
+  function drawLilac(flower) {
+    var a = flowerAnchor(flower, 0.82);
+    drawStalk(a);
+    if (a.b < 0.42) {
+      put(a.hx, a.hy, LILAC[1]);
+      put(a.hx - 0.6, a.hy + 0.5, LILAC[0]);
+      return;
+    }
+    /* Lilac reads as a tapered cluster of many tiny four-lobed florets. */
+    var count = a.b > 0.76 ? 7 : 4;
+    for (var k = 0; k < count; k++) {
+      var t = count === 1 ? 0.5 : k / (count - 1);
+      var x = a.hx + (t - 0.5) * a.R * 1.25;
+      var y = a.hy - Math.abs(t - 0.5) * a.R * 0.62;
+      var c = k % 2 ? LILAC[2] : LILAC[3];
+      put(x, y, c);
+      put(x - 0.7, y, LILAC[1]);
+      put(x + 0.7, y, LILAC[2]);
+      put(x, y - 0.7, LILAC[4]);
+    }
+    put(a.hx, a.hy + 0.7, LILAC[0]);
+  }
+
+  function drawDaisy(flower) {
+    var a = flowerAnchor(flower, 0.92);
+    drawStalk(a);
+    if (a.b < 0.42) {
+      put(a.hx, a.hy, DAISY[3]);
+      put(a.hx, a.hy - 1, DAISY[1]);
+      return;
+    }
+    /* Daisy: six separated pale petals around a clearly golden center. */
+    for (var k = 0; k < 6; k++) {
+      var ang = flower.rot + (k / 6) * TAU;
+      var px = a.hx + Math.cos(ang) * a.R * 0.46;
+      var py = a.hy + Math.sin(ang) * a.R * 0.38;
+      put(px, py, k % 2 ? DAISY[1] : DAISY[2]);
+      put(px + Math.cos(ang) * 0.7, py + Math.sin(ang) * 0.6, DAISY[0]);
+    }
+    put(a.hx, a.hy, DAISY[3]);
+    put(a.hx + 0.7, a.hy, DAISY[4]);
+    put(a.hx, a.hy - 0.7, DAISY[4]);
+  }
+
+  function drawCamellia(flower) {
+    var a = flowerAnchor(flower, 1.08);
+    drawStalk(a);
+    if (a.b < 0.42) {
+      put(a.hx, a.hy, CAMELLIA[1]);
+      put(a.hx - 0.6, a.hy - 0.8, CAMELLIA[2]);
+      return;
+    }
+    /* Camellia: a broad, layered seven-petal silhouette in coral red. */
+    for (var k = 0; k < 7; k++) {
+      var ang = flower.rot + (k / 7) * TAU;
+      var span = 0.58 + (k % 2) * 0.08;
+      arc(a.hx, a.hy, a.R * (0.88 + (k % 2) * 0.08), ang, ang + span, CAMELLIA[1], 0.84);
+      if (a.b > 0.76) {
+        arc(a.hx, a.hy, a.R * 0.58, ang + 0.08, ang + span * 0.86, CAMELLIA[3], 0.9);
+      }
+    }
+    put(a.hx, a.hy, CAMELLIA[0]);
+    put(a.hx + 0.5, a.hy - 0.6, CAMELLIA[4]);
+  }
+
   function drawRose(rose, now) {
     var b = Math.min(1, rose.t);
     var p = at(rose.d);
@@ -374,6 +468,13 @@
     if (stage === 3) put(hx - 0.6, hy - 0.3, ROSE[1]);
   }
 
+  function drawFlower(flower, now) {
+    if (flower.type === 'lilac') return drawLilac(flower);
+    if (flower.type === 'daisy') return drawDaisy(flower);
+    if (flower.type === 'camellia') return drawCamellia(flower);
+    drawRose(flower, now);
+  }
+
   var DIGITS = {
     '0': ['111', '101', '101', '101', '111'],
     '1': ['010', '110', '010', '010', '111']
@@ -424,7 +525,7 @@
       if (frontD >= marks[j].d + 4) drawMark(marks[j]);
     }
     for (var k = 0; k < roses.length; k++) {
-      if (frontD >= roses[k].d - 1) drawRose(roses[k], now);
+      if (frontD >= roses[k].d - 1) drawFlower(roses[k], now);
     }
     ctx.putImageData(image, 0, 0);
   }
