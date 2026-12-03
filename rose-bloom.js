@@ -194,17 +194,18 @@
       });
     }
 
-    /* roses: the opening bud, then blooms along the stem */
+    /* roses: a sparse opening bud, then fuller clusters deeper along the stem */
     roses = [];
-    var roseAt = [0.012, 0.215, 0.44, 0.60, 0.73, 0.955];
+    var roseAt = [0.012, 0.18, 0.31, 0.43, 0.54, 0.64, 0.73, 0.82, 0.90, 0.955];
     var base = Math.max(3.2, Math.min(8.6, H * 0.155));
     for (var r = 0; r < roseAt.length; r++) {
       roses.push({
         d: total * roseAt[r],
-        r: base * (r === 0 ? 0.5 : 0.82 + hash2(r * 57, 11) * 0.42),
+        r: base * (r === 0 ? 0.5 : 0.62 + hash2(r * 57, 11) * 0.76),
         side: r % 2 ? -1 : 1,
         rot: hash2(r * 13, 3) * TAU,
         phase: hash2(r * 7, 19) * TAU,
+        shape: r === 0 ? 3 : r % 4,
         t: 0,
         delay: r * TIMING.bloomStagger / 1000
       });
@@ -317,7 +318,10 @@
     /* the flower sits beside the stem, held by a short calyx, not on the wire */
     var hx = p.x + nx * rose.side * (R * 0.72 + 1.2);
     var hy = p.y + ny * rose.side * (R * 0.72 + 1.2);
-    var petals = 5;
+    /* Four-petal wild roses, classic five-petal blooms, ruffled six-petal
+       flowers, and a small clustered bud keep the later stages varied. */
+    var petals = rose.shape === 1 ? 6 : rose.shape === 2 ? 4 : 5;
+    var squash = rose.shape === 1 ? 1.04 : rose.shape === 2 ? 0.68 : 0.88;
     var stage = b < 0.42 ? 1 : b < 0.76 ? 2 : 3;
     var shim = Math.sin(now * 0.0007 + rose.phase);
 
@@ -339,23 +343,23 @@
 
     for (var k = 0; k < petals; k++) {
       var a0 = rose.rot + (k / petals) * TAU;
-      var span = (TAU / petals) * 0.74;
+      var span = (TAU / petals) * (rose.shape === 1 ? 0.61 : rose.shape === 2 ? 0.82 : 0.74);
       /* outer petal: a two-pixel body, lighter on the outside */
-      arc(hx, hy, R, a0, a0 + span, ROSE[1], 0.88);
-      arc(hx, hy, R * 0.88, a0 + span * 0.05, a0 + span * 0.9, ROSE[2], 0.88);
+      arc(hx, hy, R, a0, a0 + span, ROSE[1], squash);
+      arc(hx, hy, R * (rose.shape === 2 ? 0.8 : 0.88), a0 + span * 0.05, a0 + span * 0.9, ROSE[2], squash);
       if (stage === 3) {
-        arc(hx, hy, R * 0.66, a0 + span * 0.1, a0 + span * 0.86, ROSE[2], 0.9);
-        arc(hx, hy, R * 0.52, a0 + span * 0.16, a0 + span * 0.8, ROSE[3], 0.92);
+        arc(hx, hy, R * (rose.shape === 1 ? 0.72 : 0.66), a0 + span * 0.1, a0 + span * 0.86, ROSE[2], squash);
+        arc(hx, hy, R * 0.52, a0 + span * 0.16, a0 + span * 0.8, ROSE[3], squash);
       }
       /* one warm pixel per petal, only while the light is on it */
       if (b > 0.9 && shim > 0.35 && (k % 2 === 0)) {
         put(hx + Math.cos(a0 + span * 0.5) * R * 0.94,
-          hy + Math.sin(a0 + span * 0.5) * R * 0.84, ROSE[4]);
+          hy + Math.sin(a0 + span * 0.5) * R * squash, ROSE[4]);
       }
       /* a seam gap keeps the petals from closing into a clean disc */
       if (k % 2 === 0) {
         put(hx + Math.cos(a0 + span * 0.5) * R * 0.74,
-          hy + Math.sin(a0 + span * 0.5) * R * 0.74 * 0.88, ROSE[0]);
+          hy + Math.sin(a0 + span * 0.5) * R * 0.74 * squash, ROSE[0]);
       }
     }
 
