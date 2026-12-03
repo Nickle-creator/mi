@@ -84,8 +84,10 @@
     if (!r.width || !r.height) return false;
     var cx = r.left + r.width * 0.5;
     var cy = r.top + r.height * 0.44;
-    var dx = (x - cx) / (r.width * 0.34);
-    var dy = (y - cy) / (r.height * 0.38);
+    var rx = Math.max(r.width * 0.34, 46);   /* never smaller than a fingertip */
+    var ry = Math.max(r.height * 0.38, 56);
+    var dx = (x - cx) / rx;
+    var dy = (y - cy) / ry;
     return dx * dx + dy * dy <= 1;
   }
 
@@ -237,6 +239,9 @@
     release();
   }
 
+  window.addEventListener('contextmenu', function (e) {
+    if (holding || busy) e.preventDefault();
+  });
   window.addEventListener('pointerdown', onDown, { passive: true });
   window.addEventListener('pointermove', onMove, { passive: true });
   window.addEventListener('pointerup', release, { passive: true });
