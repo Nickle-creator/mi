@@ -550,11 +550,8 @@
   }
 
   function scrollTarget() {
-    /* the front trails the scroll: it only ever eases part of the way there */
-    var span = Math.max(1, Math.min(
-      document.documentElement.scrollHeight - window.innerHeight,
-      window.innerHeight * 1.8
-    ));
+    /* Fill steadily across the whole page instead of completing near the top. */
+    var span = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     var p = Math.max(0, Math.min(1, window.scrollY / span));
     return total * (0.02 + 0.98 * p);
   }
