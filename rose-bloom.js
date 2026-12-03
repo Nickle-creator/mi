@@ -1,4 +1,9 @@
-/* Top-header rose vine: transparent dot/pixel art that grows sideways with scroll. */
+/*
+  Header rose vine
+  ----------------
+  Transparent dot/pixel art only: no panel, vignette, or dark backing.
+  Scroll reveals a living S-curve that climbs, loops, and curls around the header.
+*/
 (function () {
   if (window.__roseBloomLoaded) return;
   window.__roseBloomLoaded = true;
@@ -11,10 +16,10 @@
   if (!ctx) return;
 
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var dpr = 1, width = 0, height = 0, progress = 0, shown = -1, tick = 0, raf = 0;
-  var RED = ['#3b0714', '#5b0b1c', '#781329', '#991d38'];
-  var GREEN = ['#12251a', '#1b3825', '#294d31', '#37633d'];
+  var dpr = 1, width = 1, height = 1, target = 0, shown = -1, tick = 0, raf = 0;
   var DOTS = ['.', ':', '+', '*', '0', '•'];
+  var ROSE = ['#3b0714', '#5b0b1c', '#751329', '#941b35', '#ad2744'];
+  var STEM = ['#102219', '#193322', '#24482d', '#315c39'];
 
   function resize() {
     var rect = canvas.getBoundingClientRect();
@@ -27,7 +32,7 @@
     ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    draw(progress, tick);
+    render(shown < 0 ? target : shown);
   }
 
   function scrollProgress() {
@@ -35,84 +40,135 @@
     return max > 0 ? Math.max(0, Math.min(1, window.scrollY / max)) : 0;
   }
 
-  function dot(x, y, color, size, phase) {
-    var pulse = reduced ? 0 : Math.sin(tick * 0.075 + phase) * 0.18;
+  function smooth(a, b, x) {
+    x = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return x * x * (3 - 2 * x);
+  }
+
+  function dot(x, y, color, strength, phase, glyph) {
+    var shimmer = reduced ? 0 : Math.sin(tick * 0.055 + phase) * 0.13;
+    ctx.globalAlpha = Math.max(0.34, Math.min(1, strength + shimmer));
     ctx.fillStyle = color;
-    ctx.globalAlpha = Math.max(0.42, Math.min(1, size + pulse));
-    ctx.fillText(DOTS[(Math.floor(phase * 7) + tick) % DOTS.length], x, y);
+    ctx.fillText(glyph || DOTS[(Math.floor(phase * 9) + tick) % DOTS.length], x, y);
   }
 
-  function curve(t) {
-    return height * 0.72 - Math.sin(t * 2.4) * 4 - t * height * 0.05;
-  }
-
-  function drawRose(x, y, scale, alpha, phase) {
-    var petals = 13;
-    for (var i = 0; i < petals; i++) {
-      var a = (i / petals) * Math.PI * 2;
-      var radius = (i % 2 ? 7 : 5) * scale;
-      dot(x + Math.cos(a) * radius, y + Math.sin(a) * radius * 0.72, RED[i % RED.length], 0.68 + alpha * 0.3, phase + i * 0.3);
+  /* The stem is sampled as a continuous S-curve with two deliberate curls. */
+  function stemPoint(t) {
+    var x = t * width;
+    var y = height * 0.68;
+    y -= Math.sin(t * Math.PI * 2.15 - 0.25) * height * 0.19;
+    y -= Math.sin(t * Math.PI * 5.1 + 0.7) * height * 0.055;
+    if (t < 0.16) {
+      var u = t / 0.16;
+      x += Math.sin(u * Math.PI * 1.2) * 25 * (1 - u);
+      y -= smooth(0, 1, u) * height * 0.18;
     }
-    dot(x, y, '#b72b48', 1, phase + 2.4);
-    dot(x - 3 * scale, y + 2 * scale, '#8f1733', 0.85, phase + 3.1);
+    if (t > 0.72) {
+      var v = (t - 0.72) / 0.28;
+      x -= Math.sin(v * Math.PI * 1.35) * 34 * v;
+      y -= Math.sin(v * Math.PI) * height * 0.19;
+    }
+    return { x: x, y: y };
+  }
+
+  function drawStem(end) {
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = STEM[1];
+    ctx.globalAlpha = 0.92;
+    ctx.beginPath();
+    for (var i = 0; i <= 150 * end; i++) {
+      var p = stemPoint(i / 150);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+
+    /* A broken pixel highlight gives the stem a hand-drawn dot-art edge. */
+    for (var j = 0; j < 150 * end; j += 3) {
+      var q = stemPoint(j / 150);
+      dot(q.x, q.y - 1, STEM[(j / 3) % 3], 0.45, j * 0.18, j % 6 ? '.' : ':');
+    }
   }
 
   function drawLeaf(x, y, side, scale, phase) {
-    for (var i = 0; i < 6; i++) {
-      var u = i / 5;
-      dot(x + side * u * 13 * scale, y - u * 5 * scale, GREEN[(i + Math.floor(phase)) % GREEN.length], 0.58 + u * 0.25, phase + i);
+    for (var i = 0; i < 8; i++) {
+      var u = i / 7;
+      var bend = Math.sin(u * Math.PI) * 2.2;
+      dot(x + side * u * 15 * scale, y - u * 7 * scale - bend, STEM[(i + Math.floor(phase)) % STEM.length], 0.62 + u * 0.2, phase + i * 0.4, i % 3 ? '.' : '+');
     }
+    dot(x + side * 8 * scale, y - 3 * scale, STEM[3], 0.78, phase + 2, '·');
+  }
+
+  function drawRose(x, y, scale, phase, bloom) {
+    var open = smooth(0.08, 0.95, bloom);
+    var petals = 18;
+    for (var i = 0; i < petals; i++) {
+      var a = i / petals * Math.PI * 2;
+      var ring = i % 3;
+      var radius = (3.2 + ring * 2.4) * scale * (0.45 + open * 0.62);
+      var px = x + Math.cos(a + Math.sin(phase) * 0.04) * radius;
+      var py = y + Math.sin(a) * radius * 0.65;
+      dot(px, py, ROSE[(i + ring) % ROSE.length], 0.62 + open * 0.35, phase + i * 0.21, i % 4 === 0 ? '0' : i % 3 === 0 ? '*' : '.');
+    }
+    dot(x, y, '#c13a55', 0.9, phase + 2.4, open > 0.5 ? '0' : '+');
+    if (open > 0.72) {
+      dot(x - 4 * scale, y + 2 * scale, ROSE[1], 0.7, phase + 3.5, ':');
+      dot(x + 4 * scale, y - 2 * scale, ROSE[3], 0.7, phase + 4.1, '*');
+    }
+  }
+
+  function drawBranch(t, side, phase, end) {
+    if (t > end + 0.035) return;
+    var p = stemPoint(t);
+    var length = 16 + (phase % 3) * 6;
+    var rise = 12 + (phase % 2) * 8;
+    var tipX = p.x + side * length;
+    var tipY = p.y - rise;
+    ctx.strokeStyle = STEM[(phase + 1) % STEM.length];
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.82;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.quadraticCurveTo(p.x + side * length * 0.25, p.y - rise * 0.25, tipX, tipY);
+    ctx.stroke();
+    drawLeaf(tipX, tipY, side * -1, 0.72 + (phase % 2) * 0.12, phase + 2.7);
+    if (phase % 3 === 0) drawRose(tipX + side * 2, tipY - 4, 0.7 + (phase % 2) * 0.1, phase * 0.8, smooth(t - 0.04, t + 0.12, end));
   }
 
   function render(p) {
     ctx.clearRect(0, 0, width, height);
-    if (width < 2) return;
-    var reveal = Math.max(0.08, p);
-    var end = width * reveal;
-    var step = Math.max(24, Math.min(42, width / 24));
-    var lastX = -step;
+    var end = Math.max(0.045, p);
+    drawStem(end);
 
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = GREEN[1];
-    ctx.globalAlpha = 0.88;
-    ctx.beginPath();
-    for (var x = 0; x <= end; x += 4) {
-      var y = curve(x / Math.max(1, width));
-      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-
-    for (var i = 0, x2 = step * 0.5; x2 < end + step * 0.25; i++, x2 += step) {
-      var y2 = curve(x2 / Math.max(1, width));
-      var branch = 15 + (i % 3) * 5;
-      ctx.strokeStyle = GREEN[(i + 1) % GREEN.length];
-      ctx.globalAlpha = 0.78;
-      ctx.beginPath();
-      ctx.moveTo(x2, y2);
-      ctx.quadraticCurveTo(x2 + (i % 2 ? -8 : 8), y2 - branch * 0.4, x2 + (i % 2 ? -13 : 13), y2 - branch);
-      ctx.stroke();
-      drawLeaf(x2 + (i % 2 ? -13 : 13), y2 - branch, i % 2 ? -1 : 1, 0.75, i + 1.7);
-      if (i > 0 && i % 3 === 0) drawRose(x2 + (i % 2 ? -13 : 13), y2 - branch - 3, 0.75 + (i % 2) * 0.12, 1, i * 0.9);
-      lastX = x2;
+    var branchCount = Math.ceil(end * 18);
+    for (var i = 0; i < branchCount; i++) {
+      var t = 0.035 + i / 18;
+      drawBranch(t, i % 2 ? -1 : 1, i, end);
     }
 
-    if (end > step * 0.5) drawRose(Math.min(end - 5, Math.max(18, lastX)), curve(Math.min(end - 5, Math.max(18, lastX)) / width) - 16, 0.88, 1, 0.5);
+    /* Hero blooms mark the two curls and the moving growth front. */
+    var blooms = [0.1, 0.35, 0.58, 0.78, 0.94];
+    for (var b = 0; b < blooms.length; b++) {
+      if (blooms[b] > end + 0.02) continue;
+      var bp = stemPoint(blooms[b]);
+      var bloom = smooth(blooms[b] - 0.08, blooms[b] + 0.12, end);
+      drawRose(bp.x, bp.y - 10 - (b % 2) * 5, b === 2 ? 1.05 : 0.82, b * 1.3, bloom);
+    }
     ctx.globalAlpha = 1;
   }
 
   function wake() {
-    progress = scrollProgress();
+    target = scrollProgress();
     if (!raf) raf = window.requestAnimationFrame(loop);
   }
 
-  function loop(now) {
+  function loop() {
     raf = 0;
-    var diff = progress - (shown < 0 ? 0 : shown);
-    if (shown < 0 || reduced) shown = progress;
-    else shown += diff * 0.12;
+    if (shown < 0) shown = target;
+    else if (reduced) shown = target;
+    else shown += (target - shown) * 0.105;
     tick++;
     render(shown);
-    if (Math.abs(progress - shown) > 0.002 || !reduced) raf = window.requestAnimationFrame(loop);
+    if (Math.abs(target - shown) > 0.0015 || !reduced) raf = window.requestAnimationFrame(loop);
   }
 
   var style = document.createElement('style');
