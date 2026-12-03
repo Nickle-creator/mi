@@ -132,3 +132,9 @@
 html{-webkit-tap-highlight-color:transparent}
 button,a,.ctl,summary{touch-action:manipulation}
 #asciiJellyfish,.jellyfish-dialogue,.mast .controls{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* the native scroll bar is gone: a thin rose line under the top bar shows how far she has read */
+html{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+html body .mast .progress{height:3px !important;bottom:-2px !important}
+html body .mast .progress span{height:100% !important;background:linear-gradient(90deg,transparent 0,var(--burn) 22%,var(--burn) 100%) !important;box-shadow:0 0 10px color-mix(in srgb,var(--burn) 70%,transparent) !important}
