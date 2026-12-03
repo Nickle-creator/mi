@@ -1715,12 +1715,13 @@
   setPosition(currentX + firstIntroOffset, currentY, arrivalIntro && !reducedMotion ? 0.76 + 0.24 * firstIntroProgress : 1);
   if (arrivalIntro) showIntroNote();
 
+  let holdStill = false, holdFailsafe = 0;
   function animate(now) {
     const dt = lastTime ? Math.min(0.05, (now - lastTime) * 0.001) : 0.016;
     lastTime = now;
 
     update(dt);
-    cornerClock += dt * (diving ? 0.26 : 0.22);
+    if (holdStill) { dartVX = 0; dartVY = 0; } else cornerClock += dt * (diving ? 0.26 : 0.22);
 
     let targetX, targetY, targetScale;
     if (diving) excite = Math.max(excite, 0.3);
@@ -1747,7 +1748,7 @@
     targetY = clamp(targetY, 8, maxY());
     targetScale = 1;
 
-    const follow = diving ? 1 - Math.exp(-dt * 1.8) : 1 - Math.exp(-dt * 1.65);
+    const follow = holdStill ? 0 : diving ? 1 - Math.exp(-dt * 1.8) : 1 - Math.exp(-dt * 1.65);
     currentX += (targetX - currentX) * follow + dartVX * dt;
     currentY += (targetY - currentY) * follow + dartVY * dt;
     const decay = Math.exp(-dt * 2.4);
@@ -1781,5 +1782,15 @@
     window.requestAnimationFrame(animate);
   }
   /* a tiny public hook for the small add-on scripts (hearts, sleep, special dates) */
-  window.jerry = Object.freeze({ speak: (text, ms) => speak(text, ms), isInking: () => inkRunning });
+  window.jerry = Object.freeze({
+    speak: (text, ms) => speak(text, ms),
+    isInking: () => inkRunning,
+    /* hold(true) keeps him still under a finger; it always lets go by itself after 6 s */
+    hold: (on) => {
+      holdStill = !!on && !inkRunning;
+      if (holdStill) { dartVX = 0; dartVY = 0; }
+      window.clearTimeout(holdFailsafe);
+      if (holdStill) holdFailsafe = window.setTimeout(() => { holdStill = false; }, 6000);
+    }
+  });
 })();

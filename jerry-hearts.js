@@ -12,6 +12,7 @@
   window.__jerryHeartsLoaded = true;
 
   var HOLD_MS = 3000;
+  var HOLD_MS_TOUCH = 1600;   /* a 3 s press is too long for a thumb */
   var COOLDOWN_MS = 1500;
   var MAX_LIFE = 2.6;
   var STYLE_ID = 'jerry-hearts-style';
@@ -91,10 +92,15 @@
     return dx * dx + dy * dy <= 1;
   }
 
+  function still(on) {
+    if (window.jerry && window.jerry.hold) { try { window.jerry.hold(on); } catch (err) { /* ignore */ } }
+  }
+
   function release() {
     holding = false;
     window.clearTimeout(holdTimer);
     holdTimer = 0;
+    if (!busy) still(false);
   }
 
   function onDown(e) {
@@ -104,7 +110,8 @@
     downX = e.clientX;
     downY = e.clientY;
     window.clearTimeout(holdTimer);
-    holdTimer = window.setTimeout(fire, HOLD_MS);
+    still(true);   /* he stops circling so he stays under the finger */
+    holdTimer = window.setTimeout(fire, e.pointerType === 'touch' ? HOLD_MS_TOUCH : HOLD_MS);
   }
 
   function onMove(e) {
@@ -235,6 +242,7 @@
     }
     el.classList.remove('jerry-hearts-hold');
     busy = false;
+    still(false);
     coolUntil = Date.now() + COOLDOWN_MS;
     release();
   }
@@ -242,6 +250,10 @@
   window.addEventListener('contextmenu', function (e) {
     if (holding || busy) e.preventDefault();
   });
+  /* while the press is held, stop the page scrolling under the finger so the browser does not cancel it */
+  window.addEventListener('touchmove', function (e) {
+    if (holding && e.cancelable) e.preventDefault();
+  }, { passive: false });
   window.addEventListener('pointerdown', onDown, { passive: true });
   window.addEventListener('pointermove', onMove, { passive: true });
   window.addEventListener('pointerup', release, { passive: true });
