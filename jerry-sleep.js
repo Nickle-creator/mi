@@ -5,8 +5,8 @@
    the optional three-line hook below lets his own draw loop drop to a
    quarter of its frames.
 
-   While his ink attack runs it also lights him up (a dark seat in the night
-   theme, a warm halo in the paper theme) — see the second style block below.
+   While his ink attack runs it also lights him up (a dark seat and his own
+   glow) — see the second style block below.
 
    Drop-in, nothing to add to home.html. */
 
@@ -63,9 +63,9 @@
 }
 
 /* ---- while he floods the page with ink ----------------------------------
-   The flood is navy, so he needs his own light: a dark seat behind him in the
-   night theme, a warm halo in the paper theme, and a bright inner glow in both
-   so the ink never swallows him. Both come and go with the ink itself. */
+   The flood is navy, so a dark seat behind him keeps the ink off his outline,
+   and a glow of his own makes him the light source in both themes (hotter
+   pink on paper, where his ink is dark). Both fade in and out with the ink. */
 #asciiJellyfish::before {
   content: '';
   position: absolute;
@@ -79,23 +79,21 @@
 }
 #asciiJellyfish canvas { transition: filter 420ms ease; }
 
+/* both themes sit him on the same dark pool, so the flood never swallows him */
+html.jellyfish-inked #asciiJellyfish::before { opacity: 1; }
+
 /* paper theme: his ink is dark raspberry, so lift it to hot pink, rim it dark
-   and give it a warm seat so it reads cleanly against the navy flood */
-html:not([data-theme="night"]).jellyfish-inked #asciiJellyfish::before {
-  opacity: 1;
-  background: radial-gradient(closest-side, rgba(255, 232, 214, 0.42), rgba(255, 232, 214, 0.2) 60%, rgba(255, 232, 214, 0));
-}
+   again and let it throw its own light over the navy flood */
 html:not([data-theme="night"]).jellyfish-inked #asciiJellyfish canvas {
   filter:
-    brightness(2.2) saturate(1.75) contrast(1.08)
-    drop-shadow(0 0 2px rgba(4, 6, 18, 0.95))
-    drop-shadow(0 0 10px rgba(4, 6, 18, 0.8))
-    drop-shadow(0 0 6px rgba(255, 196, 220, 0.9))
-    drop-shadow(0 0 20px rgba(255, 110, 165, 0.55));
+    brightness(2.4) saturate(2) contrast(1.1)
+    drop-shadow(0 0 3px rgba(4, 6, 18, 0.95))
+    drop-shadow(0 0 12px rgba(4, 6, 18, 0.85))
+    drop-shadow(0 0 5px rgba(255, 120, 180, 0.95))
+    drop-shadow(0 0 18px rgba(255, 80, 150, 0.6));
 }
 
-/* night theme: already bright, so give him a dark seat plus his own light */
-html[data-theme="night"].jellyfish-inked #asciiJellyfish::before { opacity: 1; }
+/* night theme: already bright, so he only needs the pool and a tighter glow */
 html[data-theme="night"].jellyfish-inked #asciiJellyfish canvas {
   filter:
     brightness(1.45) saturate(1.2)
