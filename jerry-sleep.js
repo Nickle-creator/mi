@@ -79,24 +79,30 @@
 }
 #asciiJellyfish canvas { transition: filter 420ms ease; }
 
-/* paper theme: his ink is dark raspberry, so lift it until it glows */
-html.jellyfish-inked #asciiJellyfish canvas {
+/* paper theme: his ink is dark raspberry, so lift it to hot pink, rim it dark
+   and give it a warm seat so it reads cleanly against the navy flood */
+html:not([data-theme="night"]).jellyfish-inked #asciiJellyfish::before {
+  opacity: 1;
+  background: radial-gradient(closest-side, rgba(255, 232, 214, 0.42), rgba(255, 232, 214, 0.2) 60%, rgba(255, 232, 214, 0));
+}
+html:not([data-theme="night"]).jellyfish-inked #asciiJellyfish canvas {
   filter:
-    brightness(2.7) saturate(1.15) contrast(1.02)
-    drop-shadow(0 0 2px rgba(6, 10, 30, 0.9))
-    drop-shadow(0 0 10px rgba(255, 238, 224, 0.85))
-    drop-shadow(0 0 22px rgba(255, 226, 208, 0.55));
+    brightness(2.2) saturate(1.75) contrast(1.08)
+    drop-shadow(0 0 2px rgba(4, 6, 18, 0.95))
+    drop-shadow(0 0 10px rgba(4, 6, 18, 0.8))
+    drop-shadow(0 0 6px rgba(255, 196, 220, 0.9))
+    drop-shadow(0 0 20px rgba(255, 110, 165, 0.55));
 }
 
 /* night theme: already bright, so give him a dark seat plus his own light */
 html[data-theme="night"].jellyfish-inked #asciiJellyfish::before { opacity: 1; }
 html[data-theme="night"].jellyfish-inked #asciiJellyfish canvas {
   filter:
-    brightness(1.5) saturate(1.15)
-    drop-shadow(0 0 5px rgba(3, 7, 22, 0.95))
-    drop-shadow(0 0 16px rgba(3, 7, 22, 0.9))
-    drop-shadow(0 0 8px rgba(255, 216, 226, 0.9))
-    drop-shadow(0 0 24px rgba(217, 120, 138, 0.6));
+    brightness(1.45) saturate(1.2)
+    drop-shadow(0 0 4px rgba(2, 5, 18, 0.95))
+    drop-shadow(0 0 14px rgba(2, 5, 18, 0.85))
+    drop-shadow(0 0 7px rgba(255, 226, 234, 0.95))
+    drop-shadow(0 0 22px rgba(226, 132, 156, 0.55));
 }
 `;
 
