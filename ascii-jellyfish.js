@@ -1479,11 +1479,11 @@
           let ca = bodyAlpha[li];
           const hl = halo[i];
           if (hl > 0.02) {
-            const k = hl * 0.92;
-            cr += (2 - cr) * k;
-            cg += (5 - cg) * k;
-            cb += (18 - cb) * k;
-            const ha = 208 * hl;
+            const k = hl * 0.38;
+            cr += (6 - cr) * k;
+            cg += (14 - cg) * k;
+            cb += (50 - cb) * k;
+            const ha = 70 * hl;
             if (ha > ca) ca = ha;
           }
           const p = i * 4;
