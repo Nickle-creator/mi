@@ -156,7 +156,7 @@
       g.fillStyle = rgb([110, 20, 38]);                      /* a small printed heart */
       for (var ry = 0; ry < 5; ry++) for (var rx = 0; rx < 5; rx++) if (HEART[ry][rx] === 'X') g.fillRect(hxx + rx, hyy + ry, 1, 1);
 
-      var bw = 72, bh = 24, bx = Math.round(ox - bw / 2), by = kb + 6;
+      var bw = 76, bh = 24, bx = Math.round(ox - bw / 2), by = kb + 6;
       g.fillStyle = rgb(BANNER); g.fillRect(bx, by, bw, bh);
       g.fillStyle = rgb(GOLD);
       g.fillRect(bx, by, bw, 1); g.fillRect(bx, by + bh - 1, bw, 1);
@@ -170,7 +170,7 @@
       drawWord(g, 'HAPPY', Math.round(ox - (5 * 6 - 1) / 2), by + 4, rgb(CREAM), rgb([120, 40, 50]));
       drawWord(g, 'ANNIVERSARY', Math.round(ox - (11 * 6 - 1) / 2), by + 13, rgb(CREAM), rgb([120, 40, 50]));
     }
-    return { c: c, cw: cw, ch: ch, ox: ox, oy: oy, w: W * PX, h: H * PX, col: col };
+    return { c: c, cw: cw, ch: ch, ox: ox, oy: oy, w: (special ? 76 : W) * PX, h: H * PX, col: col };
   }
 
   /* the plan: 28 balloons, tied to the furthest scroll point; the last seven are the larger ones */
@@ -219,7 +219,7 @@
     });
     if (p.special) {
       var q = live[live.length - 1];
-      q.speed = 26; q.dim = 1; q.popY = VH * 0.3;
+      q.speed = 85; q.dim = 1; q.popY = VH * 0.3;
       q.x0 = Math.max(q.p.sprite.w / 2 + q.amp + 8, Math.min(VW - q.p.sprite.w / 2 - q.amp - 8, q.x0));
     }
     lastSpawn = now;
@@ -271,8 +271,8 @@
     /* release a small group when the scroll point allows it, never all at once */
     if (!fast && next < N) {
       var end = maxP >= 0.985;
-      var due = plan[next], gap = end ? 320 + Math.random() * 480 : (next < 4 ? 2600 : 900) + Math.random() * (next < 4 ? 3200 : 1700);
-      if ((maxP >= due.at || end) && now - startT >= due.minTime && now - lastSpawn > gap && live.length < (end ? 32 : 14)) { spawn(due, now); next++; }
+      var due = plan[next], gap = end ? 700 + Math.random() * 900 : (next < 4 ? 2600 : 900) + Math.random() * (next < 4 ? 3200 : 1700);
+      if ((maxP >= due.at || end) && now - startT >= due.minTime && now - lastSpawn > gap && live.length < (end ? 16 : 10)) { spawn(due, now); next++; }
     }
 
     for (var i = live.length - 1; i >= 0; i--) {
