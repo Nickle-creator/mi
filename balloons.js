@@ -42,9 +42,18 @@
     long:  [52, 86, 0.80, 0, 0],
     heart: [68, 70, 0.70, 0, 1],
     pear:  [58, 80, 1.40, 0, 0],
-    asym:  [62, 76, 0.92, 0.1, 0]
+    asym:  [62, 76, 0.92, 0.1, 0],
+    special: [80, 96, 0.85, 0, 0]
   };
-  var NAMES = Object.keys(SHAPES);
+  var NAMES = ['round', 'long', 'heart', 'pear', 'asym'];
+  /* a tiny 3x5 pixel alphabet, just the letters the anniversary balloon needs */
+  var FONT = {
+    H: ['X.X', 'X.X', 'XXX', 'X.X', 'X.X'], A: ['.X.', 'X.X', 'XXX', 'X.X', 'X.X'], P: ['XX.', 'X.X', 'XX.', 'X..', 'X..'],
+    Y: ['X.X', 'X.X', '.X.', '.X.', '.X.'], N: ['X.X', 'XXX', 'XXX', 'X.X', 'X.X'], I: ['XXX', '.X.', '.X.', '.X.', 'XXX'],
+    V: ['X.X', 'X.X', 'X.X', 'X.X', '.X.'], E: ['XXX', 'X..', 'XX.', 'X..', 'XXX'], R: ['XX.', 'X.X', 'XX.', 'X.X', 'X.X'],
+    S: ['.XX', 'X..', '.X.', '..X', 'XX.'], '-': ['...', '...', 'XXX', '...', '...']
+  };
+  var WORDS = ['HAPPY', 'ANNI-', 'VERSARY'];
 
   /* seeded noise so each balloon has its own imperfect edge */
   function rng(seed) { return function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
@@ -92,6 +101,19 @@
       if (r() < 0.045) v += r() < 0.5 ? -1 : 1;           /* paper grain */
       g.fillStyle = tone[Math.max(0, Math.min(4, Math.round(v + 0.6)))]; g.fillRect(x, y, 1, 1);
     }
+    if (shape === 'special') {                              /* printed lettering: dark burgundy with a gold lower edge */
+      var ty = Math.round(oy - 9);
+      WORDS.forEach(function (wd, li) {
+        var tx = Math.round(ox - (wd.length * 4 - 1) / 2), yy = ty + li * 7;
+        for (var ci = 0; ci < wd.length; ci++) {
+          var gl = FONT[wd[ci]];
+          for (var gy = 0; gy < 5; gy++) for (var gx = 0; gx < 3; gx++) if (gl[gy][gx] === 'X') {
+            g.fillStyle = 'rgb(176,134,62)'; g.fillRect(tx + ci * 4 + gx + 1, yy + gy + 1, 1, 1);
+            g.fillStyle = 'rgb(96,18,36)'; g.fillRect(tx + ci * 4 + gx, yy + gy, 1, 1);
+          }
+        }
+      });
+    }
     g.fillStyle = 'rgb(246,236,214)';                       /* glints */
     var hx = Math.round(ox - W * 0.22), hy = Math.round(oy - H * 0.26);
     g.fillRect(hx, hy, 2, 1); g.fillRect(hx, hy + 1, 1, 2); g.fillRect(hx + 3, hy - 1, 1, 1);
@@ -114,6 +136,9 @@
     });
   }
 
+  plan.splice(23, 0, { at: 0.84, minTime: 0, shape: 'special', color: COLORS[4], big: true, special: true, sprite: null, k: 99 });
+  N = plan.length;
+
   var live = [], rays = [], frags = [], next = 0, maxP = 0, lastSpawn = 0, startT = performance.now();
   var raf = 0, lastT = 0, fastUntil = 0, lastY = window.scrollY, lastScrollT = performance.now(), frameN = 0;
 
@@ -131,15 +156,21 @@
 
   function spawn(p, now) {
     var sc = (p.big ? 1.22 : 0.74 + Math.random() * 0.34) * (narrow ? 0.66 : 1);
-    var depth = Math.random(), fin = sc * (0.8 + depth * 0.25);
+    if (p.special) sc = 1.5 * (narrow ? 0.8 : 1);
+    var depth = p.special ? 1 : Math.random(), fin = sc * (0.8 + depth * 0.25);
     p.sprite = makeSprite(p.shape, p.color, p.k, fin, false); p.spriteSq = makeSprite(p.shape, p.color, p.k, fin, true);
     live.push({
       p: p, x0: lane(Math.random), y: VH + 90 * sc, sc: 1, sq: false, dim: 0.62 + depth * 0.34, depth: depth,
       speed: 30 + Math.random() * 30, popY: VH * (0.17 + Math.random() * 0.2),
       amp: 6 + Math.random() * 11, f: 0.35 + Math.random() * 0.4, ph: Math.random() * 6.28, rotAmp: 0.05 + Math.random() * 0.08,
       t: 0, state: 'rise', st: 0, x: 0, rot: 0, sx: 1, sy: 1,
-      str: [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return { x: 0, y: 0 }; }), strA: 1, strRetract: 0, init: false
+      hold: p.special ? 1.9 : 0, str: [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return { x: 0, y: 0 }; }), strA: 1, strRetract: 0, init: false
     });
+    if (p.special) {
+      var q = live[live.length - 1];
+      q.speed = 33; q.dim = 1; q.popY = VH * 0.27;
+      q.x0 = Math.max(q.p.sprite.w / 2 + q.amp + 8, Math.min(VW - q.p.sprite.w / 2 - q.amp - 8, q.x0));
+    }
     lastSpawn = now;
   }
 
@@ -188,8 +219,9 @@
 
     /* release a small group when the scroll point allows it, never all at once */
     if (!fast && next < N) {
-      var due = plan[next], gap = (next < 4 ? 2600 : 900) + Math.random() * (next < 4 ? 3200 : 1700);
-      if (maxP >= due.at && now - startT >= due.minTime && now - lastSpawn > gap && live.length < 14) { spawn(due, now); next++; }
+      var end = maxP >= 0.985;
+      var due = plan[next], gap = end ? 320 + Math.random() * 480 : (next < 4 ? 2600 : 900) + Math.random() * (next < 4 ? 3200 : 1700);
+      if ((maxP >= due.at || end) && now - startT >= due.minTime && now - lastSpawn > gap && live.length < (end ? 32 : 14)) { spawn(due, now); next++; }
     }
 
     for (var i = live.length - 1; i >= 0; i--) {
@@ -201,7 +233,7 @@
         if (b.y <= b.popY) { b.state = 'hold'; b.st = 0; }
       } else if (b.state === 'hold') {                       /* a brief pause, a slight bob */
         b.x += Math.sin(b.t * 1.4 + b.ph) * 4 * dt; b.y += Math.sin(b.t * 1.8) * 3 * dt; b.rot *= 0.99;
-        if (b.st > 0.55 + (b.ph % 0.4)) { b.state = 'squash'; b.st = 0; }
+        if (b.st > (b.hold || 0.55 + (b.ph % 0.4))) { b.state = 'squash'; b.st = 0; }
       } else if (b.state === 'squash') {                     /* compress before it goes */
         var u = Math.min(1, b.st / 0.3); b.sq = u > 0.3;
         if (u >= 1) { burst(b); b.state = 'gone'; b.st = 0; }
