@@ -19,6 +19,8 @@
   })();
 </script>
 <link rel="preload" as="image" href="art/hero-starry.webp" type="image/webp" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="fonts/instrument-serif-regular.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/inter-regular.woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
 <style>
   /* =========================================================
@@ -391,7 +393,6 @@
 <link rel="stylesheet" href="site-polish.css?v=ascii-vinyl-12">
 <script src="ascii-jellyfish.js?v=scrapbook-palette-7" defer></script>
 <script src="fish-school.js?v=scrapbook-palette-1" defer></script>
-<script src="site-polish.js?v=collage-vinyl-5" defer></script>
 <script src="time-greeting.js?v=1" defer></script>
 <script src="special-dates.js?v=1" defer></script>
 <script src="jerry-sleep.js?v=1" defer></script>
@@ -811,7 +812,7 @@
           </figure>
           <div class="meta">
             <div class="count" id="count"></div>
-            <div class="cap-big" id="cap"></div>
+            <div class="cap-big" id="cap" aria-live="polite"></div>
             <div class="pager" id="pager"></div>
           </div>
         </div>
@@ -915,7 +916,7 @@
   var slideEls = [], active = 0;
   GALLERY.forEach(function(g,i){
     var s = document.createElement('div'); s.className = 'slide' + (i===0 ? ' active' : '');
-    var im = document.createElement('img'); im.alt = g.caption; im.decoding = 'async';
+    var im = document.createElement('img'); im.alt = ''; im.decoding = 'async';
     im.addEventListener('error', function(){ stage.classList.add('missing'); s.style.visibility='hidden'; }, {once:true});
     s.appendChild(im); slidesEl.appendChild(s); slideEls.push({el:s, img:im, src:g.src, loaded:false});
     var b = document.createElement('button'); b.type='button'; b.setAttribute('aria-label','Show snapshot ' + (i+1));
