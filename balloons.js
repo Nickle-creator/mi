@@ -1,11 +1,16 @@
-/* ---- anniversary balloons: a quiet celebration that fills in as she scrolls ----
+/* ---- anniversary balloons: a quiet celebration that drifts with her ----
    Only appears on 14 December (test any day with ?date=12-14).
-   Pixel-art paper balloons rise from below the page through the open margins, hover
-   near the top, squash slightly and pop in a soft burst of paper rays and a few
-   fragments. Released in small, irregular groups, tied to the furthest point she
-   has scrolled (scrolling back never restarts anything). Pauses while scrolling
-   fast. With reduced motion it becomes a still, gentle arrangement.
-   One canvas under Jerry and the header; it never takes pointer events. */
+
+   Pixel-art paper balloons rise from below the page through the open margins
+   and then simply float, drifting slowly upward, until she reaches the end of
+   the page — only then do they burst on their own. Any balloon can also be
+   popped by clicking it. The big HAPPY ANNIVERSARY balloon arrives the moment
+   the page opens and stays with her; when it goes, it goes as a firecracker
+   that lights the whole page (and startles Jerry).
+
+   One canvas under Jerry and the header; it never takes pointer events, so the
+   page underneath stays clickable. With reduced motion it becomes a still,
+   gentle arrangement. */
 (function () {
   if (window.__balloonsLoaded) return;
   window.__balloonsLoaded = true;
@@ -17,7 +22,7 @@
 
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var PX = 2;                                               /* one art pixel = 2 screen pixels */
-    var VW = 0, VH = 0, narrow = false;
+  var VW = 0, VH = 0, narrow = false;
 
   var cv = document.createElement('canvas');
   cv.setAttribute('aria-hidden', 'true');
@@ -41,12 +46,12 @@
 
   /* width, height in screen pixels at scale 1, belly (where it is widest), lean, silhouette */
   var SHAPES = {
-    round:   [78, 88, 0.88, 0, 'round'],
-    long:    [64, 104, 0.80, 0, 'round'],
-    heart:   [88, 84, 0, 0, 'heart'],
-    pear:    [72, 98, 1.34, 0, 'round'],
-    asym:    [76, 92, 0.92, 0.09, 'round'],
-    special: [104, 112, 0.88, 0, 'round']
+    round:   [76, 84, 0.95, 0, 'round'],
+    long:    [62, 100, 0.86, 0, 'round'],
+    heart:   [86, 82, 0, 0, 'heart'],
+    pear:    [70, 94, 1.22, 0, 'round'],
+    asym:    [74, 88, 0.95, 0.07, 'round'],
+    special: [104, 112, 0.9, 0, 'round']
   };
   var NAMES = ['round', 'long', 'heart', 'pear', 'asym'];
 
@@ -81,10 +86,11 @@
   function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function rgb(c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; }
 
-  /* clean silhouettes: a sine profile for the round shapes, the real
+  /* clean silhouettes: a rounder sine profile than a real balloon would have,
+     so every shape reads as a full, printed paper balloon, and the real
      two-lobed curve for the heart (no dents or ragged edges) */
   function contour(shape, w, h) {
-    var s = SHAPES[shape], pts = [], i, N = 80;
+    var s = SHAPES[shape], pts = [], i, N = 96;
     if (s[4] === 'heart') {
       var raw = [], minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
       for (i = 0; i < N; i++) {
@@ -101,7 +107,10 @@
       return pts;
     }
     var belly = s[2], lean = s[3];
-    function half(t) { return (w / 2) * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, Math.max(0, t)), belly)), 0.62); }
+    function half(t) {
+      var u = Math.min(1, Math.max(0, t));
+      return (w / 2) * Math.pow(Math.sin(Math.PI * Math.pow(u, belly)), 0.5);
+    }
     for (i = 0; i <= N; i++) { var t = i / N; pts.push([half(t) + lean * h * (t - 0.5), -h / 2 + t * h]); }
     for (i = N - 1; i > 0; i--) { t = i / N; pts.push([-half(t) + lean * h * (t - 0.5), -h / 2 + t * h]); }
     return pts;
@@ -173,25 +182,22 @@
     return { c: c, cw: cw, ch: ch, ox: ox, oy: oy, w: (special ? 76 : W) * PX, h: H * PX, col: col };
   }
 
-  /* the plan: 28 balloons, tied to the furthest scroll point; the last seven are the larger ones */
-  var N = 28, plan = [], i;
-  var order = [0, 1, 4, 2, 6, 3, 5];
-  for (i = 0; i < N; i++) {
-    var big = i >= N - 7;
+  /* the plan: a dozen ordinary balloons, released as she scrolls */
+  var plan = [], order = [0, 1, 4, 2, 6, 3, 5], i;
+  for (i = 0; i < 14; i++) {
     plan.push({
-      at: i < 2 ? 0 : Math.pow((i - 2) / (N - 2), 0.62) * 0.97,
-      minTime: i === 0 ? 1800 : i === 1 ? 9500 : 0,
+      at: i < 1 ? 0 : Math.pow(i / 13, 0.7) * 0.86,
       shape: NAMES[(i * 3 + (i >> 2)) % NAMES.length],
-      color: COLORS[big ? [3, 0, 6, 2, 1, 5, 3][i - (N - 7)] : order[(i * 5 + 1) % order.length]],
-      big: big, sprite: null, k: i + 1
+      color: COLORS[order[(i * 5 + 1) % order.length]],
+      big: i >= 10, sprite: null, sq: null, k: i + 1
     });
   }
+  var specialPlan = { at: 0, shape: 'special', color: COLORS[4], big: true, special: true, sprite: null, sq: null, k: 99 };
 
-  plan.splice(23, 0, { at: 0.84, minTime: 0, shape: 'special', color: COLORS[4], big: true, special: true, sprite: null, k: 99 });
-  N = plan.length;
-
-  var live = [], rays = [], frags = [], next = 0, maxP = 0, lastSpawn = 0, startT = performance.now();
+  var live = [], rays = [], frags = [], flashes = [];
+  var next = 0, maxP = 0, lastSpawn = 0, startT = performance.now();
   var raf = 0, lastT = 0, fastUntil = 0, lastY = window.scrollY, lastScrollT = performance.now(), frameN = 0;
+  var MAX_LIVE = 13, ending = false, endDone = false, nextEndPop = 0, jerryReacted = false;
 
   function size() {
     VW = window.innerWidth; VH = window.innerHeight; narrow = VW < 700;
@@ -199,47 +205,99 @@
     ctx.imageSmoothingEnabled = false;
   }
 
-  function lane(rnd) {                                       /* open margins only, asymmetric */
-    var left = rnd() < 0.54, a = narrow ? [0.0, 0.08] : [0.015, 0.095], b = narrow ? [0.92, 1.0] : [0.905, 0.985];
+  function lane(rnd) {                                       /* open margins only */
+    var left = rnd() < 0.54, a = narrow ? [0.0, 0.1] : [0.02, 0.1], b = narrow ? [0.9, 1.0] : [0.9, 0.98];
     var l = left ? a : b;
     return (l[0] + rnd() * (l[1] - l[0])) * VW;
   }
 
-  function spawn(p, now) {
-    var sc = (p.big ? 1.22 : 0.74 + Math.random() * 0.34) * (narrow ? 0.66 : 1);
-    if (p.special) sc = 1.4 * (narrow ? 0.8 : 1);
-    var depth = p.special ? 1 : Math.random(), fin = sc * (0.8 + depth * 0.25);
-    p.sprite = makeSprite(p.shape, p.color, p.k, fin, false); p.spriteSq = makeSprite(p.shape, p.color, p.k, fin, true);
-    live.push({
-      p: p, x0: lane(Math.random), y: VH + 90 * sc, sc: 1, sq: false, dim: 0.78 + depth * 0.22, depth: depth,
-      speed: 30 + Math.random() * 30, popY: VH * (0.17 + Math.random() * 0.2),
-      amp: 6 + Math.random() * 11, f: 0.35 + Math.random() * 0.4, ph: Math.random() * 6.28, rotAmp: 0.05 + Math.random() * 0.08,
-      t: 0, state: 'rise', st: 0, x: 0, rot: 0, sx: 1, sy: 1,
-      hold: p.special ? 4.4 : 0, str: [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return { x: 0, y: 0 }; }), strA: 1, strRetract: 0, init: false
-    });
-    if (p.special) {
-      var q = live[live.length - 1];
-      q.speed = 85; q.dim = 1; q.popY = VH * 0.3;
-      q.x0 = Math.max(q.p.sprite.w / 2 + q.amp + 8, Math.min(VW - q.p.sprite.w / 2 - q.amp - 8, q.x0));
-    }
+  function spawn(p, now, special) {
+    var sc = special ? 1 : (p.big ? 1.15 : 0.74 + Math.random() * 0.3) * (narrow ? 0.72 : 1);
+    var depth = special ? 1 : Math.random(), fin = sc * (0.86 + depth * 0.18);
+    if (!p.sprite) { p.sprite = makeSprite(p.shape, p.color, p.k, fin, false); p.sq = makeSprite(p.shape, p.color, p.k, fin, true); }
+    var b = {
+      p: p, special: !!special, depth: depth, dim: special ? 1 : 0.84 + depth * 0.16,
+      x: 0, y: special ? VH + 20 : VH + 70 + Math.random() * 90,
+      x0: special ? Math.min(VW - p.sprite.w / 2 - 12, Math.max(VW * 0.76, p.sprite.w / 2 + 12)) : lane(Math.random),
+      popY: special ? VH * 0.24 : VH * (0.13 + Math.random() * 0.24),
+      homeY: 0,
+      speed: special ? 210 : 26 + Math.random() * 26,
+      drift: special ? 0 : -(1.5 + Math.random() * 3.5),
+      amp: 5 + Math.random() * 9, f: 0.3 + Math.random() * 0.35, ph: Math.random() * 6.28,
+      rotAmp: special ? 0.02 : 0.04 + Math.random() * 0.05,
+      t: 0, state: 'rise', st: 0, rot: 0, sq: false,
+      str: [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return { x: 0, y: 0 }; }), strA: 1, strRetract: 0, init: false
+    };
+    b.x = b.x0;
+    b.homeY = b.popY;
+    live.push(b);
     lastSpawn = now;
   }
 
   function burst(b) {
-    var col = b.p.color, cx = b.x, cy = b.y, R = b.p.sprite.w * 0.5 * b.sc, n = 13 + Math.floor(Math.random() * 4);
+    var col = b.p.color, cx = b.x, cy = b.y, R = b.p.sprite.w * 0.5, n = 14 + Math.floor(Math.random() * 4);
     for (var j = 0; j < n; j++) {
       var a = (j / n) * 6.28 + Math.random() * 0.3;
-      rays.push({ x: cx, y: cy, a: a, r0: R * 0.55, r1: R * (1.1 + Math.random() * 0.7), w: 0.8 + Math.random() * 0.8, t: 0, col: col });
+      rays.push({ x: cx, y: cy, a: a, r0: R * 0.55, r1: R * (1.1 + Math.random() * 0.7), t: 0, life: 0.46, col: col });
     }
-    for (j = 0; j < 8; j++) {
+    for (j = 0; j < 9; j++) {
       var aa = Math.random() * 6.28, v = 28 + Math.random() * 46;
-      frags.push({ x: cx + Math.cos(aa) * R * 0.5, y: cy + Math.sin(aa) * R * 0.5, vx: Math.cos(aa) * v, vy: Math.sin(aa) * v - 10,
-        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 3, s: 2.5 + Math.random() * 3.5, t: 0, col: col });
+      frags.push({
+        x: cx + Math.cos(aa) * R * 0.5, y: cy + Math.sin(aa) * R * 0.5, vx: Math.cos(aa) * v, vy: Math.sin(aa) * v - 10,
+        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 3, s: 2.5 + Math.random() * 3.5, t: 0, life: 1.1, col: col
+      });
     }
   }
 
+  /* the anniversary balloon does not just pop: it goes off like a firecracker
+     and throws warm light across the whole page */
+  function firecracker(b) {
+    var cx = b.x, cy = b.y, R = b.p.sprite.w * 0.62, j;
+    for (j = 0; j < 64; j++) {
+      var a = (j / 64) * 6.28 + Math.random() * 0.12;
+      rays.push({
+        x: cx, y: cy, a: a, r0: R * 0.4, r1: R * (1.9 + Math.random() * 2.2), t: 0,
+        life: 0.85 + Math.random() * 0.5, col: j % 3 === 0 ? COLORS[3] : (j % 3 === 1 ? COLORS[6] : COLORS[4])
+      });
+    }
+    for (j = 0; j < 30; j++) {
+      var aa = Math.random() * 6.28, v = 90 + Math.random() * 240;
+      frags.push({
+        x: cx + Math.cos(aa) * R * 0.4, y: cy + Math.sin(aa) * R * 0.4, vx: Math.cos(aa) * v, vy: Math.sin(aa) * v - 40,
+        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 5, s: 3 + Math.random() * 5, t: 0, life: 1.5,
+        col: j % 2 ? COLORS[3] : COLORS[6]
+      });
+    }
+    flashes.push({ x: cx, y: cy, t: 0, dur: 1.7 });
+    jerryReact();
+  }
+
+  function jerryReact() {
+    if (jerryReacted) return;
+    jerryReacted = true;
+    if (window.jerry) { try { window.jerry.speak('Whoa! Happy anniversary, you two.', 3200); } catch (err) { /* ignore */ } }
+    var el = document.getElementById('asciiJellyfish');
+    if (!el) return;
+    var flinch = function (dy) {
+      var r = el.getBoundingClientRect();
+      window.dispatchEvent(new PointerEvent('pointerdown', {
+        clientX: Math.round(r.left + r.width / 2),
+        clientY: Math.round(r.top + r.height * 0.3 + dy),
+        bubbles: true
+      }));
+    };
+    flinch(0);
+    window.setTimeout(function () { flinch(6); }, 560);
+  }
+
+  function pop(b) {
+    if (!b || b.state === 'gone') return;
+    b.state = 'gone'; b.st = 0;
+    if (b.special) firecracker(b); else burst(b);
+  }
+
   function updateStr(b, dt, t) {                             /* each point lags behind the one above, with its own sway */
-    var a = b.str, kx = b.x, ky = b.y + (b.p.sprite.h / 2 + 5) * b.sc * b.sy, seg = 9.5 * b.sc * (1 - b.strRetract * 0.85);
+    var a = b.str, kx = b.x, ky = b.y + (b.p.sprite.h / 2 + 5), seg = 9.5 * (1 - b.strRetract * 0.85);
     if (!b.init) { for (var q = 0; q < a.length; q++) { a[q].x = kx; a[q].y = ky + q * seg; } b.init = true; }
     a[0].x = kx; a[0].y = ky;
     for (var j = 1; j < a.length; j++) {
@@ -253,10 +311,42 @@
     var a = b.str, al = b.strA * b.dim * 0.7;
     if (al <= 0.01) return;
     ctx.fillStyle = (document.documentElement.dataset.theme === 'night' ? 'rgba(226,212,186,' : 'rgba(92,58,42,') + al.toFixed(3) + ')';
-    for (var j = 0; j < a.length - 1; j++) {               /* a stepped, one-pixel thread */
+    for (var j = 0; j < a.length - 1; j++) {                 /* a stepped, one-pixel thread */
       var n = 6;
       for (var q = 0; q < n; q++) { var u = q / n; ctx.fillRect(Math.round((a[j].x + (a[j + 1].x - a[j].x) * u) / PX), Math.round((a[j].y + (a[j + 1].y - a[j].y) * u) / PX), 1, 1); }
     }
+  }
+
+  function updateBalloon(b, dt) {
+    b.t += dt;
+    if (b.state === 'rise') {
+      var ease = b.y > b.popY + 120 ? 1 : 0.3 + 0.7 * (b.y - b.popY) / 120;
+      b.y -= b.speed * dt * ease;
+      b.x = b.x0 + Math.sin(b.t * b.f + b.ph) * b.amp + Math.sin(b.t * b.f * 0.43 + b.ph * 2) * b.amp * 0.45;
+      b.rot = Math.sin(b.t * b.f * 1.1 + b.ph) * b.rotAmp;
+      if (b.y <= b.popY) { b.state = 'hover'; b.st = 0; }
+    } else if (b.state === 'hover') {                        /* it floats here until the page ends */
+      b.st += dt;
+      if (b.special) {
+        /* the hero balloon keeps its place and just breathes */
+        b.y = b.homeY + Math.sin(b.t * 0.55) * 7;
+      } else {
+        b.y += b.drift * dt;
+        if (b.y < -b.p.sprite.h - 40) {                      /* drifted off the top: come back in below */
+          b.y = VH + b.p.sprite.h;
+          b.x0 = lane(Math.random);
+          b.ph = Math.random() * 6.28;
+        }
+      }
+      b.x = b.x0 + Math.sin(b.t * b.f + b.ph) * b.amp + Math.sin(b.t * b.f * 0.43 + b.ph * 2) * b.amp * 0.45;
+      b.rot = Math.sin(b.t * b.f * 1.1 + b.ph) * b.rotAmp;
+    } else if (b.state === 'gone') {
+      b.st += dt;
+      b.strRetract = Math.min(1, b.st / 0.6);
+      b.strA = Math.max(0, 1 - b.st / 0.6);
+      b.y += 5 * dt;
+    }
+    updateStr(b, dt, b.t);
   }
 
   function step(now) {
@@ -265,85 +355,121 @@
     var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016; lastT = now;
     frameN++;
     var fast = now < fastUntil;
-    if (fast && (frameN & 1)) { raf = requestAnimationFrame(step); return; }   /* ease off while scrolling hard */
+    if (fast && (frameN & 1)) { raf = requestAnimationFrame(step); return; }
     var t = (now - startT) / 1000;
 
-    /* release a small group when the scroll point allows it, never all at once */
-    if (!fast && next < N) {
-      var end = maxP >= 0.985;
-      var due = plan[next], gap = end ? 700 + Math.random() * 900 : (next < 4 ? 2600 : 900) + Math.random() * (next < 4 ? 3200 : 1700);
-      if ((maxP >= due.at || end) && now - startT >= due.minTime && now - lastSpawn > gap && live.length < (end ? 16 : 10)) { spawn(due, now); next++; }
+    /* release a balloon whenever her scroll point has earned one */
+    if (!fast && !ending && next < plan.length && live.length < MAX_LIVE) {
+      var due = plan[next], gap = (next < 3 ? 2400 : 1500) + Math.random() * 1400;
+      if (maxP >= due.at && now - lastSpawn > gap) { spawn(due, now, false); next++; }
+    }
+
+    /* the end of the page: they let go, one after another, the big one last */
+    if (ending && !endDone && (!nextEndPop || now >= nextEndPop)) {
+      var target = null, k, sp = null;
+      for (k = live.length - 1; k >= 0; k--) {
+        if (live[k].state === 'gone' || live[k].special) continue;
+        target = live[k];
+        break;
+      }
+      if (target) {
+        pop(target);
+        nextEndPop = now + 170;
+      } else {
+        for (k = 0; k < live.length; k++) if (live[k].special && live[k].state !== 'gone') sp = live[k];
+        if (sp) { pop(sp); nextEndPop = now + 1500; }
+        else { endDone = true; nextEndPop = 0; }
+      }
     }
 
     for (var i = live.length - 1; i >= 0; i--) {
-      var b = live[i]; b.t += dt; b.st += dt;
-      if (b.state === 'rise') {
-        b.y -= b.speed * dt * (b.y > b.popY + 140 ? 1 : 0.35 + 0.65 * (b.y - b.popY) / 140 + 0.05);
-        b.x = b.x0 + Math.sin(b.t * b.f + b.ph) * b.amp + Math.sin(b.t * b.f * 0.43 + b.ph * 2) * b.amp * 0.5;
-        b.rot = Math.sin(b.t * b.f * 1.2 + b.ph) * b.rotAmp;
-        if (b.y <= b.popY) { b.state = 'hold'; b.st = 0; }
-      } else if (b.state === 'hold') {                       /* a brief pause, a slight bob */
-        b.x += Math.sin(b.t * 1.4 + b.ph) * 4 * dt; b.y += Math.sin(b.t * 1.8) * 3 * dt; b.rot *= 0.99;
-        if (b.st > (b.hold || 0.55 + (b.ph % 0.4))) { b.state = 'squash'; b.st = 0; }
-      } else if (b.state === 'squash') {                     /* compress before it goes */
-        var u = Math.min(1, b.st / 0.3); b.sq = u > 0.3;
-        if (u >= 1) { burst(b); b.state = 'gone'; b.st = 0; }
-      } else {                                               /* the string retracts and fades */
-        b.strRetract = Math.min(1, b.st / 0.7); b.strA = Math.max(0, 1 - b.st / 0.7); b.y += 6 * dt;
-        if (b.st > 0.75) { live.splice(i, 1); continue; }
-      }
-      updateStr(b, dt, t);
+      var b = live[i];
+      updateBalloon(b, dt);
+      if (b.state === 'gone' && b.st > 0.8) live.splice(i, 1);
     }
 
     ctx.clearRect(0, 0, cv.width, cv.height);
     live.slice().sort(function (a, c) { return a.depth - c.depth; }).forEach(function (b) {
       drawStr(b);
       if (b.state === 'gone') return;
-      var s = b.sq ? b.p.spriteSq : b.p.sprite;
+      var s = b.p.sprite;
       ctx.globalAlpha = b.dim;
       ctx.drawImage(s.c, Math.round(b.x / PX - s.ox), Math.round(b.y / PX - s.oy));
       ctx.globalAlpha = 1;
     });
-    for (i = rays.length - 1; i >= 0; i--) {                 /* thin paper rays, about half a second */
-      var r = rays[i]; r.t += dt; var e = r.t / 0.46;
+
+    for (i = rays.length - 1; i >= 0; i--) {                 /* paper rays */
+      var r = rays[i]; r.t += dt; var e = r.t / r.life;
       if (e >= 1) { rays.splice(i, 1); continue; }
-      var k = 1 - Math.pow(1 - e, 3), a0 = r.r0 + (r.r1 - r.r0) * k * 0.6, a1 = r.r0 + (r.r1 - r.r0) * k;
-      ctx.fillStyle = 'rgba(' + r.col[0] + ',' + r.col[1] + ',' + r.col[2] + ',' + (0.85 * (1 - e) * (1 - e)).toFixed(3) + ')';
+      var k2 = 1 - Math.pow(1 - e, 3), a0 = r.r0 + (r.r1 - r.r0) * k2 * 0.6, a1 = r.r0 + (r.r1 - r.r0) * k2;
+      ctx.fillStyle = 'rgba(' + r.col[0] + ',' + r.col[1] + ',' + r.col[2] + ',' + (0.9 * (1 - e) * (1 - e)).toFixed(3) + ')';
       for (var z = a0; z <= a1; z += PX) ctx.fillRect(Math.round((r.x + Math.cos(r.a) * z) / PX), Math.round((r.y + Math.sin(r.a) * z) / PX), 1, 1);
     }
-    for (i = frags.length - 1; i >= 0; i--) {                /* a few fragments that drift and fade */
+    for (i = frags.length - 1; i >= 0; i--) {                /* fragments that drift and fade */
       var f = frags[i]; f.t += dt;
-      if (f.t > 1.1) { frags.splice(i, 1); continue; }
-      f.vx *= 1 - dt * 1.8; f.vy = f.vy * (1 - dt * 1.8) + 22 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
-      ctx.fillStyle = 'rgba(' + f.col[0] + ',' + f.col[1] + ',' + f.col[2] + ',' + (0.9 * (1 - f.t / 1.1)).toFixed(3) + ')';
-      var fs = f.s > 4.5 ? 2 : 1; ctx.fillRect(Math.round(f.x / PX), Math.round(f.y / PX), fs, fs);
+      if (f.t > f.life) { frags.splice(i, 1); continue; }
+      f.vx *= 1 - dt * 1.6; f.vy = f.vy * (1 - dt * 1.6) + 26 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
+      ctx.fillStyle = 'rgba(' + f.col[0] + ',' + f.col[1] + ',' + f.col[2] + ',' + (0.95 * (1 - f.t / f.life)).toFixed(3) + ')';
+      var fs = f.s > 4.5 ? 3 : (f.s > 3 ? 2 : 1);
+      ctx.fillRect(Math.round(f.x / PX), Math.round(f.y / PX), fs, fs);
     }
-    if (live.length || rays.length || frags.length || (next < N && maxP >= plan[next].at && (next > 1 || now - startT > plan[next].minTime))) raf = requestAnimationFrame(step);
+    for (i = flashes.length - 1; i >= 0; i--) {              /* the firecracker's light over the page */
+      var fl = flashes[i]; fl.t += dt;
+      var fe = fl.t / fl.dur;
+      if (fe >= 1) { flashes.splice(i, 1); continue; }
+      var alpha = Math.pow(1 - fe, 2) * 0.9;
+      var rad = Math.max(VW, VH) * (0.55 + fe * 0.8);
+      var grd = ctx.createRadialGradient(fl.x / PX, fl.y / PX, 0, fl.x / PX, fl.y / PX, rad / PX);
+      grd.addColorStop(0, 'rgba(255, 248, 230, ' + alpha.toFixed(3) + ')');
+      grd.addColorStop(0.4, 'rgba(255, 220, 176, ' + (alpha * 0.6).toFixed(3) + ')');
+      grd.addColorStop(1, 'rgba(255, 200, 150, 0)');
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, cv.width, cv.height);
+    }
+
+    var busy = live.length || rays.length || frags.length || flashes.length;
+    if (busy || (!ending && next < plan.length && maxP >= plan[next].at) || (ending && !endDone)) raf = requestAnimationFrame(step);
   }
 
   function kick() { if (!reduced && !raf && !document.hidden) { lastT = 0; raf = requestAnimationFrame(step); } }
 
   function onScroll() {
     var now = performance.now(), y = window.scrollY, dy = Math.abs(y - lastY) / Math.max(1, now - lastScrollT);
-    if (dy > 3) fastUntil = now + 350;                       /* hard scrolling: pause the decoration */
+    if (dy > 3) fastUntil = now + 320;
     lastY = y; lastScrollT = now;
     var max = document.documentElement.scrollHeight - window.innerHeight;
     var p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
-    if (p > maxP) maxP = p;                                  /* only ever moves forward */
+    if (p > maxP) maxP = p;
+    if (maxP >= 0.985 && !ending) { ending = true; nextEndPop = now + 450; }
     kick();
   }
+
+  /* clicking a balloon pops it; the click still reaches the page underneath */
+  window.addEventListener('pointerdown', function (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    for (var i = live.length - 1; i >= 0; i--) {
+      var b = live[i];
+      if (b.state === 'gone') continue;
+      var s = b.p.sprite;
+      if (Math.abs(e.clientX - b.x) < s.w * 0.55 && Math.abs(e.clientY - b.y) < s.h * 0.55) { pop(b); break; }
+    }
+  }, { passive: true });
 
   /* reduced motion: one still, gentle arrangement in the margins */
   function still() {
     size(); ctx.clearRect(0, 0, cv.width, cv.height);
-    var spots = [[0.05, 0.62, 0], [0.95, 0.5, 4], [0.06, 0.3, 8], [0.94, 0.24, 14], [0.05, 0.86, 19], [0.95, 0.78, 25]];
+    var spots = [[0.05, 0.62, 0], [0.95, 0.5, 3], [0.06, 0.3, 7], [0.94, 0.24, 11]];
     spots.forEach(function (sp) {
-      var p = plan[sp[2] + 1], sprite = makeSprite(p.shape, p.color, p.k, narrow ? 0.55 : 0.85, false);
+      var p = plan[sp[2]] || plan[0], sprite = makeSprite(p.shape, p.color, p.k, narrow ? 0.55 : 0.85, false);
       var x = Math.round(sp[0] * VW / PX - sprite.ox), y = Math.round(sp[1] * VH / PX - sprite.oy);
-      ctx.globalAlpha = 0.65; ctx.drawImage(sprite.c, x, y); ctx.globalAlpha = 0.35; ctx.fillStyle = 'rgb(226,212,186)';
+      ctx.globalAlpha = 0.7; ctx.drawImage(sprite.c, x, y); ctx.globalAlpha = 0.4; ctx.fillStyle = 'rgb(226,212,186)';
       for (var q = 0; q < 14; q++) ctx.fillRect(Math.round(x + sprite.ox + Math.sin(q * 0.5) * 2), Math.round(y + sprite.oy + sprite.h / PX / 2 + 3 + q), 1, 1);
       ctx.globalAlpha = 1;
     });
+    var sp2 = makeSprite('special', COLORS[4], 99, 1, false);
+    ctx.globalAlpha = 0.85;
+    ctx.drawImage(sp2.c, Math.round(VW * 0.74 / PX - sp2.ox), Math.round(VH * 0.3 / PX - sp2.oy));
+    ctx.globalAlpha = 1;
   }
 
   size();
@@ -352,5 +478,11 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
   onScroll();
-  window.setTimeout(kick, 1800); window.setTimeout(kick, 9500);
+
+  /* the anniversary balloon is there from the first second */
+  window.setTimeout(function () {
+    if (!specialPlan.sprite) spawn(specialPlan, performance.now(), true);
+    kick();
+  }, 650);
+  window.setTimeout(kick, 1800);
 })();
