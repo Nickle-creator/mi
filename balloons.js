@@ -16,7 +16,7 @@
   if (!PREVIEW_ALWAYS && (qd || pad(dn.getMonth() + 1) + '-' + pad(dn.getDate())) !== '12-14') return;
 
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var PX = 3;                                               /* one art pixel = 3 screen pixels */
+  var PX = 2;                                               /* one art pixel = 2 screen pixels */
     var VW = 0, VH = 0, narrow = false;
 
   var cv = document.createElement('canvas');
@@ -37,88 +37,139 @@
     [64, 100, 74],   /* forest green */
     [206, 118, 104]  /* soft coral */
   ];
-  var SHAPES = {                       /* width, height, belly (where it is widest), asym, dent */
-    round: [64, 72, 0.85, 0, 0],
-    long:  [52, 86, 0.80, 0, 0],
-    heart: [68, 70, 0.70, 0, 1],
-    pear:  [58, 80, 1.40, 0, 0],
-    asym:  [62, 76, 0.92, 0.1, 0],
-    special: [80, 96, 0.85, 0, 0]
+  var INK = [26, 20, 18], CREAM = [246, 236, 214], GOLD = [176, 134, 62], BANNER = [74, 14, 30];
+
+  /* width, height in screen pixels at scale 1, belly (where it is widest), lean, silhouette */
+  var SHAPES = {
+    round:   [78, 88, 0.88, 0, 'round'],
+    long:    [64, 104, 0.80, 0, 'round'],
+    heart:   [88, 84, 0, 0, 'heart'],
+    pear:    [72, 98, 1.34, 0, 'round'],
+    asym:    [76, 92, 0.92, 0.09, 'round'],
+    special: [104, 112, 0.88, 0, 'round']
   };
   var NAMES = ['round', 'long', 'heart', 'pear', 'asym'];
-  /* a tiny 3x5 pixel alphabet, just the letters the anniversary balloon needs */
+
+  /* a 5x7 pixel alphabet, just the letters the anniversary banner needs */
   var FONT = {
-    H: ['X.X', 'X.X', 'XXX', 'X.X', 'X.X'], A: ['.X.', 'X.X', 'XXX', 'X.X', 'X.X'], P: ['XX.', 'X.X', 'XX.', 'X..', 'X..'],
-    Y: ['X.X', 'X.X', '.X.', '.X.', '.X.'], N: ['X.X', 'XXX', 'XXX', 'X.X', 'X.X'], I: ['XXX', '.X.', '.X.', '.X.', 'XXX'],
-    V: ['X.X', 'X.X', 'X.X', 'X.X', '.X.'], E: ['XXX', 'X..', 'XX.', 'X..', 'XXX'], R: ['XX.', 'X.X', 'XX.', 'X.X', 'X.X'],
-    S: ['.XX', 'X..', '.X.', '..X', 'XX.'], '-': ['...', '...', 'XXX', '...', '...']
+    H: ['X...X', 'X...X', 'X...X', 'XXXXX', 'X...X', 'X...X', 'X...X'],
+    A: ['.XXX.', 'X...X', 'X...X', 'XXXXX', 'X...X', 'X...X', 'X...X'],
+    P: ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X....', 'X....', 'X....'],
+    Y: ['X...X', 'X...X', '.X.X.', '..X..', '..X..', '..X..', '..X..'],
+    N: ['X...X', 'XX..X', 'X.X.X', 'X..XX', 'X...X', 'X...X', 'X...X'],
+    I: ['XXXXX', '..X..', '..X..', '..X..', '..X..', '..X..', 'XXXXX'],
+    V: ['X...X', 'X...X', 'X...X', 'X...X', '.X.X.', '..X..', '.X.X.'],
+    E: ['XXXXX', 'X....', 'X....', 'XXXX.', 'X....', 'X....', 'XXXXX'],
+    R: ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X.X..', 'X..X.', 'X...X'],
+    S: ['.XXXX', 'X....', 'X....', '.XXX.', '....X', '....X', 'XXXX.']
   };
-  var WORDS = ['HAPPY', 'ANNI-', 'VERSARY'];
-
-  /* seeded noise so each balloon has its own imperfect edge */
-  function rng(seed) { return function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
-
-  function contour(shape, w, h, r) {
-    var s = SHAPES[shape], pts = [], N = 26, ph = r() * 6.28;
-    function hw(t) {
-      var base = Math.pow(Math.sin(Math.PI * Math.pow(t, s[2])), 0.6);
-      return (w / 2) * base * (1 + 0.025 * Math.sin(t * 9 + ph));
+  function drawWord(g, word, x, y, fg, shadow) {
+    for (var i = 0; i < word.length; i++) {
+      var gl = FONT[word[i]];
+      if (!gl) continue;
+      for (var gy = 0; gy < 7; gy++) for (var gx = 0; gx < 5; gx++) {
+        if (gl[gy][gx] !== 'X') continue;
+        if (shadow) { g.fillStyle = shadow; g.fillRect(x + i * 6 + gx + 1, y + gy + 1, 1, 1); }
+        g.fillStyle = fg; g.fillRect(x + i * 6 + gx, y + gy, 1, 1);
+      }
     }
-    function yy(t) {
-      var y = -h / 2 + t * h;
-      if (s[4]) y -= 0.09 * h * Math.sin(Math.PI * Math.min(1, t / 0.4));  /* the notch of a heart */
-      return y;
-    }
-    for (var i = 0; i <= N; i++) { var t = i / N; pts.push([hw(t) * (1 + s[3]), yy(t)]); }
-    for (i = N - 1; i > 0; i--) { t = i / N; pts.push([-hw(t) * (1 - s[3]), yy(t)]); }
-    return pts.map(function (p) { return [p[0] + (r() - 0.5) * 0.9, p[1] + (r() - 0.5) * 0.9]; });
   }
 
-  /* pixel sprite: a mask from the contour, five tones lit from the upper left, ordered dither,
-     a few grain pixels, a darker one-pixel outline, cream glints and a knot */
+  /* seeded noise so each balloon has its own grain */
+  function rng(seed) { return function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+
+  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function rgb(c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; }
+
+  /* clean silhouettes: a sine profile for the round shapes, the real
+     two-lobed curve for the heart (no dents or ragged edges) */
+  function contour(shape, w, h) {
+    var s = SHAPES[shape], pts = [], i, N = 80;
+    if (s[4] === 'heart') {
+      var raw = [], minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+      for (i = 0; i < N; i++) {
+        var u = i / N * 6.283185307;
+        var px = 16 * Math.pow(Math.sin(u), 3);
+        var py = -(13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u));
+        raw.push([px, py]);
+        minx = Math.min(minx, px); maxx = Math.max(maxx, px);
+        miny = Math.min(miny, py); maxy = Math.max(maxy, py);
+      }
+      raw.forEach(function (p) {
+        pts.push([(p[0] - (minx + maxx) / 2) / (maxx - minx) * w, (p[1] - (miny + maxy) / 2) / (maxy - miny) * h]);
+      });
+      return pts;
+    }
+    var belly = s[2], lean = s[3];
+    function half(t) { return (w / 2) * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, Math.max(0, t)), belly)), 0.62); }
+    for (i = 0; i <= N; i++) { var t = i / N; pts.push([half(t) + lean * h * (t - 0.5), -h / 2 + t * h]); }
+    for (i = N - 1; i > 0; i--) { t = i / N; pts.push([-half(t) + lean * h * (t - 0.5), -h / 2 + t * h]); }
+    return pts;
+  }
+
+  /* pixel sprite: a mask from the contour, five printed tones lit from the upper left,
+     ordered dither, a dark one-pixel outline, a cream glint, a knot — and, for the
+     anniversary one, a hanging banner with HAPPY / ANNIVERSARY in cream lettering */
   var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   function makeSprite(shape, col, k, sc, sq) {
-    var r = rng(k * 7919 + 13), s0 = SHAPES[shape];
-    var W = Math.round(s0[0] * sc / PX * (sq ? 1.1 : 1)), H = Math.round(s0[1] * sc / PX * (sq ? 0.9 : 1));
-    var cw = W + 4, ch = H + 8, ox = cw / 2, oy = 2 + H / 2;
+    var r = rng(k * 7919 + 13), s0 = SHAPES[shape], special = shape === 'special';
+    var W = Math.max(9, Math.round(s0[0] * sc / PX * (sq ? 1.1 : 1)));
+    var H = Math.max(9, Math.round(s0[1] * sc / PX * (sq ? 0.9 : 1)));
+    if (special) { W = 64; H = 72; }                          /* one size for the hero balloon */
+    var pad = 4, belt = special ? 34 : 8;
+    var cw = W + pad * 2, ch = H + pad * 2 + belt, ox = cw / 2, oy = pad + H / 2;
     var m = document.createElement('canvas'); m.width = cw; m.height = ch;
     var mg = m.getContext('2d'); mg.translate(ox, oy);
-    var pts = contour(shape, W, H, r).map(function (p) { return [p[0], p[1]]; });
-    mg.beginPath(); pts.forEach(function (p, i) { i ? mg.lineTo(p[0], p[1]) : mg.moveTo(p[0], p[1]); }); mg.closePath(); mg.fillStyle = '#000'; mg.fill();
+    var pts = contour(shape, W, H);
+    mg.beginPath(); pts.forEach(function (p, i) { i ? mg.lineTo(p[0], p[1]) : mg.moveTo(p[0], p[1]); });
+    mg.closePath(); mg.fillStyle = '#000'; mg.fill();
     var md = mg.getImageData(0, 0, cw, ch).data;
     function inside(x, y) { return x >= 0 && y >= 0 && x < cw && y < ch && md[(y * cw + x) * 4 + 3] > 127; }
-    var mul = [0.42, 0.62, 0.84, 1.04, 1.3];
-    var tone = mul.map(function (q) { return 'rgb(' + Math.min(255, Math.round(col[0] * q)) + ',' + Math.min(255, Math.round(col[1] * q)) + ',' + Math.min(255, Math.round(col[2] * q)) + ')'; });
-    var out = 'rgb(' + Math.round(col[0] * 0.26) + ',' + Math.round(col[1] * 0.24) + ',' + Math.round(col[2] * 0.26) + ')';
+    var TONES = [mix(col, INK, 0.58), mix(col, INK, 0.3), col, mix(col, CREAM, 0.18), mix(col, CREAM, 0.42)];
+    var edge = mix(col, INK, 0.85);
     var c = document.createElement('canvas'); c.width = cw; c.height = ch;
     var g = c.getContext('2d');
     for (var y = 0; y < ch; y++) for (var x = 0; x < cw; x++) {
       if (!inside(x, y)) continue;
-      if (!inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1)) { g.fillStyle = out; g.fillRect(x, y, 1, 1); continue; }
+      if (!inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1)) { g.fillStyle = rgb(edge); g.fillRect(x, y, 1, 1); continue; }
       var nx = (x + 0.5 - ox) / (W / 2), ny = (y + 0.5 - oy) / (H / 2);
-      var l = 1 - Math.hypot(nx + 0.38, ny + 0.42) * 0.85 - (nx * nx + ny * ny) * 0.3;
-      var v = l * 4 + (BAYER[(x & 3) + (y & 3) * 4] / 16 - 0.5) * 1.5;
-      if (r() < 0.045) v += r() < 0.5 ? -1 : 1;           /* paper grain */
-      g.fillStyle = tone[Math.max(0, Math.min(4, Math.round(v + 0.6)))]; g.fillRect(x, y, 1, 1);
+      var lit = 1 - Math.hypot(nx + 0.52, ny + 0.55) * 0.74;
+      var v = lit * 3.7 + (BAYER[(x & 3) + (y & 3) * 4] / 16 - 0.5) * 0.8;
+      if (r() < 0.012) v += r() < 0.5 ? -0.5 : 0.5;       /* paper grain */
+      g.fillStyle = rgb(TONES[Math.max(0, Math.min(4, Math.round(v)))]);
+      g.fillRect(x, y, 1, 1);
     }
-    if (shape === 'special') {                              /* printed lettering: dark burgundy with a gold lower edge */
-      var ty = Math.round(oy - 9);
-      WORDS.forEach(function (wd, li) {
-        var tx = Math.round(ox - (wd.length * 4 - 1) / 2), yy = ty + li * 7;
-        for (var ci = 0; ci < wd.length; ci++) {
-          var gl = FONT[wd[ci]];
-          for (var gy = 0; gy < 5; gy++) for (var gx = 0; gx < 3; gx++) if (gl[gy][gx] === 'X') {
-            g.fillStyle = 'rgb(176,134,62)'; g.fillRect(tx + ci * 4 + gx + 1, yy + gy + 1, 1, 1);
-            g.fillStyle = 'rgb(96,18,36)'; g.fillRect(tx + ci * 4 + gx, yy + gy, 1, 1);
-          }
-        }
-      });
+    g.fillStyle = rgb(mix(CREAM, col, 0.1));                 /* glint */
+    var hx = Math.round(ox - W * 0.26), hy = Math.round(oy - H * 0.3);
+    g.fillRect(hx, hy, 2, 1); g.fillRect(hx, hy + 1, 1, 2);
+    var kb = Math.round(oy + H / 2);                         /* neck and knot */
+    g.fillStyle = rgb(edge);
+    g.fillRect(Math.round(ox) - 1, kb, 2, 2);
+    g.fillRect(Math.round(ox) - 2, kb + 2, 5, 1);
+    g.fillRect(Math.round(ox) - 1, kb + 3, 3, 1);
+    g.fillStyle = rgb(mix(col, CREAM, 0.4));
+    g.fillRect(Math.round(ox), kb + 2, 1, 1);
+
+    if (special) {
+      var hyy = Math.round(oy - H * 0.18), hxx = Math.round(ox) - 2;
+      var HEART = ['.X.X.', 'XXXXX', 'XXXXX', '.XXX.', '..X..'];
+      g.fillStyle = rgb([110, 20, 38]);                      /* a small printed heart */
+      for (var ry = 0; ry < 5; ry++) for (var rx = 0; rx < 5; rx++) if (HEART[ry][rx] === 'X') g.fillRect(hxx + rx, hyy + ry, 1, 1);
+
+      var bw = 72, bh = 24, bx = Math.round(ox - bw / 2), by = kb + 6;
+      g.fillStyle = rgb(BANNER); g.fillRect(bx, by, bw, bh);
+      g.fillStyle = rgb(GOLD);
+      g.fillRect(bx, by, bw, 1); g.fillRect(bx, by + bh - 1, bw, 1);
+      g.fillRect(bx, by, 1, bh); g.fillRect(bx + bw - 1, by, 1, bh);
+      g.fillStyle = rgb(mix(GOLD, CREAM, 0.5));
+      g.fillRect(bx + 2, by + 2, bw - 4, 1); g.fillRect(bx + 2, by + bh - 3, bw - 4, 1);
+      for (var q = 0; q < 6; q++) {                          /* threads from the knot */
+        g.fillRect(Math.round(ox) - 1 - Math.round(q * 0.5), kb + 3 + Math.round(q * 0.5), 1, 1);
+        g.fillRect(Math.round(ox) + 1 + Math.round(q * 0.5), kb + 3 + Math.round(q * 0.5), 1, 1);
+      }
+      drawWord(g, 'HAPPY', Math.round(ox - (5 * 6 - 1) / 2), by + 4, rgb(CREAM), rgb([120, 40, 50]));
+      drawWord(g, 'ANNIVERSARY', Math.round(ox - (11 * 6 - 1) / 2), by + 13, rgb(CREAM), rgb([120, 40, 50]));
     }
-    g.fillStyle = 'rgb(246,236,214)';                       /* glints */
-    var hx = Math.round(ox - W * 0.22), hy = Math.round(oy - H * 0.26);
-    g.fillRect(hx, hy, 2, 1); g.fillRect(hx, hy + 1, 1, 2); g.fillRect(hx + 3, hy - 1, 1, 1);
-    g.fillStyle = out; var kb = Math.round(oy + H / 2);       /* knot */
-    g.fillRect(Math.round(ox) - 1, kb, 3, 1); g.fillRect(Math.round(ox) - 2, kb + 1, 5, 1); g.fillRect(Math.round(ox) - 1, kb + 2, 3, 1);
     return { c: c, cw: cw, ch: ch, ox: ox, oy: oy, w: W * PX, h: H * PX, col: col };
   }
 
@@ -156,19 +207,19 @@
 
   function spawn(p, now) {
     var sc = (p.big ? 1.22 : 0.74 + Math.random() * 0.34) * (narrow ? 0.66 : 1);
-    if (p.special) sc = 1.5 * (narrow ? 0.8 : 1);
+    if (p.special) sc = 1.4 * (narrow ? 0.8 : 1);
     var depth = p.special ? 1 : Math.random(), fin = sc * (0.8 + depth * 0.25);
     p.sprite = makeSprite(p.shape, p.color, p.k, fin, false); p.spriteSq = makeSprite(p.shape, p.color, p.k, fin, true);
     live.push({
-      p: p, x0: lane(Math.random), y: VH + 90 * sc, sc: 1, sq: false, dim: 0.62 + depth * 0.34, depth: depth,
+      p: p, x0: lane(Math.random), y: VH + 90 * sc, sc: 1, sq: false, dim: 0.78 + depth * 0.22, depth: depth,
       speed: 30 + Math.random() * 30, popY: VH * (0.17 + Math.random() * 0.2),
       amp: 6 + Math.random() * 11, f: 0.35 + Math.random() * 0.4, ph: Math.random() * 6.28, rotAmp: 0.05 + Math.random() * 0.08,
       t: 0, state: 'rise', st: 0, x: 0, rot: 0, sx: 1, sy: 1,
-      hold: p.special ? 1.9 : 0, str: [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return { x: 0, y: 0 }; }), strA: 1, strRetract: 0, init: false
+      hold: p.special ? 4.4 : 0, str: [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return { x: 0, y: 0 }; }), strA: 1, strRetract: 0, init: false
     });
     if (p.special) {
       var q = live[live.length - 1];
-      q.speed = 33; q.dim = 1; q.popY = VH * 0.27;
+      q.speed = 26; q.dim = 1; q.popY = VH * 0.3;
       q.x0 = Math.max(q.p.sprite.w / 2 + q.amp + 8, Math.min(VW - q.p.sprite.w / 2 - q.amp - 8, q.x0));
     }
     lastSpawn = now;
@@ -199,9 +250,9 @@
   }
 
   function drawStr(b) {
-    var a = b.str, al = b.strA * b.dim * 0.55;
+    var a = b.str, al = b.strA * b.dim * 0.7;
     if (al <= 0.01) return;
-    ctx.fillStyle = 'rgba(226,212,186,' + al.toFixed(3) + ')';
+    ctx.fillStyle = (document.documentElement.dataset.theme === 'night' ? 'rgba(226,212,186,' : 'rgba(92,58,42,') + al.toFixed(3) + ')';
     for (var j = 0; j < a.length - 1; j++) {               /* a stepped, one-pixel thread */
       var n = 6;
       for (var q = 0; q < n; q++) { var u = q / n; ctx.fillRect(Math.round((a[j].x + (a[j + 1].x - a[j].x) * u) / PX), Math.round((a[j].y + (a[j + 1].y - a[j].y) * u) / PX), 1, 1); }
