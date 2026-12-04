@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="night">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,6 +9,7 @@
 <link rel="preload" as="font" type="font/woff2" href="fonts/instrument-serif-regular.woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="ascii-jellyfish.css?v=scrapbook-palette-2">
 <style>
   :root{ color-scheme:dark; }
   *{ box-sizing:border-box; }
@@ -23,17 +24,23 @@
   @keyframes bob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-8px); } }
   @media (prefers-reduced-motion:reduce){ pre{ animation:none; } }
 </style>
+<script src="ascii-jellyfish.js?v=scrapbook-palette-7" defer></script>
 </head>
 <body>
+
+<div id="asciiJellyfish" class="ascii-jellyfish" aria-hidden="true">
+  <canvas class="ascii-jellyfish__canvas" width="648" height="616">A 3D ASCII jellyfish.</canvas>
+</div>
+
 <main>
-<pre aria-hidden="true">    .-""""-.
+<noscript><pre aria-hidden="true">    .-""""-.
   .'  . ,  '.
  ( . ' .  ' . )
   '-.______.-'
    | | || | |
    ' | || | '
      ' || '
-      '  '</pre>
+      '  '</pre></noscript>
 <h1>Oops. I took a wrong turn.</h1>
 <p>Jerry is very sorry. This page does not exist, but home does.</p>
 <a href="home.html">Take me home</a>
