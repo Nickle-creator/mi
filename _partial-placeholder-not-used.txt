@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>For You, Mimi — The Scrapbook</title>
+<meta name="description" content="A small scrapbook for Mimi." />
+<meta name="theme-color" content="#181e26" />
+<script>
+  /* set theme + js flag before first paint: no flash, no layout jump */
+  (function(){
+    var d=document.documentElement; d.classList.add('js');
+    /* always open in the dark theme; paper is something the reader switches to, for this visit only */
+    try{ localStorage.removeItem('mimi-reading-theme-v2'); }catch(e){}
+    var arrival=false;
+    try{ arrival=sessionStorage.getItem('mimi-jellyfish-arrival')==='1'; if(arrival) sessionStorage.removeItem('mimi-jellyfish-arrival'); }catch(e){}
+    if(location.search.indexOf('meet-jellyfish=1')!==-1){ arrival=true; try{ history.replaceState(null,'',location.pathname+location.hash); }catch(e){} }
+    if(arrival) d.classList.add('jellyfish-arrival');
+  })();
+</script>
+<link rel="preload" as="image" href="art/hero-starry.webp" type="image/webp" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="fonts/instrument-serif-regular.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/inter-regular.woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
