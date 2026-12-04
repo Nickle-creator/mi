@@ -256,8 +256,8 @@
     for (j = 0; j < 64; j++) {
       var a = (j / 64) * 6.28 + Math.random() * 0.12;
       rays.push({
-        x: cx, y: cy, a: a, r0: R * 0.4, r1: R * (1.9 + Math.random() * 2.2), t: 0,
-        life: 0.85 + Math.random() * 0.5, col: j % 3 === 0 ? COLORS[3] : (j % 3 === 1 ? COLORS[6] : COLORS[4])
+        x: cx, y: cy, a: a, r0: R * 0.4, r1: R * (2.2 + Math.random() * 2.6), t: 0,
+        big: true, life: 1.1 + Math.random() * 0.7, col: j % 3 === 0 ? COLORS[3] : (j % 3 === 1 ? COLORS[6] : COLORS[4])
       });
     }
     for (j = 0; j < 30; j++) {
@@ -268,26 +268,29 @@
         col: j % 2 ? COLORS[3] : COLORS[6]
       });
     }
-    flashes.push({ x: cx, y: cy, t: 0, dur: 1.7 });
+    flashes.push({ x: cx, y: cy, t: 0, dur: 2.2 });
     jerryReact();
   }
 
   function jerryReact() {
     if (jerryReacted) return;
     jerryReacted = true;
-    if (window.jerry) { try { window.jerry.speak('Whoa! Happy anniversary, you two.', 3200); } catch (err) { /* ignore */ } }
     var el = document.getElementById('asciiJellyfish');
-    if (!el) return;
-    var flinch = function (dy) {
-      var r = el.getBoundingClientRect();
-      window.dispatchEvent(new PointerEvent('pointerdown', {
-        clientX: Math.round(r.left + r.width / 2),
-        clientY: Math.round(r.top + r.height * 0.3 + dy),
-        bubbles: true
-      }));
-    };
-    flinch(0);
-    window.setTimeout(function () { flinch(6); }, 560);
+    if (el) {
+      var flinch = function (dy) {
+        var r = el.getBoundingClientRect();
+        window.dispatchEvent(new PointerEvent('pointerdown', {
+          clientX: Math.round(r.left + r.width / 2),
+          clientY: Math.round(r.top + r.height * 0.3 + dy),
+          bubbles: true
+        }));
+      };
+      flinch(0);
+      window.setTimeout(function () { flinch(6); }, 560);
+    }
+    window.setTimeout(function () {
+      if (window.jerry) { try { window.jerry.speak('Whoa! Happy anniversary, you two.', 3400); } catch (err) { /* ignore */ } }
+    }, 1150);
   }
 
   function pop(b) {
@@ -403,7 +406,8 @@
       if (e >= 1) { rays.splice(i, 1); continue; }
       var k2 = 1 - Math.pow(1 - e, 3), a0 = r.r0 + (r.r1 - r.r0) * k2 * 0.6, a1 = r.r0 + (r.r1 - r.r0) * k2;
       ctx.fillStyle = 'rgba(' + r.col[0] + ',' + r.col[1] + ',' + r.col[2] + ',' + (0.9 * (1 - e) * (1 - e)).toFixed(3) + ')';
-      for (var z = a0; z <= a1; z += PX) ctx.fillRect(Math.round((r.x + Math.cos(r.a) * z) / PX), Math.round((r.y + Math.sin(r.a) * z) / PX), 1, 1);
+      var th = r.big ? 2 : 1;
+      for (var z = a0; z <= a1; z += PX) ctx.fillRect(Math.round((r.x + Math.cos(r.a) * z) / PX), Math.round((r.y + Math.sin(r.a) * z) / PX), th, th);
     }
     for (i = frags.length - 1; i >= 0; i--) {                /* fragments that drift and fade */
       var f = frags[i]; f.t += dt;
@@ -417,11 +421,12 @@
       var fl = flashes[i]; fl.t += dt;
       var fe = fl.t / fl.dur;
       if (fe >= 1) { flashes.splice(i, 1); continue; }
-      var alpha = Math.pow(1 - fe, 2) * 0.9;
-      var rad = Math.max(VW, VH) * (0.55 + fe * 0.8);
+      var alpha = Math.pow(1 - fe, 1.35);
+      var rad = Math.max(VW, VH) * (0.7 + fe * 0.9);
       var grd = ctx.createRadialGradient(fl.x / PX, fl.y / PX, 0, fl.x / PX, fl.y / PX, rad / PX);
-      grd.addColorStop(0, 'rgba(255, 248, 230, ' + alpha.toFixed(3) + ')');
-      grd.addColorStop(0.4, 'rgba(255, 220, 176, ' + (alpha * 0.6).toFixed(3) + ')');
+      grd.addColorStop(0, 'rgba(255, 250, 236, ' + alpha.toFixed(3) + ')');
+      grd.addColorStop(0.35, 'rgba(255, 224, 176, ' + (alpha * 0.78).toFixed(3) + ')');
+      grd.addColorStop(0.7, 'rgba(255, 196, 150, ' + (alpha * 0.32).toFixed(3) + ')');
       grd.addColorStop(1, 'rgba(255, 200, 150, 0)');
       ctx.fillStyle = grd;
       ctx.fillRect(0, 0, cv.width, cv.height);
