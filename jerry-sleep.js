@@ -5,6 +5,9 @@
    the optional three-line hook below lets his own draw loop drop to a
    quarter of its frames.
 
+   While his ink attack runs it also lights him up (a dark seat in the night
+   theme, a warm halo in the paper theme) — see the second style block below.
+
    Drop-in, nothing to add to home.html. */
 
 (function () {
@@ -57,6 +60,43 @@
 @media (prefers-reduced-motion: reduce) {
   #asciiJellyfish.jerry-stretch { animation: none; }
   .jerry-zzz { animation-duration: 5200ms; }
+}
+
+/* ---- while he floods the page with ink ----------------------------------
+   The flood is navy, so he needs his own light: a dark seat behind him in the
+   night theme, a warm halo in the paper theme, and a bright inner glow in both
+   so the ink never swallows him. Both come and go with the ink itself. */
+#asciiJellyfish::before {
+  content: '';
+  position: absolute;
+  inset: -10%;
+  z-index: -1;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 500ms ease;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(4, 8, 24, 0.88), rgba(4, 8, 24, 0.55) 58%, rgba(4, 8, 24, 0));
+}
+#asciiJellyfish canvas { transition: filter 420ms ease; }
+
+/* paper theme: his ink is dark raspberry, so lift it until it glows */
+html.jellyfish-inked #asciiJellyfish canvas {
+  filter:
+    brightness(2.7) saturate(1.15) contrast(1.02)
+    drop-shadow(0 0 2px rgba(6, 10, 30, 0.9))
+    drop-shadow(0 0 10px rgba(255, 238, 224, 0.85))
+    drop-shadow(0 0 22px rgba(255, 226, 208, 0.55));
+}
+
+/* night theme: already bright, so give him a dark seat plus his own light */
+html[data-theme="night"].jellyfish-inked #asciiJellyfish::before { opacity: 1; }
+html[data-theme="night"].jellyfish-inked #asciiJellyfish canvas {
+  filter:
+    brightness(1.5) saturate(1.15)
+    drop-shadow(0 0 5px rgba(3, 7, 22, 0.95))
+    drop-shadow(0 0 16px rgba(3, 7, 22, 0.9))
+    drop-shadow(0 0 8px rgba(255, 216, 226, 0.9))
+    drop-shadow(0 0 24px rgba(217, 120, 138, 0.6));
 }
 `;
 
