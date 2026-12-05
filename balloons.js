@@ -198,7 +198,10 @@
   var live = [], rays = [], frags = [], flashes = [];
   var nextIdx = 0, maxP = 0, nextAt = performance.now() + 900, startT = performance.now();
   var raf = 0, lastT = 0;
-  var MAX_LIVE = 40, ending = false, endingSpawned = false, endDone = false, jerryReacted = false;
+  /* the cap is about what is near her, not a total: balloons made earlier in the
+     page are still climbing somewhere above or below, and they must not stop the
+     stream where she actually is */
+  var MAX_LIVE = 6, MAX_TOTAL = 150, ending = false, endingSpawned = false, endDone = false, jerryReacted = false;
 
   function scrollY() { return window.pageYOffset || document.documentElement.scrollTop || 0; }
 
@@ -355,11 +358,16 @@
     var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016; lastT = now;
     var t = (now - startT) / 1000;
 
-    /* one balloon sets off across the screen every couple of seconds */
+    /* one balloon sets off around her every couple of seconds, wherever she is on the page */
     if ((!ending || endDone) && now >= nextAt) {
-      var ordinary = 0;
-      for (var o = 0; o < live.length; o++) if (!live[o].special) ordinary++;
-      if (ordinary < MAX_LIVE) { spawn(plan[nextIdx++ % plan.length], now, false); nextAt = now + 1300 + Math.random() * 1500; }
+      var sy = scrollY(), near = 0;
+      for (var o = 0; o < live.length; o++) {
+        if (live[o].special) continue;
+        var oy = live[o].dy - sy;
+        if (oy > -VH && oy < VH * 2) near++;
+      }
+      if (near < MAX_LIVE) { spawn(plan[nextIdx++ % plan.length], now, false); nextAt = now + 1300 + Math.random() * 1500; }
+      else nextAt = now + 700;                               /* room opens up as they climb away */
     }
 
     /* the end of the page: the big anniversary balloon comes on its own, then goes off */
@@ -377,6 +385,11 @@
       var b = live[i];
       updateBalloon(b, dt);
       if (b.dead || (b.state === 'gone' && b.st > 0.8)) live.splice(i, 1);
+    }
+    while (live.length > MAX_TOTAL) {                        /* safety valve: let go of the highest one */
+      var hi = 0;
+      for (var h = 1; h < live.length; h++) if (live[h].dy < live[hi].dy) hi = h;
+      live.splice(hi, 1);
     }
 
     ctx.clearRect(0, 0, cv.width, cv.height);
