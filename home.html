@@ -501,7 +501,7 @@
   html.jellyfish-arrival body{ animation:none; }
   @keyframes arrive{ from{ opacity:0; } to{ opacity:1; } }
   .jellyfish-intro[hidden]{ display:none !important; }
-  .jellyfish-intro{ position:fixed; z-index:86; top:calc(var(--bar) + 1rem); left:12px; width:min(16rem,calc(100vw - 24px)); padding:.95rem 1rem .8rem; color:var(--ink); background:var(--print); border:1px solid var(--burn); box-shadow:7px 7px 0 var(--rule); opacity:0; transform:translate3d(0,10px,0) rotate(-.8deg); transition:opacity .45s var(--ease2),transform .65s var(--ease); pointer-events:none; }
+  .jellyfish-intro{ position:fixed; z-index:55; top:calc(var(--bar) + 1rem); left:12px; width:min(16rem,calc(100vw - 24px)); padding:.95rem 1rem .8rem; color:var(--ink); background:var(--print); border:1px solid var(--burn); box-shadow:7px 7px 0 var(--rule); opacity:0; transform:translate3d(0,10px,0) rotate(-.8deg); transition:opacity .45s var(--ease2),transform .65s var(--ease); pointer-events:none; }
   .jellyfish-intro::before{ content:''; position:absolute; top:-.38rem; left:1rem; width:2.6rem; height:.68rem; background:var(--burn); opacity:.7; transform:rotate(-4deg); }
   .jellyfish-intro::after{ content:''; position:absolute; top:50%; right:-9px; width:9px; height:1px; background:var(--burn); }
   .jellyfish-intro.is-visible{ opacity:1; transform:none; pointer-events:auto; }
@@ -509,16 +509,8 @@
   .jellyfish-intro__copy{ margin-top:.45rem; font:400 1.22rem/1.12 var(--serif); }
   .jellyfish-intro__dismiss{ margin-top:.7rem; padding:.35rem 0 0; border-top:1px solid var(--rule); color:var(--ink2); font:500 .52rem/1.2 var(--sans); letter-spacing:.14em; text-transform:uppercase; }
   .jellyfish-intro__dismiss:hover{ color:var(--burn); }
-  html.jellyfish-arrival #asciiJellyfish{ filter:brightness(1.3) contrast(1.08) drop-shadow(0 0 16px rgba(217,120,138,.98)) drop-shadow(0 0 34px rgba(145,202,209,.62)) drop-shadow(0 0 54px rgba(232,199,102,.32)); }
-  html.jellyfish-arrival #asciiJellyfish::before{ content:''; position:absolute; inset:9% -14% 18%; z-index:-1; border-radius:50%; background:radial-gradient(ellipse,rgba(217,120,138,.46) 0,rgba(145,202,209,.32) 42%,rgba(232,199,102,.26) 62%,transparent 78%); filter:blur(14px); opacity:.68; pointer-events:none; animation:jelly-arrival-aura 1.1s ease-in-out 5 alternate; }
-  @keyframes jelly-arrival-aura{ to{ opacity:1; transform:scale(1.18); filter:blur(23px); } }
-  .jellyfish-intro.is-mobile-dock{ top:auto; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); width:auto; max-width:30rem; margin-inline:auto; padding:.8rem .9rem .72rem; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:.25rem .7rem; border-left:3px solid var(--burn); background:var(--print); box-shadow:0 0 0 1px rgba(217,120,138,.25),0 0 26px rgba(217,120,138,.3),7px 7px 0 var(--rule); }
-  .jellyfish-intro.is-mobile-dock .jellyfish-intro__label{ grid-column:1/-1; }
-  .jellyfish-intro.is-mobile-dock .jellyfish-intro__copy{ margin:0; font-size:1.05rem; line-height:1.1; }
-  .jellyfish-intro.is-mobile-dock .jellyfish-intro__dismiss{ margin:0; padding:.48rem .55rem; border:1px solid var(--burn); color:var(--ink); background:rgba(217,120,138,.12); white-space:nowrap; }
-  .jellyfish-intro.is-mobile-dock::after{ top:-10px; right:50%; width:15px; }
-  @media (max-width:600px){ .jellyfish-intro:not(.is-mobile-dock){ width:min(12rem,calc(100vw - 24px)); padding:.8rem .85rem .7rem; } .jellyfish-intro__copy{ font-size:1.05rem; } }
-  @media (prefers-reduced-motion:reduce){ .jellyfish-intro{ transition:none !important; } html.jellyfish-arrival #asciiJellyfish::before{ animation:none; opacity:.8; } }
+  @media (max-width:600px){ .jellyfish-intro{ width:min(12rem,calc(100vw - 24px)); padding:.8rem .85rem .7rem; } .jellyfish-intro__copy{ font-size:1.05rem; } }
+  @media (prefers-reduced-motion:reduce){ .jellyfish-intro{ transition:none !important; } }
   .jellyfish-dialogue[hidden]{ display:none !important; }
   .jellyfish-dialogue{ position:fixed; right:12px; left:auto !important; z-index:56; width:max-content; max-width:min(13rem,calc(100vw - 24px)); padding:.7rem .9rem .62rem; color:var(--ink); background:var(--print); border:1px solid var(--burn); box-shadow:5px 5px 0 var(--rule); opacity:0; transform:translate3d(6px,6px,0) rotate(.9deg) scale(.96); transform-origin:100% var(--tail-y,50%); transition:opacity .28s var(--ease2),transform .45s cubic-bezier(.3,1.4,.5,1); pointer-events:none; }
   .jellyfish-dialogue.is-visible{ opacity:1; transform:none; }
@@ -549,8 +541,8 @@
 </div>
 <div id="arrivalSky" aria-hidden="true"><div></div></div>
 <aside id="jellyfishIntro" class="jellyfish-intro" role="status" aria-live="polite" hidden>
-  <p class="jellyfish-intro__label">Witness 01 · Aquatic</p>
-  <p class="jellyfish-intro__copy">Jerry saw everything, remembers nothing, and glows whenever someone says “Batman.”</p>
+  <p class="jellyfish-intro__label">Jerry · Jellyfish</p>
+  <p class="jellyfish-intro__copy">Meet Jerry. He dims when he drifts past your words, sometimes backflips, and naps if left alone.</p>
   <button class="jellyfish-intro__dismiss" type="button">Hi, Jerry</button>
 </aside>
 <aside id="jellyfishDialogue" class="jellyfish-dialogue" role="status" aria-live="polite" hidden>

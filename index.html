@@ -58,20 +58,6 @@
   html.js.prelude #yes,html.js.prelude #no{ opacity:0; pointer-events:none; }
   html.js.revealed #yes,html.js.revealed #no{ opacity:1; pointer-events:auto; transition-delay:.18s; }
   #slot{ position:fixed; left:50%; bottom:7svh; width:9.5rem; height:3.6rem; translate:-50% 0; }
-  .loading-witnesses{ position:fixed; inset:0; z-index:9; overflow:hidden; pointer-events:none; opacity:0; transition:opacity .65s var(--ease); }
-  .loading-witness{ position:absolute; margin:0; color:#d29a52; text-align:center; text-shadow:0 0 10px currentColor,0 0 22px currentColor; }
-  .loading-witness pre{ white-space:pre; font:500 clamp(.48rem,.78vw,.68rem)/.94 ui-monospace,SFMono-Regular,monospace; animation:witness-float 3.8s ease-in-out infinite; }
-  .loading-witness__copy{ margin-top:.45rem; max-width:16ch; font:400 clamp(.68rem,.9vw,.84rem)/1.15 var(--serif); color:var(--ink2); }
-  .loading-witness--rose{ left:clamp(1rem,4vw,4rem); top:43svh; --cast-x:-46px; --cast-r:-5deg; }
-  .loading-witness--cream{ right:clamp(1rem,4vw,4rem); top:51svh; color:#f3ecdf; --cast-x:46px; --cast-r:5deg; }
-  .loading-witness--teal{ left:50%; bottom:14svh; color:#91cad1; --cast-x:0; --cast-r:-3deg; --final-transform:translateX(-50%); transform:translateX(-50%); }
-  html.js.typing .loading-witnesses{ opacity:1; }
-  html.js.typing .loading-witness{ animation:witness-arrive .95s var(--ease) both; }
-  html.js.typing .loading-witness--cream{ animation-delay:.18s; }
-  html.js.typing .loading-witness--teal{ animation-delay:.36s; }
-  html.js.revealed .loading-witnesses{ opacity:0; }
-  @keyframes witness-arrive{ from{ opacity:0; transform:translate3d(var(--cast-x),18px,0) rotate(var(--cast-r)) scale(.88); } to{ opacity:.76; transform:var(--final-transform,none); } }
-  @keyframes witness-float{ 50%{ transform:translate3d(0,-7px,0); } }
   /* the figures speak */
   .say{ position:fixed; z-index:18; left:0; top:0; width:max-content; max-width:min(15rem,calc(100vw - 2rem)); padding:.7rem .95rem; background:rgba(0,0,0,.88); border:1px solid rgba(243,236,223,.28); border-radius:6px; font:400 1.15rem/1.25 var(--serif); color:var(--ink); opacity:0; pointer-events:none; transform:scale(.72); transform-origin:var(--ox,50%) var(--oy,50%); transition:opacity .35s var(--ease),transform .5s cubic-bezier(.3,1.5,.5,1); }
   .say.on{ opacity:1; transform:scale(1); }
@@ -95,24 +81,8 @@
   .done p:not(.label){ font:400 clamp(1.1rem,2vw,1.5rem)/1.5 var(--serif); color:var(--ink2); }
   .done .done-note{ max-width:34ch; font:400 clamp(.95rem,1.35vw,1.15rem)/1.45 var(--serif); }
   .done a{ margin-top:1rem; font:500 .66rem/1 var(--sans); letter-spacing:.2em; text-transform:uppercase; color:var(--ink); text-decoration:none; border-bottom:1px solid var(--burn); padding-bottom:.4rem; }
-  .no-verdict-screen{ display:none; position:relative; z-index:6; }
-  .no-verdict-screen h2{ font:400 clamp(3.4rem,11vw,9.5rem)/.9 var(--serif); letter-spacing:-.045em; }
-  .no-verdict-screen p:not(.label){ font:400 clamp(1.1rem,2vw,1.5rem)/1.5 var(--serif); color:var(--ink2); }
-  .no-verdict-screen .done-note{ max-width:34ch; font:400 clamp(.95rem,1.35vw,1.15rem)/1.45 var(--serif); }
-  .no-verdict-screen a{ margin-top:1rem; font:500 .66rem/1 var(--sans); letter-spacing:.2em; text-transform:uppercase; color:var(--ink); text-decoration:none; border-bottom:1px solid var(--burn); padding-bottom:.4rem; }
-  body.won.no-verdict .done,body.preflight.no-verdict .done{ display:none; }
-  body.won.no-verdict .no-verdict-screen,body.preflight.no-verdict .no-verdict-screen{ display:grid; gap:1rem; justify-items:center; padding-top:18svh; animation:in 1.4s var(--ease) both; }
-  .verdict-cast{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(.6rem,2vw,1.5rem); width:min(55rem,100%); margin:.35rem auto; }
-  .verdict-witness{ min-width:0; padding:.75rem .5rem .55rem; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); opacity:0; animation:verdict-arrive .8s var(--ease) forwards; }
-  .verdict-witness:nth-child(2){ animation-delay:.2s; color:#f3ecdf; }
-  .verdict-witness:nth-child(3){ animation-delay:.4s; color:#91cad1; }
-  .verdict-witness pre{ color:var(--burn); font:500 clamp(.42rem,.74vw,.62rem)/.92 ui-monospace,SFMono-Regular,monospace; text-shadow:0 0 10px currentColor; animation:witness-float 2.8s ease-in-out .8s infinite; }
-  .verdict-witness:nth-child(2) pre{ color:#f3ecdf; }
-  .verdict-witness:nth-child(3) pre{ color:#91cad1; }
-  .verdict-witness p{ margin-top:.55rem; color:var(--ink2); font:400 clamp(.75rem,1.2vw,.95rem)/1.25 var(--serif); }
-  @keyframes verdict-arrive{ from{ opacity:0; transform:translate3d(0,28px,0) scale(.9); } to{ opacity:1; transform:none; } }
   @keyframes in{ from{ opacity:0; transform:translateY(14px); } to{ opacity:1; transform:none; } }
-  @media (prefers-reduced-motion:reduce){ #yes,#no,.say,#bg,.ask>*,.plate,#bg,.curtain,.dim{ transition:none !important; } #q.typing::after{ animation:none; } .count.oops{ animation:none; } .meter,.meter i{ transition:none !important; } .done,.no-verdict-screen,.loading-witness,.loading-witness pre,.verdict-witness,.verdict-witness pre{ animation:none !important; } .verdict-witness{ opacity:1; } }
+  @media (prefers-reduced-motion:reduce){ #yes,#no,.say,#bg,.ask>*,.plate,#bg,.curtain,.dim{ transition:none !important; } #q.typing::after{ animation:none; } .count.oops{ animation:none; } .meter,.meter i{ transition:none !important; } .done{ animation:none !important; } }
   /* touch devices (no cursor to light the scene): once the question has typed out, ease the painting back and brighten it */
   .dim{ transition:opacity 3.6s var(--ease) .2s; }
   @media (hover:none) and (pointer:coarse){
@@ -122,7 +92,7 @@
     body.leaving #bg{ transform:scale(1.09); transition-duration:2.2s; }
     html.revealed .dim{ opacity:.5; }
   }
-  @media (max-width:520px){ button{ min-width:5.6rem; padding:.9rem 1.3rem; } #slot{ width:7.4rem; } .say{ font-size:1rem; max-width:11rem; } .loading-witness pre{ font-size:.38rem; } .loading-witness__copy{ font-size:.62rem; } .loading-witness--rose{ left:2vw; top:43svh; } .loading-witness--cream{ right:2vw; top:52svh; } .loading-witness--teal{ left:50%; bottom:16svh; } .verdict-cast{ gap:.25rem; width:100%; } .verdict-witness{ padding:.55rem .25rem .45rem; } .verdict-witness pre{ font-size:.34rem; } .verdict-witness p{ font-size:.68rem; } body.won.no-verdict .no-verdict-screen,body.preflight.no-verdict .no-verdict-screen{ gap:.9rem; padding:8svh .5rem 4svh; } .no-verdict-screen h2{ font-size:clamp(3rem,14vw,5.2rem); } }
+  @media (max-width:520px){ button{ min-width:5.6rem; padding:.9rem 1.3rem; } #slot{ width:7.4rem; } .say{ font-size:1rem; max-width:11rem; } }
   .tear-stage{display:none;position:fixed;inset:0;z-index:250;overflow:hidden;background:#07080c;pointer-events:none}
   body.leaving .tear-stage{display:block}
   .tear-sky,.tear-half{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -157,54 +127,7 @@
     <p class="done-note">Your secret is safe with me. The portrait has already told three people. Jerry is waiting on the other side.</p>
     <a href="home.html">Come in</a>
   </section>
-  <section class="no-verdict-screen" aria-live="polite">
-    <p class="label">Gotham file · closed</p>
-    <h2>I knew it.</h2>
-    <p>Yours, always.</p>
-    <div class="verdict-cast" aria-hidden="true">
-      <div class="verdict-witness"><pre>   .------.
-  / .----. \\
- | ( o  o ) |
- |  \\ __ /  |
-  \\ `----' /
-   `------'</pre><p>The bread is innocent.</p></div>
-      <div class="verdict-witness"><pre>    .-"""-.
-   / .---. \\
-  |  /o o\\  |
-  |  \\___/  |
-   \\ .---. /
-    '-----'</pre><p>That cape was not subtle.</p></div>
-      <div class="verdict-witness"><pre>     .----.
-   .' .--. '.
-  /  (o  o)  \\
- |    .--.    |
- |   (____)   |
-  '._/    \\_.'</pre><p>The grapes decline to comment.</p></div>
-    </div>
-    <p class="done-note">Your secret is safe with me. The portrait has already told three people.</p>
-    <a href="home.html">Meet Jerry</a>
-  </section>
 </main>
-<div class="loading-witnesses" aria-hidden="true">
-  <div class="loading-witness loading-witness--rose"><pre>   .------.
-  / .----. \\
- | ( o  o ) |
- |  \\ __ /  |
-  \\ `----' /
-   `------'</pre><p class="loading-witness__copy">The bread is innocent.</p></div>
-  <div class="loading-witness loading-witness--cream"><pre>    .-"""-.
-   / .---. \\
-  |  /o o\\  |
-  |  \\___/  |
-   \\ .---. /
-    '-----'</pre><p class="loading-witness__copy">That cape was not subtle.</p></div>
-  <div class="loading-witness loading-witness--teal"><pre>     .----.
-   .' .--. '.
-  /  (o  o)  \\
- |    .--.    |
- |   (____)   |
-  '._/    \\_.'</pre><p class="loading-witness__copy">The grapes decline to comment.</p></div>
-</div>
 <div class="say from-left" id="s-christ" aria-hidden="true"></div><div class="say from-right" id="s-beard" aria-hidden="true"></div><div class="say from-left" id="s-green" aria-hidden="true"></div>
 <p class="plate">Caravaggio, The Supper at Emmaus, 1601</p>
 <span id="slot"></span>
@@ -228,7 +151,7 @@ var CFG = {
 var IW=1100, IH=782;
 var ANCHOR={ christ:[430,285], beard:[1085,420], green:[330,340], no:[925,655] };
 var yes=document.getElementById('yes'), no=document.getElementById('no'), slot=document.getElementById('slot');
-var dodges=0, caught=false, said=0, timers={}, introDone=false, leaving=false, pressLockUntil=0, truthShown=false, truthTimer=0;
+var dodges=0, caught=false, said=0, timers={}, introDone=false, leaving=false, pressLockUntil=0;
 function map(p){ var vw=innerWidth,vh=innerHeight,s=Math.max(vw/IW,vh/IH); return [(vw-IW*s)/2+p[0]*s,(vh-IH*s)/2+p[1]*s]; }
 /* where each speaker's head sits in the 1100 x 782 painting, and which way their bubble leans */
 var HEAD={ christ:{p:[619,254],side:'right',gap:78}, beard:{p:[835,323],side:'left',gap:64}, green:{p:[335,345],side:'left',gap:70} };
@@ -319,7 +242,6 @@ yes.addEventListener('click',function(e){ if(!introDone||leaving){ e.preventDefa
 function goHome(e){
   if(e) e.preventDefault();
   if(!introDone||leaving) return;
-  window.clearTimeout(truthTimer);
   leaving=true; yes.disabled=true; no.disabled=true;
   try{ sessionStorage.setItem('mimi-jellyfish-arrival','1'); }catch(err){ }
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -330,18 +252,8 @@ function goHome(e){
     setTimeout(function(){ location.href='home.html'; },reduce?500:2400);
   },reduce?150:1100);
 }
-function showVerdict(e){
-  if(e) e.preventDefault();
-  if(!introDone||truthShown||leaving) return;
-  truthShown=true; caught=true; yes.disabled=true; no.disabled=true;
-  document.body.classList.add('won','no-verdict');
-  ui();
-  var delay=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?1200:3400;
-  truthTimer=window.setTimeout(function(){ goHome(); },delay);
-}
-no.addEventListener('click',showVerdict);
+no.addEventListener('click',goHome);
 document.querySelector('.done a').addEventListener('click',goHome);
-document.querySelector('.no-verdict-screen a').addEventListener('click',goHome);
 function boot(){ introDone=false; yes.disabled=true; no.disabled=true; layout(); yes.style.transition='none'; home(); requestAnimationFrame(function(){ yes.style.transition=''; }); ui(); }
 function startIntro(onReveal){
   var root=document.documentElement,q=document.getElementById('q'),full='Are you Batman?';
