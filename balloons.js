@@ -1,13 +1,14 @@
 /* ---- anniversary balloons: a quiet celebration that flies past ----
    Only appears on 14 December (test any day with ?date=12-14).
 
-   Pixel-art paper balloons rise from below the screen and keep going, up
-   through the open margins and off the top, on their own clock — they do not
-   wait for her, and they never hang about while she scrolls. A new one sets
-   off every couple of seconds, and every single one can be popped with a
-   click anywhere on it. The big HAPPY ANNIVERSARY balloon only arrives when
-   she reaches the end of the page; when it goes, it goes as a firecracker
-   that lights the whole page (and startles Jerry).
+   Pixel-art paper balloons rise from below her and keep going, on their own
+   clock, but they are tied to the PAGE, not to the screen: scroll down and a
+   balloon drifts up out of view, scroll back up and it is still there, still
+   climbing. They are only let go when they clear the very top of the page —
+   never just because they left the top of the screen — and any one of them
+   can be popped with a click anywhere on it. The big HAPPY ANNIVERSARY
+   balloon only arrives when she reaches the end of the page; when it goes, it
+   goes as a firecracker that lights the whole page (and startles Jerry).
 
    One canvas under Jerry and the header; it never takes pointer events, so the
    page underneath stays clickable. With reduced motion it becomes a still,
@@ -197,7 +198,9 @@
   var live = [], rays = [], frags = [], flashes = [];
   var nextIdx = 0, maxP = 0, nextAt = performance.now() + 900, startT = performance.now();
   var raf = 0, lastT = 0;
-  var MAX_LIVE = 6, ending = false, endingSpawned = false, endDone = false, jerryReacted = false;
+  var MAX_LIVE = 40, ending = false, endingSpawned = false, endDone = false, jerryReacted = false;
+
+  function scrollY() { return window.pageYOffset || document.documentElement.scrollTop || 0; }
 
   function size() {
     VW = window.innerWidth; VH = window.innerHeight; narrow = VW < 700;
@@ -218,8 +221,8 @@
     var b = {
       p: p, special: !!special, depth: depth, dim: special ? 1 : 0.84 + depth * 0.16,
       x0: special ? Math.min(VW - p.sprite.w / 2 - 12, Math.max(VW * 0.76, p.sprite.w / 2 + 12)) : lane(Math.random),
-      x: 0, y: VH + p.sprite.h * 0.6 + Math.random() * 60,
-      homeY: special ? VH * 0.34 : 0,
+      x: 0, dy: scrollY() + VH + p.sprite.h * 0.6 + Math.random() * 60,
+      homeY: special ? scrollY() + VH * 0.34 : 0,
       speed: special ? 240 : 58 + Math.random() * 42,
       amp: 6 + Math.random() * 10, f: 0.3 + Math.random() * 0.35, ph: Math.random() * 6.28,
       rotAmp: special ? 0.02 : 0.04 + Math.random() * 0.05,
@@ -227,6 +230,7 @@
       str: [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return { x: 0, y: 0 }; }), strA: 1, strRetract: 0, init: false
     };
     b.x = b.x0;
+    b.y = b.dy - scrollY();
     live.push(b);
   }
 
@@ -324,23 +328,24 @@
 
   function updateBalloon(b, dt) {
     b.t += dt;
-    if (b.state === 'rise') {                                /* straight up and out, whatever she is doing */
-      b.y -= b.speed * dt;
+    if (b.state === 'rise') {                                /* straight up the page, whatever she is doing */
+      b.dy -= b.speed * dt;
       b.x = b.x0 + Math.sin(b.t * b.f + b.ph) * b.amp + Math.sin(b.t * b.f * 0.43 + b.ph * 2) * b.amp * 0.45;
       b.rot = Math.sin(b.t * b.f * 1.1 + b.ph) * b.rotAmp;
-      if (b.special && b.y <= b.homeY) { b.state = 'hover'; b.st = 0; b.y = b.homeY; }
-      else if (!b.special && b.y < -b.p.sprite.h * 1.6) { b.dead = true; return; }
+      if (b.special && b.dy <= b.homeY) { b.state = 'hover'; b.st = 0; b.dy = b.homeY; }
+      else if (!b.special && b.dy < -b.p.sprite.h * 1.6) { b.dead = true; return; }   /* only the top of the page lets go */
     } else if (b.state === 'hover') {                        /* only the hero balloon ever stops */
       b.st += dt;
-      b.y = b.homeY + Math.sin(b.t * 0.55) * 7;
+      b.dy = b.homeY + Math.sin(b.t * 0.55) * 7;
       b.x = b.x0 + Math.sin(b.t * b.f + b.ph) * b.amp * 0.6;
       b.rot = Math.sin(b.t * b.f * 1.1 + b.ph) * b.rotAmp;
     } else if (b.state === 'gone') {
       b.st += dt;
       b.strRetract = Math.min(1, b.st / 0.6);
       b.strA = Math.max(0, 1 - b.st / 0.6);
-      b.y += 5 * dt;
+      b.dy += 5 * dt;
     }
+    b.y = b.dy - scrollY();                                  /* page space -> screen space */
     updateStr(b, dt, b.t);
   }
 
