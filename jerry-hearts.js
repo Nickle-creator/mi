@@ -1,9 +1,13 @@
 /* ---- hold on, he gives in ---------------------------------------------
    Press and hold Jerry for three seconds: he brightens and pulses, says one
-   line, and lets a handful of ASCII hearts drift up and fade. Everything is
+   line, and lets a handful of dot-art hearts drift up and fade. Everything is
    drawn on a temporary fixed canvas (z-index 55, pointer-events none) that
    is removed the moment the last heart is gone. No poke is added by this
    file: it never calls the ink code, and it reads no poke counters.
+
+   The hearts are drawn as square dots on a 9 x 9 grid, never as characters,
+   so the hug reads as soft pixel art rather than as typing. The line he says
+   lives in jerry-lines.js (JERRY_LINES.hold).
 
    Drop-in, nothing to add to home.html. */
 
@@ -14,7 +18,7 @@
   var HOLD_MS = 3000;
   var HOLD_MS_TOUCH = 1600;   /* a 3 s press is too long for a thumb */
   var COOLDOWN_MS = 1500;
-  var MAX_LIFE = 2.6;
+  var MAX_LIFE = 3.2;
   var STYLE_ID = 'jerry-hearts-style';
   var el = document.getElementById('asciiJellyfish');
   if (!el) return;
@@ -27,11 +31,28 @@
 }
 @keyframes jerryHeartGlow {
   0%, 100% {
-    filter: brightness(1.16) drop-shadow(0 0 8px rgba(240, 168, 188, 0.35));
+    filter: brightness(1.14) saturate(1.06) drop-shadow(0 0 10px rgba(240, 168, 188, 0.38));
   }
   50% {
-    filter: brightness(1.42) drop-shadow(0 0 16px rgba(247, 233, 214, 0.5));
+    filter: brightness(1.44) saturate(1.16) drop-shadow(0 0 20px rgba(247, 233, 214, 0.55));
   }
+}
+/* a warm dot of light under him for the moment of the hug */
+#asciiJellyfish.jerry-hearts-hold::after {
+  content: '';
+  position: absolute;
+  inset: 6% 4% 2%;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 500ms ease;
+  background: radial-gradient(closest-side, rgba(247, 233, 214, 0.34), rgba(240, 168, 188, 0.16) 52%, rgba(240, 168, 188, 0));
+  animation: jerryHeartBloom 1200ms ease-in-out infinite;
+}
+@keyframes jerryHeartBloom {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
 .jerry-hearts-canvas {
   position: fixed;
@@ -43,6 +64,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #asciiJellyfish.jerry-hearts-hold { animation: none; filter: brightness(1.3); }
+  #asciiJellyfish.jerry-hearts-hold::after { animation: none; opacity: 0.7; }
 }
 `;
 
@@ -51,11 +73,46 @@
   styleEl.textContent = CSS;
   document.head.appendChild(styleEl);
 
-  var HEART = ['  _   _', ' ( ) ( )', '  \\   /', '   \\_/'];
-  var GLYPHS = ['<3', '<3', '*', '+', '.', '0', '1'];
+  /* ---- the dot grid of a heart -------------------------------------------
+     Nine columns of dots; each '#' is one square pixel and each '.' is a gap.
+     Edit the picture itself if you ever want a fatter or narrower heart. */
+  var HEART_ART = [
+    '.##...##.',
+    '#########',
+    '#########',
+    '#########',
+    '.#######.',
+    '..#####..',
+    '...###...',
+    '....#....'
+  ];
+  var HEART_N = 9;
+  var HEART_ROWS = HEART_ART.length;
+  var HEART_DOTS = (function () {
+    var out = [];
+    for (var gy = 0; gy < HEART_ROWS; gy++) {
+      for (var gx = 0; gx < HEART_N; gx++) {
+        if (HEART_ART[gy].charAt(gx) !== '#') continue;
+        out.push({
+          x: gx,
+          y: gy,
+          light: 1 - (gx * 0.55 + gy * 0.45) / (HEART_N - 1)   /* 1 = top-left */
+        });
+      }
+    }
+    return out;
+  })();
+
   var ROSE = '#f0a8bc';
   var PALE = '#d98ba4';
   var CREAM = '#f7e9d6';
+  var GOLD = '#f6d9a8';
+  var PALETTE = [
+    { dot: ROSE, hi: '#ffd9e4' },
+    { dot: CREAM, hi: '#fffaf0' },
+    { dot: PALE, hi: '#f7c9d8' },
+    { dot: GOLD, hi: '#fff0d2' }
+  ];
 
   var canvas = null;
   var ctx = null;
@@ -73,6 +130,13 @@
 
   function inkIsRunning() {
     return !!(window.jerry && window.jerry.isInking());
+  }
+
+  function line(key) {
+    var L = window.JERRY_LINES || {};
+    var v = L[key];
+    if (Array.isArray(v)) return v.length ? v[Math.floor(Math.random() * v.length)] : '';
+    return v || '';
   }
 
   function ready() {
@@ -127,8 +191,9 @@
       try { navigator.vibrate(12); } catch (err) { /* ignore */ }
     }
     el.classList.add('jerry-hearts-hold');
-    if (window.jerry) {
-      try { window.jerry.speak('Okay, okay. I like you too.', 2600); } catch (err) { /* ignore */ }
+    var text = line('hold');
+    if (text && window.jerry) {
+      try { window.jerry.speak(text, 2600); } catch (err) { /* ignore */ }
     }
     spawn();
     startAt = 0;
@@ -157,26 +222,115 @@
 
     var r = el.getBoundingClientRect();
     var ox = r.width ? r.left + r.width * 0.5 : w * 0.5;
-    var oy = r.height ? r.top + r.height * 0.34 : h * 0.4;
-    var spreadX = Math.max(44, r.width * 0.8);
-    var spreadY = Math.max(22, r.height * 0.3);
-    var count = reduced ? 7 : 16;
+    var oy = r.height ? r.top + r.height * 0.42 : h * 0.4;
+    var spreadX = Math.max(46, r.width * 0.72);
+    var spreadY = Math.max(20, r.height * 0.26);
+    var hearts = reduced ? 3 : 9;
+    var sparks = reduced ? 6 : 16;
 
     parts = [];
-    for (var i = 0; i < count; i++) {
-      var roll = Math.random();
+
+    /* the hearts: dot art, rising from around his bell */
+    for (var i = 0; i < hearts; i++) {
+      var tone = PALETTE[i % PALETTE.length];
       parts.push({
+        kind: 'heart',
         x: ox + (Math.random() - 0.5) * spreadX,
         y: oy + (Math.random() - 0.5) * spreadY,
-        vy: -(24 + Math.random() * 34),
-        drift: (Math.random() - 0.5) * 16,
+        vx: 0,
+        vy: -(26 + Math.random() * 26),
+        drag: 0,
+        sway: 5 + Math.random() * 7,
         phase: Math.random() * Math.PI * 2,
-        size: 9 + Math.random() * 6,
-        delay: Math.random() * 0.24,
-        kind: roll < 0.4 ? -1 : (Math.random() * GLYPHS.length) | 0,
-        color: roll < 0.45 ? ROSE : (roll < 0.72 ? CREAM : PALE)
+        size: 22 + Math.random() * 18,
+        pop: 0,
+        life: MAX_LIFE * (0.82 + Math.random() * 0.3),
+        delay: Math.random() * 0.5,
+        dot: tone.dot,
+        hi: tone.hi
       });
     }
+
+    /* loose single dots, so the hearts look like they come out of the same box of pixels */
+    for (var k = 0; k < sparks; k++) {
+      var tone2 = PALETTE[(Math.random() * PALETTE.length) | 0];
+      parts.push({
+        kind: 'dot',
+        x: ox + (Math.random() - 0.5) * spreadX * 1.5,
+        y: oy + (Math.random() - 0.5) * spreadY * 1.8,
+        vx: (Math.random() - 0.5) * 22,
+        vy: -(20 + Math.random() * 40),
+        drag: 0.9,
+        sway: 4 + Math.random() * 5,
+        phase: Math.random() * Math.PI * 2,
+        size: 2 + Math.random() * 2.6,
+        pop: 0,
+        life: MAX_LIFE * (0.6 + Math.random() * 0.35),
+        delay: 0.12 + Math.random() * 0.75,
+        dot: tone2.dot,
+        hi: tone2.hi
+      });
+    }
+
+    /* one quick ring of dots leaving his bell: the moment of the hug */
+    var ring = reduced ? 10 : 22;
+    for (var q = 0; q < ring; q++) {
+      var ang = (q / ring) * Math.PI * 2 + Math.random() * 0.18;
+      var speed = 70 + Math.random() * 110;
+      parts.push({
+        kind: 'dot',
+        x: ox + Math.cos(ang) * 10,
+        y: oy + Math.sin(ang) * 8,
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed * 0.7,
+        drag: 3.4,
+        sway: 0,
+        phase: 0,
+        size: 1.8 + Math.random() * 1.8,
+        pop: 0,
+        life: 0.55 + Math.random() * 0.25,
+        delay: 0,
+        dot: PALETTE[q % PALETTE.length].dot,
+        hi: PALETTE[q % PALETTE.length].hi
+      });
+    }
+  }
+
+  function alphaFor(age, life) {
+    if (age < 0) return 0;
+    if (age > life) return 0;
+    var fadeIn = 0.14;
+    var a = age < fadeIn ? age / fadeIn : 1;
+    var out = (age - (life * 0.45)) / (life * 0.55);
+    if (out > 0) a *= Math.max(0, 1 - out);
+    return a;
+  }
+
+  function drawHeart(p, scale, alpha) {
+    var size = p.size * scale;
+    var cell = size / HEART_N;
+    var dot = Math.max(1.1, cell * 0.76);
+    var left = p.x - size / 2;
+    var top = p.y - (HEART_ROWS * cell) / 2;
+    for (var i = 0; i < HEART_DOTS.length; i++) {
+      var d = HEART_DOTS[i];
+      var lit = d.light;                       /* 1 = top-left, 0 = bottom-right */
+      ctx.globalAlpha = alpha * (0.5 + 0.5 * lit);
+      ctx.fillStyle = lit > 0.6 ? p.hi : p.dot;
+      ctx.fillRect(
+        left + d.x * cell + (cell - dot) * 0.5,
+        top + d.y * cell + (cell - dot) * 0.5,
+        dot,
+        dot
+      );
+    }
+  }
+
+  function drawDot(p, scale, alpha) {
+    var s = Math.max(1.2, p.size * scale);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = p.dot;
+    ctx.fillRect(p.x - s * 0.5, p.y - s * 0.5, s, s);
   }
 
   function step(t) {
@@ -194,35 +348,32 @@
       var p = parts[i];
       var age = elapsed - p.delay;
       if (age < 0) { alive++; continue; }
-      if (age > MAX_LIFE) continue;
+      if (age > p.life) continue;
       alive++;
 
-      p.y += p.vy * dt * (1 - age * 0.22);
-      p.x += (p.drift + Math.sin(p.phase + age * 2.2) * 9) * dt;
+      if (p.drag) {
+        var damp = Math.exp(-p.drag * dt);
+        p.vx *= damp;
+        p.vy *= damp;
+      }
+      if (p.kind === 'heart') p.vy -= 16 * dt;      /* hearts pick up a little lift */
+      p.x += (p.vx + Math.sin(p.phase + age * 2.4) * p.sway) * dt;
+      p.y += p.vy * dt;
 
-      var alpha = age < 0.16 ? age / 0.16 : Math.max(0, 1 - (age - 0.16) / (MAX_LIFE - 0.16));
+      var alpha = alphaFor(age, p.life);
       if (alpha <= 0) continue;
 
-      ctx.save();
-      ctx.globalAlpha = alpha * 0.95;
-      ctx.fillStyle = p.color;
-      ctx.shadowColor = p.color;
-      ctx.shadowBlur = 7;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '600 ' + p.size.toFixed(1) + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      /* each particle pops in from 60% size so it arrives as a spark, not a jump */
+      p.pop = Math.min(1, p.pop + dt / 0.18);
+      var scale = 0.6 + 0.4 * (1 - Math.pow(1 - p.pop, 2.2));
 
-      if (p.kind < 0) {
-        for (var line = 0; line < HEART.length; line++) {
-          ctx.fillText(HEART[line], p.x, p.y + (line - 1.5) * p.size * 0.62);
-        }
-      } else {
-        ctx.fillText(GLYPHS[p.kind], p.x, p.y);
-      }
-      ctx.restore();
+      if (p.kind === 'heart') drawHeart(p, scale, alpha);
+      else drawDot(p, scale, alpha);
     }
 
-    if (alive === 0 || elapsed > MAX_LIFE + 0.4) {
+    ctx.globalAlpha = 1;
+
+    if (alive === 0 || elapsed > MAX_LIFE + 0.8) {
       finish();
       return;
     }
@@ -245,6 +396,16 @@
     still(false);
     coolUntil = Date.now() + COOLDOWN_MS;
     release();
+  }
+
+  /* the editable lines file also drives his speech bubble; load it from here
+     so home.html does not need another script tag */
+  if (!window.__jerryLinesLoaded && !document.querySelector('script[data-jerry-lines]')) {
+    var linesScript = document.createElement('script');
+    linesScript.src = 'jerry-lines.js?v=1';
+    linesScript.async = true;
+    linesScript.setAttribute('data-jerry-lines', '1');
+    document.head.appendChild(linesScript);
   }
 
   window.addEventListener('contextmenu', function (e) {
