@@ -1,11 +1,12 @@
-/* ---- anniversary balloons: a quiet celebration that drifts with her ----
+/* ---- anniversary balloons: a quiet celebration that flies past ----
    Only appears on 14 December (test any day with ?date=12-14).
 
-   Pixel-art paper balloons rise from below the page through the open margins
-   and then simply float, drifting slowly upward, until she reaches the end of
-   the page — only then do they burst on their own. Any balloon can also be
-   popped by clicking it. The big HAPPY ANNIVERSARY balloon arrives the moment
-   the page opens and stays with her; when it goes, it goes as a firecracker
+   Pixel-art paper balloons rise from below the screen and keep going, up
+   through the open margins and off the top, on their own clock — they do not
+   wait for her, and they never hang about while she scrolls. A new one sets
+   off every couple of seconds, and every single one can be popped with a
+   click anywhere on it. The big HAPPY ANNIVERSARY balloon only arrives when
+   she reaches the end of the page; when it goes, it goes as a firecracker
    that lights the whole page (and startles Jerry).
 
    One canvas under Jerry and the header; it never takes pointer events, so the
@@ -182,11 +183,10 @@
     return { c: c, cw: cw, ch: ch, ox: ox, oy: oy, w: (special ? 76 : W) * PX, h: H * PX, col: col };
   }
 
-  /* the plan: a dozen ordinary balloons, released as she scrolls */
+  /* the cast: a dozen ordinary balloons, sent off one at a time */
   var plan = [], order = [0, 1, 4, 2, 6, 3, 5], i;
   for (i = 0; i < 14; i++) {
     plan.push({
-      at: i < 1 ? 0 : Math.pow(i / 13, 0.7) * 0.86,
       shape: NAMES[(i * 3 + (i >> 2)) % NAMES.length],
       color: COLORS[order[(i * 5 + 1) % order.length]],
       big: i >= 10, sprite: null, sq: null, k: i + 1
@@ -195,9 +195,9 @@
   var specialPlan = { at: 0, shape: 'special', color: COLORS[4], big: true, special: true, sprite: null, sq: null, k: 99 };
 
   var live = [], rays = [], frags = [], flashes = [];
-  var next = 0, maxP = 0, lastSpawn = 0, startT = performance.now();
-  var raf = 0, lastT = 0, fastUntil = 0, lastY = window.scrollY, lastScrollT = performance.now(), frameN = 0;
-  var MAX_LIVE = 13, ending = false, endDone = false, nextEndPop = 0, jerryReacted = false;
+  var nextIdx = 0, maxP = 0, nextAt = performance.now() + 900, startT = performance.now();
+  var raf = 0, lastT = 0;
+  var MAX_LIVE = 6, ending = false, endingSpawned = false, endDone = false, jerryReacted = false;
 
   function size() {
     VW = window.innerWidth; VH = window.innerHeight; narrow = VW < 700;
@@ -206,7 +206,7 @@
   }
 
   function lane(rnd) {                                       /* open margins only */
-    var left = rnd() < 0.54, a = narrow ? [0.0, 0.1] : [0.02, 0.1], b = narrow ? [0.9, 1.0] : [0.9, 0.98];
+    var left = rnd() < 0.54, a = [0.02, 0.16], b = [0.84, 0.98];
     var l = left ? a : b;
     return (l[0] + rnd() * (l[1] - l[0])) * VW;
   }
@@ -217,21 +217,17 @@
     if (!p.sprite) { p.sprite = makeSprite(p.shape, p.color, p.k, fin, false); p.sq = makeSprite(p.shape, p.color, p.k, fin, true); }
     var b = {
       p: p, special: !!special, depth: depth, dim: special ? 1 : 0.84 + depth * 0.16,
-      x: 0, y: special ? VH + 20 : VH + 70 + Math.random() * 90,
       x0: special ? Math.min(VW - p.sprite.w / 2 - 12, Math.max(VW * 0.76, p.sprite.w / 2 + 12)) : lane(Math.random),
-      popY: special ? VH * 0.24 : VH * (0.13 + Math.random() * 0.24),
-      homeY: 0,
-      speed: special ? 210 : 26 + Math.random() * 26,
-      drift: special ? 0 : -(1.5 + Math.random() * 3.5),
-      amp: 5 + Math.random() * 9, f: 0.3 + Math.random() * 0.35, ph: Math.random() * 6.28,
+      x: 0, y: VH + p.sprite.h * 0.6 + Math.random() * 60,
+      homeY: special ? VH * 0.34 : 0,
+      speed: special ? 240 : 58 + Math.random() * 42,
+      amp: 6 + Math.random() * 10, f: 0.3 + Math.random() * 0.35, ph: Math.random() * 6.28,
       rotAmp: special ? 0.02 : 0.04 + Math.random() * 0.05,
-      t: 0, state: 'rise', st: 0, rot: 0, sq: false,
+      t: 0, state: 'rise', st: 0, rot: 0, dead: false,
       str: [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return { x: 0, y: 0 }; }), strA: 1, strRetract: 0, init: false
     };
     b.x = b.x0;
-    b.homeY = b.popY;
     live.push(b);
-    lastSpawn = now;
   }
 
   function burst(b) {
@@ -276,6 +272,12 @@
     if (jerryReacted) return;
     jerryReacted = true;
     var el = document.getElementById('asciiJellyfish');
+    /* his lines live in jerry-lines.js */
+    function jerryLine(key, fallback) {
+      var v = (window.JERRY_LINES || {})[key];
+      if (Array.isArray(v)) v = v.length ? v[Math.floor(Math.random() * v.length)] : '';
+      return v || fallback;
+    }
     if (el) {
       var flinch = function (dy) {
         var r = el.getBoundingClientRect();
@@ -289,7 +291,7 @@
       window.setTimeout(function () { flinch(6); }, 560);
     }
     window.setTimeout(function () {
-      if (window.jerry) { try { window.jerry.speak('Whoa! Happy anniversary, you two.', 3400); } catch (err) { /* ignore */ } }
+      if (window.jerry) { try { window.jerry.speak(jerryLine('firecracker', 'Whoa! Happy anniversary, you two.'), 3400); } catch (err) { /* ignore */ } }
     }, 1150);
   }
 
@@ -322,26 +324,16 @@
 
   function updateBalloon(b, dt) {
     b.t += dt;
-    if (b.state === 'rise') {
-      var ease = b.y > b.popY + 120 ? 1 : 0.3 + 0.7 * (b.y - b.popY) / 120;
-      b.y -= b.speed * dt * ease;
+    if (b.state === 'rise') {                                /* straight up and out, whatever she is doing */
+      b.y -= b.speed * dt;
       b.x = b.x0 + Math.sin(b.t * b.f + b.ph) * b.amp + Math.sin(b.t * b.f * 0.43 + b.ph * 2) * b.amp * 0.45;
       b.rot = Math.sin(b.t * b.f * 1.1 + b.ph) * b.rotAmp;
-      if (b.y <= b.popY) { b.state = 'hover'; b.st = 0; }
-    } else if (b.state === 'hover') {                        /* it floats here until the page ends */
+      if (b.special && b.y <= b.homeY) { b.state = 'hover'; b.st = 0; b.y = b.homeY; }
+      else if (!b.special && b.y < -b.p.sprite.h * 1.6) { b.dead = true; return; }
+    } else if (b.state === 'hover') {                        /* only the hero balloon ever stops */
       b.st += dt;
-      if (b.special) {
-        /* the hero balloon keeps its place and just breathes */
-        b.y = b.homeY + Math.sin(b.t * 0.55) * 7;
-      } else {
-        b.y += b.drift * dt;
-        if (b.y < -b.p.sprite.h - 40) {                      /* drifted off the top: come back in below */
-          b.y = VH + b.p.sprite.h;
-          b.x0 = lane(Math.random);
-          b.ph = Math.random() * 6.28;
-        }
-      }
-      b.x = b.x0 + Math.sin(b.t * b.f + b.ph) * b.amp + Math.sin(b.t * b.f * 0.43 + b.ph * 2) * b.amp * 0.45;
+      b.y = b.homeY + Math.sin(b.t * 0.55) * 7;
+      b.x = b.x0 + Math.sin(b.t * b.f + b.ph) * b.amp * 0.6;
       b.rot = Math.sin(b.t * b.f * 1.1 + b.ph) * b.rotAmp;
     } else if (b.state === 'gone') {
       b.st += dt;
@@ -356,39 +348,30 @@
     raf = 0;
     if (document.hidden) return;
     var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016; lastT = now;
-    frameN++;
-    var fast = now < fastUntil;
-    if (fast && (frameN & 1)) { raf = requestAnimationFrame(step); return; }
     var t = (now - startT) / 1000;
 
-    /* release a balloon whenever her scroll point has earned one */
-    if (!fast && !ending && next < plan.length && live.length < MAX_LIVE) {
-      var due = plan[next], gap = (next < 3 ? 2400 : 1500) + Math.random() * 1400;
-      if (maxP >= due.at && now - lastSpawn > gap) { spawn(due, now, false); next++; }
+    /* one balloon sets off across the screen every couple of seconds */
+    if ((!ending || endDone) && now >= nextAt) {
+      var ordinary = 0;
+      for (var o = 0; o < live.length; o++) if (!live[o].special) ordinary++;
+      if (ordinary < MAX_LIVE) { spawn(plan[nextIdx++ % plan.length], now, false); nextAt = now + 1300 + Math.random() * 1500; }
     }
 
-    /* the end of the page: they let go, one after another, the big one last */
-    if (ending && !endDone && (!nextEndPop || now >= nextEndPop)) {
-      var target = null, k, sp = null;
-      for (k = live.length - 1; k >= 0; k--) {
-        if (live[k].state === 'gone' || live[k].special) continue;
-        target = live[k];
-        break;
-      }
-      if (target) {
-        pop(target);
-        nextEndPop = now + 170;
-      } else {
+    /* the end of the page: the big anniversary balloon comes on its own, then goes off */
+    if (ending && !endDone) {
+      if (!endingSpawned) { spawn(specialPlan, now, true); endingSpawned = true; }
+      else {
+        var sp = null, k;
         for (k = 0; k < live.length; k++) if (live[k].special && live[k].state !== 'gone') sp = live[k];
-        if (sp) { pop(sp); nextEndPop = now + 1500; }
-        else { endDone = true; nextEndPop = 0; }
+        if (sp) { if (sp.state === 'hover' && sp.st > 2.6) pop(sp); }
+        else endDone = true;
       }
     }
 
     for (var i = live.length - 1; i >= 0; i--) {
       var b = live[i];
       updateBalloon(b, dt);
-      if (b.state === 'gone' && b.st > 0.8) live.splice(i, 1);
+      if (b.dead || (b.state === 'gone' && b.st > 0.8)) live.splice(i, 1);
     }
 
     ctx.clearRect(0, 0, cv.width, cv.height);
@@ -433,30 +416,29 @@
     }
 
     var busy = live.length || rays.length || frags.length || flashes.length;
-    if (busy || (!ending && next < plan.length && maxP >= plan[next].at) || (ending && !endDone)) raf = requestAnimationFrame(step);
+    if (busy || !ending || !endDone) raf = requestAnimationFrame(step);
+    else window.setTimeout(kick, Math.max(250, nextAt - performance.now() + 80));   /* wake for the next balloon */
   }
 
   function kick() { if (!reduced && !raf && !document.hidden) { lastT = 0; raf = requestAnimationFrame(step); } }
 
   function onScroll() {
-    var now = performance.now(), y = window.scrollY, dy = Math.abs(y - lastY) / Math.max(1, now - lastScrollT);
-    if (dy > 3) fastUntil = now + 320;
-    lastY = y; lastScrollT = now;
     var max = document.documentElement.scrollHeight - window.innerHeight;
-    var p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+    var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 1;
     if (p > maxP) maxP = p;
-    if (maxP >= 0.985 && !ending) { ending = true; nextEndPop = now + 450; }
+    if (maxP >= 0.985 && !ending) ending = true;            /* the end: bring on the big one */
     kick();
   }
 
-  /* clicking a balloon pops it; the click still reaches the page underneath */
+  /* clicking anywhere on a balloon pops it; the click still reaches the page underneath */
   window.addEventListener('pointerdown', function (e) {
     if (e.button !== undefined && e.button !== 0) return;
     for (var i = live.length - 1; i >= 0; i--) {
       var b = live[i];
-      if (b.state === 'gone') continue;
+      if (b.state === 'gone' || b.dead) continue;
       var s = b.p.sprite;
-      if (Math.abs(e.clientX - b.x) < s.w * 0.55 && Math.abs(e.clientY - b.y) < s.h * 0.55) { pop(b); break; }
+      var cx = b.x + (s.cw / 2 - s.ox) * PX, cy = b.y + (s.ch / 2 - s.oy) * PX;
+      if (Math.abs(e.clientX - cx) <= s.cw * PX / 2 && Math.abs(e.clientY - cy) <= s.ch * PX / 2) { pop(b); break; }
     }
   }, { passive: true });
 
@@ -484,10 +466,5 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
   onScroll();
 
-  /* the anniversary balloon is there from the first second */
-  window.setTimeout(function () {
-    if (!specialPlan.sprite) spawn(specialPlan, performance.now(), true);
-    kick();
-  }, 650);
-  window.setTimeout(kick, 1800);
+  kick();
 })();
