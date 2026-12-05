@@ -205,6 +205,11 @@
 
   function scrollY() { return window.pageYOffset || document.documentElement.scrollTop || 0; }
 
+  function barH() {                                         /* the masthead the balloons sometimes catch on */
+    var m = document.querySelector('.mast');
+    return m ? m.getBoundingClientRect().height : 54;
+  }
+
   function size() {
     VW = window.innerWidth; VH = window.innerHeight; narrow = VW < 700;
     cv.width = Math.ceil(VW / PX); cv.height = Math.ceil(VH / PX);
@@ -230,6 +235,8 @@
       amp: 6 + Math.random() * 10, f: 0.3 + Math.random() * 0.35, ph: Math.random() * 6.28,
       rotAmp: special ? 0.02 : 0.04 + Math.random() * 0.05,
       t: 0, state: 'rise', st: 0, rot: 0, dead: false,
+      canStick: !special && Math.random() < 0.3,             /* a few of them catch on the masthead */
+      stuckY: 0, hold: 0.8 + Math.random() * 1.1,
       str: [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return { x: 0, y: 0 }; }), strA: 1, strRetract: 0, init: false
     };
     b.x = b.x0;
@@ -349,11 +356,27 @@
       b.rot = Math.sin(b.t * b.f * 1.1 + b.ph) * b.rotAmp;
       if (b.special && b.dy <= b.homeY) { b.state = 'hover'; b.st = 0; b.dy = b.homeY; }
       else if (!b.special && b.dy < -b.p.sprite.h * 1.6) { b.dead = true; return; }   /* only the top of the page lets go */
+      else if (b.canStick) {
+        var bar = barH(), sy = b.dy - scrollY();
+        if (sy < bar + b.p.sprite.h * 0.5 && sy > bar - b.p.sprite.h * 0.15) {
+          b.state = 'stuck'; b.st = 0; b.canStick = false;
+          b.stuckY = bar + b.p.sprite.h * 0.5;               /* held under the top bar, however she scrolls */
+        }
+      }
     } else if (b.state === 'hover') {                        /* only the hero balloon ever stops */
       b.st += dt;
       b.dy = b.homeY + Math.sin(b.t * 0.55) * 7;
       b.x = b.x0 + Math.sin(b.t * b.f + b.ph) * b.amp * 0.6;
       b.rot = Math.sin(b.t * b.f * 1.1 + b.ph) * b.rotAmp;
+    } else if (b.state === 'stuck') {                        /* caught under the top bar, tugging to get free */
+      b.st += dt;
+      var tug = b.st < b.hold
+        ? Math.sin(b.t * 2.4) * 2.6 + Math.sin(b.t * 5.1) * 1.1
+        : Math.min(9, (b.st - b.hold) * 34);
+      b.dy = scrollY() + b.stuckY - tug;
+      b.x = b.x0 + Math.sin(b.t * 1.7) * 2.2;
+      b.rot = Math.sin(b.t * 2.4) * 0.02;
+      if (b.st > b.hold + 0.5) { b.state = 'rise'; b.dy = scrollY() + b.stuckY - 10; }
     } else if (b.state === 'gone') {
       b.st += dt;
       b.strRetract = Math.min(1, b.st / 0.6);
@@ -408,7 +431,23 @@
     live.slice().sort(function (a, c) { return a.depth - c.depth; }).forEach(function (b) {
       drawStr(b);
       if (b.state === 'gone') return;
-      var s = b.p.sprite;
+      var s = b.p.sprite, nite = document.documentElement.dataset.theme === 'night';
+      if (b.y > -260 && b.y < VH + 260) {                    /* a soft shadow by day, a faint halo at night */
+        var sx = (b.x + 6) / PX, sy = (b.y + 12) / PX;
+        var rx = s.w * 0.46 / PX, ry = s.w * 0.3 / PX;
+        var g3 = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        if (nite) {
+          g3.addColorStop(0, 'rgba(255,238,200,0.20)'); g3.addColorStop(0.5, 'rgba(255,238,200,0.07)'); g3.addColorStop(1, 'rgba(255,238,200,0)');
+        } else {
+          g3.addColorStop(0, 'rgba(46,28,18,0.40)'); g3.addColorStop(0.45, 'rgba(46,28,18,0.18)'); g3.addColorStop(1, 'rgba(46,28,18,0)');
+        }
+        ctx.save();
+        ctx.globalAlpha = b.dim;
+        ctx.translate(sx, sy + ry * 0.5);
+        ctx.scale(rx, ry * 0.62);
+        ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.283); ctx.fillStyle = g3; ctx.fill();
+        ctx.restore();
+      }
       ctx.globalAlpha = b.dim;
       ctx.drawImage(s.c, Math.round(b.x / PX - s.ox), Math.round(b.y / PX - s.oy));
       ctx.globalAlpha = 1;
