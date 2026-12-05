@@ -9,6 +9,10 @@
    so the hug reads as soft pixel art rather than as typing. The line he says
    lives in jerry-lines.js (JERRY_LINES.hold).
 
+   While a finger rests on him the page's own words stop being selectable, so a
+   long press on a phone gives you the hug instead of a blue highlight over the
+   scrapbook text behind him. The page is selectable again the moment you let go.
+
    Drop-in, nothing to add to home.html. */
 
 (function () {
@@ -53,6 +57,17 @@
 @keyframes jerryHeartBloom {
   0%, 100% { opacity: 0.55; }
   50% { opacity: 1; }
+}
+/* while the press is held nothing on the page can be selected or called out,
+   so the long press belongs to Jerry instead of the text behind him */
+html.jerry-no-select,
+html.jerry-no-select body,
+html.jerry-no-select body * {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
 }
 .jerry-hearts-canvas {
   position: fixed;
@@ -127,6 +142,8 @@
   var holding = false;
   var downX = 0;
   var downY = 0;
+  var noSelect = 0;
+  var noSelectTimer = 0;
 
   function inkIsRunning() {
     return !!(window.jerry && window.jerry.isInking());
@@ -160,7 +177,23 @@
     if (window.jerry && window.jerry.hold) { try { window.jerry.hold(on); } catch (err) { /* ignore */ } }
   }
 
+  /* ---- keep the press from turning into a text selection ------------------
+     On a phone a finger held on the page selects whatever words sit under it
+     and pops up the copy callout. Both are switched off for as long as the
+     finger is on Jerry, then handed straight back on release. */
+  function allowSelect(on) {
+    if (on === !!noSelect) return;
+    noSelect = on ? 1 : 0;
+    document.documentElement.classList.toggle('jerry-no-select', on);
+    window.clearTimeout(noSelectTimer);
+    if (on) {
+      /* a thumb left resting somewhere must never lock the page for good */
+      noSelectTimer = window.setTimeout(function () { allowSelect(false); }, 12000);
+    }
+  }
+
   function release() {
+    allowSelect(false);
     holding = false;
     window.clearTimeout(holdTimer);
     holdTimer = 0;
@@ -169,7 +202,9 @@
 
   function onDown(e) {
     if (e.button != null && e.button > 0) return;
-    if (!insideJerry(e.clientX, e.clientY) || !ready()) return;
+    if (!insideJerry(e.clientX, e.clientY)) return;
+    allowSelect(true);
+    if (!ready()) return;
     holding = true;
     downX = e.clientX;
     downY = e.clientY;
@@ -407,6 +442,25 @@
     linesScript.setAttribute('data-jerry-lines', '1');
     document.head.appendChild(linesScript);
   }
+
+  /* iOS fires its selection and callout from the touch itself, so it is
+     stopped there; the page's own poke code listens to pointer events,
+     which have already fired by this point and are left untouched */
+  el.addEventListener('touchstart', function (e) {
+    var t = e.touches && e.touches[0];
+    if (!t) return;
+    if (!insideJerry(t.clientX, t.clientY)) return;
+    allowSelect(true);
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  el.addEventListener('touchend', function () { allowSelect(false); }, { passive: true });
+  el.addEventListener('touchcancel', function () { allowSelect(false); }, { passive: true });
+  document.addEventListener('selectstart', function (e) {
+    if (!noSelect) return;
+    if (e.cancelable) e.preventDefault();
+    var sel = window.getSelection && window.getSelection();
+    if (sel && sel.rangeCount && !sel.isCollapsed) sel.removeAllRanges();
+  });
 
   window.addEventListener('contextmenu', function (e) {
     if (holding || busy) e.preventDefault();
