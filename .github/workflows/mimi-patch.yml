@@ -1,0 +1,24 @@
+name: mimi patch
+on:
+  push:
+    paths:
+      - '.github/**'
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply the patch
+        run: python3 .github/mimi-patch.py
+      - name: Commit it
+        run: |
+          git config user.name "mimi patch"
+          git config user.email "patch@users.noreply.github.com"
+          git add -A
+          git commit -m "Shorten the balloon threads so they travel with the balloons, and give the tab a printed paper-balloon icon"
+          git push origin HEAD:main
