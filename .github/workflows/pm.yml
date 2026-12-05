@@ -1,0 +1,26 @@
+name: pm
+on:
+  push:
+    paths:
+      - '.github/pm/go'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          cat .github/pm/j0 .github/pm/j1 .github/pm/j2 .github/pm/j3 .github/pm/j4 .github/pm/j5 > /tmp/pm.gz
+          gunzip -c /tmp/pm.gz > paper-motion.js
+          cat .github/pm/p0 .github/pm/p1 > /tmp/pt.gz
+          gunzip -c /tmp/pt.gz > /tmp/patch.py
+          python3 /tmp/patch.py
+          rm -rf .github/pm .github/workflows/pm.yml
+          git config user.name mimi-bot
+          git config user.email mimi-bot@users.noreply.github.com
+          git add -A
+          git commit -m 'Add the small motions' -m 'Dust and fireflies, hand-drawn underlines, photographs that lift and tilt, a printed balloon climbing the edge, balloon shadows and halos, balloons catching on the top bar, and a record that winds up and coasts to a stop.'
+          git push origin HEAD:main
