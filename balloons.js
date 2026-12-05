@@ -309,12 +309,24 @@
   }
 
   function updateStr(b, dt, t) {                             /* each point lags behind the one above, with its own sway */
-    var a = b.str, kx = b.x, ky = b.y + (b.p.sprite.h / 2 + 5), seg = 9.5 * (1 - b.strRetract * 0.85);
-    if (!b.init) { for (var q = 0; q < a.length; q++) { a[q].x = kx; a[q].y = ky + q * seg; } b.init = true; }
+    var a = b.str, kx = b.x, ky = b.y + (b.p.sprite.h / 2 + 5);
+    /* a short thread, in proportion to the balloon, so it never trails away
+       as a long loose line: roughly half the height of the balloon itself */
+    var seg = Math.max(3, Math.min(6.5, b.p.sprite.h * 0.07)) * (1 - b.strRetract * 0.85);
+    var q;
+    if (!b.init) {
+      for (q = 0; q < a.length; q++) { a[q].x = kx; a[q].y = ky + q * seg; }
+      b.init = true; b.strY = b.y; b.strX = b.x;
+    }
+    /* scrolling moves the balloon and its thread together: the thread is
+       carried with it instead of being left behind to stretch down the screen */
+    var moveY = b.y - b.strY;
+    if (moveY) { for (q = 0; q < a.length; q++) a[q].y += moveY; b.strY = b.y; }
+    b.strX = b.x;
     a[0].x = kx; a[0].y = ky;
     for (var j = 1; j < a.length; j++) {
-      var tx = a[j - 1].x + Math.sin(t * (1.1 + j * 0.13) + b.ph + j * 0.8) * seg * 0.5, ty = a[j - 1].y + seg;
-      var k = 1 - Math.exp(-dt * (8.5 - j * 0.65));
+      var tx = a[j - 1].x + Math.sin(t * (0.8 + j * 0.09) + b.ph + j * 0.7) * seg * 0.22, ty = a[j - 1].y + seg;
+      var k = 1 - Math.exp(-dt * (9.5 - j * 0.7));
       a[j].x += (tx - a[j].x) * k; a[j].y += (ty - a[j].y) * k;
     }
   }
