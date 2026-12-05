@@ -45,7 +45,8 @@
     position: 'fixed', left: '0', top: '0', width: W + 'px', height: H + 'px',
     pointerEvents: 'none', transformOrigin: '0 0', willChange: 'transform'
   });
-  if (getComputedStyle(root).zIndex === 'auto') root.style.zIndex = '40';
+  if (arrivalIntro) root.style.zIndex = '72';
+  else if (getComputedStyle(root).zIndex === 'auto') root.style.zIndex = '40';
   root.setAttribute('aria-hidden', 'true');
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -82,7 +83,7 @@
   /* ---------------- state ---------------- */
   let t = 0;
   const introStartedAt = performance.now();
-  const introDuration = 2500;
+  const introDuration = 3600;
   let yaw = 0, pitch = 0, roll = 0, lift = 0;
   let swimPhase = 0, pulse = 0;
   let excite = 0, glow = 0, rainbow = 0, rainbowT = 0, ruffle = 0;
@@ -434,6 +435,7 @@
   const trickNames = Object.keys(tricks);
   let lastTrick = '';
   function randomTrick() {
+    if (arrivalIntro && introProgress(performance.now()) < 1) return;
     let n;
     do { n = trickNames[(Math.random() * trickNames.length) | 0]; } while (n === lastTrick);
     lastTrick = n;
@@ -463,8 +465,9 @@
     mood = targetMood;
     targetMood = nextMood;
     root.dataset.mood = nextMood;
-    if (profile.trick && tricks[profile.trick]) tricks[profile.trick]();
-    if (profile.follow && tricks[profile.follow]) window.setTimeout(() => {
+    const arrivalPlaying = arrivalIntro && introProgress(performance.now()) < 1;
+    if (!arrivalPlaying && profile.trick && tricks[profile.trick]) tricks[profile.trick]();
+    if (!arrivalPlaying && profile.follow && tricks[profile.follow]) window.setTimeout(() => {
       if (!fastScrolling && targetMood === nextMood) tricks[profile.follow]();
     }, 420);
     excite = Math.max(excite, nextMood === 'sunglasses' ? 0.9 : 0.45);
@@ -574,7 +577,7 @@
         const glyph = glyphs[i];
         if (!glyph || glyph === ' ') continue;
         ctx.fillStyle = themeColor(coreCells[i] === 1);
-        ctx.globalAlpha = clamp(mixv(0.74 + intensities[i] * 0.26, 0.86 + intensities[i] * 0.14), 0.5, 1) * (1 - 0.35 * sleepy);
+        ctx.globalAlpha = clamp(mixv(0.74 + intensities[i] * 0.26, 0.86 + intensities[i] * 0.14), 0.5, 1) * (1 - 0.35 * sleepy) * (textOverlapCells[i] ? 0.35 : 1);
         ctx.fillText(glyph, (col + 0.5) * CELL_W, (row + 0.5) * CELL_H);
       }
     }
@@ -655,8 +658,28 @@
     if (!arrivalIntro || reducedMotion) return 1;
     return smooth(0, 1, clamp((now - introStartedAt) / introDuration, 0, 1));
   }
+  function arrivalTop() {
+    const mastBottom = document.querySelector('.mast')?.getBoundingClientRect().bottom || 0;
+    if (window.innerWidth <= 600) {
+      const headingBottom = document.querySelector('.hero h1')?.getBoundingClientRect().bottom || window.innerHeight * 0.42;
+      return clamp(headingBottom + 10, mastBottom + 14, maxY());
+    }
+    return clamp(Math.max(mastBottom + 16, window.innerHeight * 0.08), 58, maxY());
+  }
+  function mobileIntroScale(progress) {
+    const copyTop = document.querySelector('.hero .lede p')?.getBoundingClientRect().top || window.innerHeight * 0.72;
+    const available = Math.max(42, copyTop - arrivalTop());
+    return clamp(available / (H * SCALE), 0.22, 0.48) * (0.94 + 0.06 * progress);
+  }
   function positionIntroNote() {
     if (!arrivalIntro || introNote.hidden) return;
+    const mobile = window.matchMedia('(max-width: 600px)').matches;
+    introNote.classList.toggle('is-mobile-dock', mobile);
+    if (mobile) {
+      introNote.style.removeProperty('left');
+      introNote.style.removeProperty('top');
+      return;
+    }
     const r = root.getBoundingClientRect();
     const noteWidth = introNote.offsetWidth || 190, noteHeight = introNote.offsetHeight || 120;
     const safeTop = (document.querySelector('.mast')?.getBoundingClientRect().bottom || 0) + 10;
@@ -757,6 +780,7 @@
     window.setTimeout(() => {
       introNote.hidden = true;
       document.documentElement.classList.remove('jellyfish-arrival');
+      root.style.zIndex = '';
     }, reducedMotion ? 30 : 500);
   }
   function showIntroNote() {
@@ -1641,6 +1665,7 @@
   const fishReactionRange = 170;
   window.addEventListener('ascii-fish-rush', (e) => {
     if (reducedMotion) return;
+    if (arrivalIntro && introProgress(performance.now()) < 1) return;
     const fish = e.detail;
     if (!fish || !Number.isFinite(fish.x) || !Number.isFinite(fish.y)) return;
     const rect = root.getBoundingClientRect();
@@ -1666,6 +1691,7 @@
 
   window.addEventListener('pointerdown', (e) => {
     wake();
+    if (arrivalIntro && introProgress(performance.now()) < 1) return;
     const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.27;
     const dx = cx - e.clientX, dy = cy - e.clientY;
     if (Math.hypot(dx, dy) < 190 * SCALE) {
@@ -1689,6 +1715,7 @@
   /* Phones only allow vibration right after a finished tap (not on the press itself), so it lives on pointerup */
   window.addEventListener('pointerup', (e) => {
     if (reducedMotion || e.pointerType === 'mouse' || !navigator.vibrate) return;
+    if (arrivalIntro && introProgress(performance.now()) < 1) return;
     const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.27;
     if (Math.hypot(cx - e.clientX, cy - e.clientY) >= 190 * SCALE) return;
     try { navigator.vibrate(inkRunning ? [30, 50, 30, 50, 90] : 12); } catch (err) { /* not supported */ }
@@ -1704,13 +1731,16 @@
   const initialDepth = depthOnPage();
   scrollDepth = initialDepth;
   diving = !reducedMotion && window.scrollY > 4;
-  currentX = maxX() * 0.62;
-  currentY = arrivalIntro ? maxY() : (diving ? 48 + initialDepth * (maxY() - 48) : Math.max(26, window.innerHeight * 0.035));
+  currentX = arrivalIntro ? clamp((window.innerWidth - W * SCALE * 1.06) * 0.5, 8, maxX()) : maxX() * 0.62;
+  currentY = arrivalIntro ? arrivalTop() : (diving ? 48 + initialDepth * (maxY() - 48) : Math.max(26, window.innerHeight * 0.035));
   prevX = currentX; prevY = currentY;
   readjustIdleAnchor();
   const firstIntroProgress = introProgress(performance.now());
-  const firstIntroOffset = arrivalIntro && !reducedMotion ? -(1 - firstIntroProgress) * (W * SCALE + 24) : 0;
-  setPosition(currentX + firstIntroOffset, currentY, arrivalIntro && !reducedMotion ? 0.76 + 0.24 * firstIntroProgress : 1);
+  const firstIntroOffset = arrivalIntro && !reducedMotion ? (1 - smooth(0, 0.16, firstIntroProgress)) * (window.innerWidth + W * SCALE) : 0;
+  const firstIntroScale = window.matchMedia('(max-width: 600px)').matches
+    ? mobileIntroScale(firstIntroProgress)
+    : 0.76 + 0.24 * firstIntroProgress;
+  setPosition(currentX + firstIntroOffset, currentY, arrivalIntro && !reducedMotion ? firstIntroScale : 1);
   if (arrivalIntro) showIntroNote();
 
   let holdStill = false, holdFailsafe = 0;
@@ -1722,6 +1752,7 @@
     if (holdStill) { dartVX = 0; dartVY = 0; } else cornerClock += dt * (diving ? 0.26 : 0.22);
 
     let targetX, targetY, targetScale;
+    const intro = introProgress(now);
     if (diving) excite = Math.max(excite, 0.3);
     scrollDepth = depthOnPage();
 
@@ -1745,6 +1776,16 @@
     targetX = clamp(targetX, 8, maxX());
     targetY = clamp(targetY, 8, maxY());
     targetScale = 1;
+    if (arrivalIntro && !reducedMotion) {
+      const centerWeight = 1 - smooth(0.72, 1, intro);
+      const centerX = clamp((window.innerWidth - W * SCALE * 1.06) * 0.5, 8, maxX());
+      const centerY = arrivalTop();
+      targetX += (centerX - targetX) * centerWeight;
+      targetY += (centerY - targetY) * centerWeight;
+      targetScale = window.matchMedia('(max-width: 600px)').matches
+        ? mobileIntroScale(intro)
+        : 0.76 + 0.24 * intro;
+    }
 
     const follow = holdStill ? 0 : diving ? 1 - Math.exp(-dt * 1.8) : 1 - Math.exp(-dt * 1.65);
     currentX += (targetX - currentX) * follow + dartVX * dt;
@@ -1753,9 +1794,8 @@
     dartVX *= decay; dartVY *= decay;
     currentX = clamp(currentX, 8, maxX());
     currentY = clamp(currentY, 8, maxY());
-    const intro = introProgress(now);
-    const introOffset = arrivalIntro && !reducedMotion ? (1 - intro) * (window.innerWidth + W * SCALE) : 0;
-    const introScale = arrivalIntro && !reducedMotion ? 0.76 + 0.24 * intro : targetScale;
+    const introOffset = arrivalIntro && !reducedMotion ? (1 - smooth(0, 0.16, intro)) * (window.innerWidth + W * SCALE) : 0;
+    const introScale = targetScale;
     setPosition(currentX + introOffset, currentY, introScale);
     if (arrivalIntro && !introNote.hidden) positionIntroNote();
     refreshTextRects(now);
