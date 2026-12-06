@@ -43,18 +43,23 @@
             On one print a second strip has come unstuck at its free end ---- */
     '.pm-tape{position:absolute;top:1.2%;right:-1.4%;width:84px;height:26px;z-index:4;pointer-events:none;transform:rotate(37deg);transform-origin:12% 84%}',
     '.pm-tape__body,.pm-tape__flap{position:absolute;top:0;height:100%;box-shadow:0 1px 2px rgba(60,40,20,.28),0 6px 10px -6px rgba(40,26,12,.45)}',
-    '.pm-tape__body{left:0;width:64%;background:linear-gradient(100deg,rgba(230,219,183,.97),rgba(198,184,145,.92));-webkit-clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%);clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%)}',
-    '.pm-tape__flap{left:58%;width:42%;background:linear-gradient(100deg,rgba(222,210,173,.96),rgba(190,176,137,.9));-webkit-clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);transform-origin:0 30%}',
+    '.pm-tape__body,.pm-tape__flap{background:linear-gradient(100deg,rgba(228,216,170,.96),rgba(206,192,146,.93))}',
+    '.pm-tape__body{left:0;width:64%;-webkit-clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%);clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%)}',
+    '.pm-tape__flap{left:58%;width:42%;-webkit-clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);transform-origin:0 30%}',
     '.pm-tape__body::after,.pm-tape__flap::after{content:"";position:absolute;inset:0;opacity:.42;background:repeating-linear-gradient(2deg,rgba(255,255,255,.3) 0 1px,transparent 1px 4px)}',
     '.pm-tape--mid{top:-.15%;left:40%;right:auto;width:20.2%;height:5.45%;transform:rotate(.6deg);transform-origin:50% 18%}',
-    '.pm-tape--mid .pm-tape__body{width:100%;left:0;-webkit-clip-path:polygon(1% 18%,96% 0,100% 84%,4% 100%);clip-path:polygon(1% 18%,96% 0,100% 84%,4% 100%)}',
-    '.pm-tape--mid .pm-tape__flap{display:none}',
+    '.pm-tape--mid .pm-tape__body{width:60%;-webkit-clip-path:polygon(1% 18%,100% 0,100% 100%,4% 100%);clip-path:polygon(1% 18%,100% 0,100% 100%,4% 100%)}',
+    '.pm-tape--mid .pm-tape__flap{left:56%;width:44%;-webkit-clip-path:polygon(0 0,96% 12%,100% 84%,0 100%);clip-path:polygon(0 0,96% 12%,100% 84%,0 100%)}',
+    '.pm-tape--lft .pm-tape__body{left:auto;right:0;-webkit-clip-path:polygon(0 0,99% 18%,96% 100%,0 100%);clip-path:polygon(0 0,99% 18%,96% 100%,0 100%)}',
+    '.pm-tape--lft .pm-tape__flap{left:0;-webkit-clip-path:polygon(4% 12%,100% 0,100% 100%,0 84%);clip-path:polygon(4% 12%,100% 0,100% 100%,0 84%);transform-origin:100% 30%}',
     '.pm-tape__hit{position:absolute;inset:-8px;background:transparent;pointer-events:none}',
     '.pm-tape--loose{pointer-events:auto;cursor:grab;touch-action:none}',
     '.pm-tape--loose .pm-tape__hit{pointer-events:auto}',
     '.pm-tape--loose.pm-pull{cursor:grabbing}',
     '.pm-tape--loose .pm-tape__flap{animation:pm-flap 4.6s ease-in-out infinite}',
-    '@keyframes pm-flap{0%,100%{transform:rotate(1.6deg)}50%{transform:rotate(-4.6deg) translate3d(0,1.4px,0)}}',
+    '.pm-tape--loose.pm-tape--lft .pm-tape__flap{animation-name:pm-flap-l}',
+    '@keyframes pm-flap{0%,100%{transform:rotate(1.6deg)}50%{transform:rotate(-5.4deg) translate3d(0,1.4px,0)}}',
+    '@keyframes pm-flap-l{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(5.4deg) translate3d(0,1.4px,0)}}',
     '.pm-photo-hang{animation:pm-hang-drop 1.15s cubic-bezier(.2,.75,.35,1) both,pm-hang-sway 7.6s 1.15s ease-in-out infinite}',
     '@keyframes pm-hang-drop{0%{transform:rotate(0)}56%{transform:rotate(6.8deg)}80%{transform:rotate(5deg)}100%{transform:rotate(5.6deg)}}',
     '@keyframes pm-hang-sway{0%,100%{transform:rotate(5.6deg)}50%{transform:rotate(4.4deg)}}',
@@ -554,30 +559,27 @@
       }
     }
 
-    /* which way a tape's free end points: away from the middle of the print */
-    function outward(el) {
-      var pr = plate.getBoundingClientRect(), tr = el.getBoundingClientRect();
-      var vx = (tr.left + tr.width / 2) - (pr.left + pr.width / 2);
-      var vy = (tr.top + tr.height / 2) - (pr.top + pr.height / 2);
-      var len = Math.sqrt(vx * vx + vy * vy) || 1;
-      return { x: vx / len, y: vy / len };
+    /* the way a strip's free end points, along the strip itself */
+    function dirOf(el) {
+      var a = turn(el) * Math.PI / 180, k = el.classList.contains('pm-tape--lft') ? -1 : 1;
+      return { x: Math.cos(a) * k, y: Math.sin(a) * k };
     }
 
-    /* keep each strip's own tilt so a pull slides it, it does not spin it */
+    /* each strip's own tilt */
     function turn(el) { return el.classList.contains('pm-tape--mid') ? 0.6 : 37; }
 
     function paint() {
       var pull = Math.max(0, drag.proj);
       var reach = pull < 60 ? pull * 0.8 : 48 + (pull - 60) * 0.45;   /* it resists */
-      drag.el.style.transform = 'rotate(' + turn(drag.el).toFixed(1) + 'deg) translate3d(' +
-        (drag.ox * reach).toFixed(1) + 'px,' + (drag.oy * reach).toFixed(1) + 'px,0)';
+      drag.el.style.transform = 'translate3d(' + (drag.ox * reach).toFixed(1) + 'px,' +
+        (drag.oy * reach).toFixed(1) + 'px,0) rotate(' + turn(drag.el).toFixed(1) + 'deg)';
     }
 
     function peel(el) {
-      var mid = el.classList.contains('pm-tape--mid');
+      var d = dirOf(el), lift = el.classList.contains('pm-tape--mid') ? -34 : -18;
       el.style.transition = 'transform .5s ease-out, opacity .5s ease-out';
-      el.style.transform = 'rotate(' + (turn(el) + (mid ? -18 : 36)).toFixed(1) + 'deg) translate3d(' +
-        (mid ? -26 : 110) + 'px,' + (mid ? -84 : -70) + 'px,0)';
+      el.style.transform = 'translate3d(' + (d.x * 130).toFixed(1) + 'px,' + (d.y * 130 + lift).toFixed(1) +
+        'px,0) rotate(' + (turn(el) + 14 * (d.x < 0 ? -1 : 1)).toFixed(1) + 'deg)';
       el.style.opacity = '0';
       window.setTimeout(function () { el.style.display = 'none'; }, 520);
     }
@@ -591,6 +593,7 @@
     function release(el, kind) {
       drag = null;
       el.classList.remove('pm-pull');
+      el.classList.remove('pm-tape--loose');
       peel(el);
       if (kind === 'loose') hang(); else fall();
     }
@@ -600,10 +603,10 @@
       state = 1;
       speak(line('Woah.'));
 
-      /* the frame's own tape carries the print now, so lay the same strip
-         over it: that is the tape that can now be plucked, or give way */
+      /* the frame's own tape now carries the print: lay the same strip over
+         it. It is stuck for a few seconds, then one end lifts and sways */
       var other = strip('mid');
-      other.classList.add('pm-tape--loose');
+      if (Math.random() < 0.5) other.classList.add('pm-tape--lft');
       plate.appendChild(other);
       wire(other, 'other');
 
@@ -614,7 +617,11 @@
       if (reduced) fig.style.transform = 'rotate(5.6deg)';
       else fig.classList.add('pm-photo-hang');
 
-      giveWay(other);
+      window.setTimeout(function () {
+        if (state !== 1) return;
+        other.classList.add('pm-tape--loose');          /* its free end lifts */
+        giveWay(other);
+      }, reduced ? 1500 : 2800 + Math.random() * 3200);
     }
 
     function giveWay(other) {
@@ -625,12 +632,13 @@
         other.classList.remove('pm-tape--loose');
         peel(other);
         fall();
-      }, 9000 + Math.random() * 9000);
+      }, 6000 + Math.random() * 8000);
     }
 
     function fall() {
       if (state === 2) return;
       state = 2;
+      speak(window.jerryLine ? window.jerryLine('tapeFall', 'Woah!') : 'Woah!');
       [].forEach.call(plate.querySelectorAll('.pm-tape'), function (t) {
         if (t.style.display !== 'none') {
           t.style.transition = 'opacity .4s ease';
@@ -671,7 +679,8 @@
     function wire(el, kind) {
       el.addEventListener('pointerdown', function (e) {
         if (state === 2 || (kind === 'loose' && state !== 0)) return;
-        var out = outward(el);
+        if (!el.classList.contains('pm-tape--loose')) return;
+        var out = dirOf(el);
         drag = { el: el, id: e.pointerId, x: e.clientX, y: e.clientY, ox: out.x, oy: out.y, proj: 0 };
         el.classList.add('pm-pull');
         el.style.transition = 'none';

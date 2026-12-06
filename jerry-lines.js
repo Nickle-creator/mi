@@ -21,6 +21,10 @@
 
 window.JERRY_LINES = {
 
+  /* ---- the loose tape on the first photograph ---- */
+  tape: ['Woah.'],
+  tapeFall: ['Woah!'],
+
   /* ---- left alone for a while: small talk while she reads ---- */
   idle: [
     'You there?',
