@@ -39,6 +39,12 @@
     '@keyframes pm-peel{0%{transform:translate3d(0,0,0);opacity:1}55%{opacity:1}100%{transform:translate3d(0,-108%,0);opacity:0}}',
     '@keyframes pm-rise{from{opacity:.5;transform:translate3d(0,30px,0)}to{opacity:1;transform:none}}',
     '@keyframes pm-drop{from{opacity:0;transform:translate3d(0,-14px,0)}to{opacity:1;transform:none}}',
+    /* ---- the easter egg: one photograph held on by a loose corner of tape ---- */
+    '.pm-tape{position:absolute;left:-16px;top:-15px;width:80px;height:26px;z-index:4;transform-origin:14% 62%;cursor:grab;touch-action:none;transform:rotate(-38deg);background:linear-gradient(101deg,rgba(240,229,212,.92),rgba(226,212,188,.74));box-shadow:0 1px 2px rgba(60,40,20,.26),0 7px 12px -7px rgba(40,26,12,.42);-webkit-clip-path:polygon(0 8%,98% 0,100% 84%,4% 100%);clip-path:polygon(0 8%,98% 0,100% 84%,4% 100%);animation:pm-tape-sway 6.4s ease-in-out infinite}',
+    '.pm-tape::after{content:"";position:absolute;inset:0;opacity:.5;background:repeating-linear-gradient(92deg,rgba(255,255,255,.2) 0 2px,transparent 2px 6px)}',
+    '.pm-tape.pm-loose{cursor:grabbing;animation-duration:2.4s}',
+    '@keyframes pm-tape-sway{0%,100%{transform:rotate(-38deg)}50%{transform:rotate(-35.2deg) translate3d(-1px,1.6px,0)}}',
+    '@media (prefers-reduced-motion:reduce){.pm-tape{animation:none}}',
     '@media (prefers-reduced-motion:reduce){.pm-u.on path{transition:none}.pm-page{will-change:auto;transform:none!important}.pm-sheet::after{display:none}html.pm-arrive #arrivalSky::after{display:none}}'
   ].join('');
   var style = document.createElement('style');
@@ -483,11 +489,127 @@
     }, { passive: true });
   }
 
+
+  /* =====================================================================
+     7.  an easter egg: one photograph is only held on by a loose corner
+         of tape. Pull the tape and the picture comes unstuck, drops off
+         the page and is not seen again until the page is reloaded.
+     ===================================================================== */
+  function tape() {
+    var fig = document.querySelector('.spread .photo');
+    var plate = fig && fig.querySelector('.plate');
+    if (!plate || document.getElementById('pmTape')) return;
+
+    var strip = document.createElement('span');
+    strip.id = 'pmTape';
+    strip.className = 'pm-tape';
+    strip.setAttribute('aria-hidden', 'true');
+    plate.appendChild(strip);
+
+    var down = false, sx = 0, sy = 0, gone = false;
+
+    function speak() {
+      var L = window.JERRY_LINES || {};
+      var text = L.tape;
+      if (Array.isArray(text)) text = text[0];
+      if (!text) text = "Don't break everything you see.";
+      if (window.jerry && window.jerry.speak) {
+        try { window.jerry.speak(text, 3600); } catch (err) { /* he may be busy */ }
+      }
+    }
+
+    /* the tape follows the finger; it also turns as it is pulled */
+    function paint(x, y, r) {
+      strip.style.animation = 'none';
+      strip.style.transition = 'none';
+      strip.style.transform = 'rotate(' + (-38 + r).toFixed(1) + 'deg) translate3d(' +
+        x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+    }
+
+    function spring() {
+      strip.style.transition = 'transform .55s cubic-bezier(.3,1.6,.5,1)';
+      strip.style.transform = '';
+      window.setTimeout(function () {
+        strip.style.transition = '';
+        strip.style.animation = '';
+      }, 570);
+    }
+
+    function detach() {
+      if (gone) return;
+      gone = true;
+      strip.style.transition = 'transform .5s ease-out, opacity .5s ease-out';
+      strip.style.transform = 'rotate(-6deg) translate3d(64px,-54px,0)';
+      strip.style.opacity = '0';
+      speak();
+
+      fig.style.transition = 'none';
+      fig.style.willChange = 'transform, opacity';
+      if (reduced) { settle(); return; }
+
+      var t0 = 0, x = 0, y = 0, vx = 10, vy = -70, rot = 0;
+      function step(now) {
+        if (!t0) t0 = now;
+        var dt = Math.min(0.05, (now - t0) / 1000);
+        t0 = now;
+        vy += 1500 * dt;                       /* it falls */
+        x += vx * dt;
+        y += vy * dt;
+        rot += 24 * dt;
+        fig.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) rotate(' +
+          rot.toFixed(1) + 'deg)';
+        fig.style.opacity = String(Math.max(0, 1 - Math.max(0, y - 90) / 620));
+        if (y < window.innerHeight + 900) { requestAnimationFrame(step); return; }
+        settle();
+      }
+      requestAnimationFrame(step);
+    }
+
+    function settle() {
+      fig.style.opacity = '0';
+      fig.style.pointerEvents = 'none';
+      fig.setAttribute('aria-hidden', 'true');
+      strip.style.display = 'none';
+    }
+
+    function release(go) {
+      if (!down) return;
+      down = false;
+      strip.classList.remove('pm-loose');
+      if (go) detach(); else spring();
+    }
+
+    strip.addEventListener('pointerdown', function (e) {
+      if (gone) return;
+      down = true;
+      sx = e.clientX;
+      sy = e.clientY;
+      strip.classList.add('pm-loose');
+      try { strip.setPointerCapture(e.pointerId); } catch (err) { }
+      if (e.cancelable) e.preventDefault();
+    });
+
+    strip.addEventListener('pointermove', function (e) {
+      if (!down || gone) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      paint(dx * 0.86, dy * 0.86, dx * 0.06);
+      if (Math.sqrt(dx * dx + dy * dy) > 46) {            /* that was enough of a fiddle */
+        down = false;
+        strip.classList.remove('pm-loose');
+        detach();
+      }
+    });
+
+    strip.addEventListener('pointerup', function () { release(false); });
+    strip.addEventListener('pointercancel', function () { release(false); });
+  }
+
   /* ---------- go ---------- */
   function start() {
     arrival();
     air();
     photographs();
+    tape();
     record();
     pages();
     chapter();
