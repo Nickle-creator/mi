@@ -3,6 +3,17 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<style id="mobile-copy">
+  /* no double-tap zoom: a tap is just a tap, pinch still works */
+  html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+  /* words on the page can be selected and copied on a phone */
+  body :is(p,h1,h2,h3,h4,h5,h6,li,blockquote,figcaption,cite,dd,dt) {
+    pointer-events: auto !important;
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default !important;
+  }
+</style>
 <title>For You, Mimi — The Scrapbook</title>
 <meta name="description" content="A small scrapbook for Mimi." />
 <meta name="theme-color" content="#181e26" />
