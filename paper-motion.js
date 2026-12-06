@@ -33,6 +33,8 @@
     'html.pm-arrive #arrivalSky::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-26px;height:28px;background:#efe4d2;clip-path:polygon(0 34%,3% 8%,7% 62%,11% 22%,16% 74%,21% 16%,26% 66%,31% 24%,36% 80%,41% 20%,46% 60%,51% 12%,56% 72%,61% 26%,66% 68%,71% 18%,76% 64%,81% 22%,86% 74%,91% 20%,95% 58%,98% 26%,100% 52%,100% 100%,0 100%)}',
     'html.pm-arrive main{animation:pm-rise .95s .16s cubic-bezier(.22,.7,.2,1) both}',
     'html.pm-arrive .mast{animation:pm-drop .8s .1s cubic-bezier(.22,.7,.2,1) both}',
+    'html.pm-pixel #arrivalSky{display:none!important}',
+    '.pm-px{position:fixed;left:0;top:0;width:100%;height:100%;z-index:36;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges}',
     'html.pm-enter main{animation:pm-rise .8s .05s cubic-bezier(.22,.7,.2,1) both}',
     'html.pm-enter .mast{animation:pm-drop .7s .02s cubic-bezier(.22,.7,.2,1) both}',
     '@keyframes pm-peel{0%{transform:translate3d(0,0,0);opacity:1}55%{opacity:1}100%{transform:translate3d(0,-108%,0);opacity:0}}',
@@ -387,7 +389,7 @@
   }
 
   /* =====================================================================
-     6.  arriving from the gate page: the sky lifts away like a page
+     6.  arriving from the gate page: the sky comes apart in blocks of pixels
      ===================================================================== */
   function arrival() {
     if (reduced) return;
@@ -400,6 +402,7 @@
     }
     var fromGate = root.classList.contains('jellyfish-arrival');
     root.classList.add(fromGate ? 'pm-arrive' : 'pm-enter');
+    if (fromGate) pixelSky();
     /* once it has played, stop carrying the class around */
     setTimeout(function () { root.classList.remove('pm-arrive', 'pm-enter'); }, 2600);
     /* coming back with the back button: the browser may hand us the page frozen, so play it again */
@@ -408,8 +411,75 @@
       root.classList.remove('pm-arrive', 'pm-enter');
       void root.offsetWidth;
       root.classList.add(fromGate ? 'pm-arrive' : 'pm-enter');
+      if (fromGate) pixelSky();
       setTimeout(function () { root.classList.remove('pm-arrive', 'pm-enter'); }, 2600);
     });
+  }
+
+  /* the sky, drawn as a grid of blocks, then taken apart block by block */
+  function pixelSky() {
+    var old = document.querySelector('.pm-px');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+    var W = window.innerWidth, H = window.innerHeight;
+    var B = W < 760 ? 8 : 11;                       /* the size of one group of pixels */
+    var cx = Math.max(2, Math.ceil(W / B)), cy = Math.max(2, Math.ceil(H / B));
+    var cv = document.createElement('canvas');
+    cv.className = 'pm-px';
+    cv.setAttribute('aria-hidden', 'true');
+    cv.width = cx; cv.height = cy;
+    var g = cv.getContext('2d');
+    if (!g) return;
+    g.imageSmoothingEnabled = false;
+
+    /* the same wash the overlay uses, so the handover is invisible */
+    g.fillStyle = '#07080c';
+    g.fillRect(0, 0, cx, cy);
+    var wash = g.createLinearGradient(0, 0, 0, cy);
+    wash.addColorStop(0, 'rgba(210,154,82,.20)');
+    wash.addColorStop(1, 'rgba(217,120,138,.10)');
+    g.fillStyle = wash;
+    g.fillRect(0, 0, cx, cy);
+    document.documentElement.classList.add('pm-pixel');
+    document.body.appendChild(cv);
+
+    var img = new Image();
+    img.onload = function () { try { g.drawImage(img, 0, 0, cx, cy); } catch (err) { } };
+    img.src = 'art/hero-starry.webp';
+
+    /* one entry per block: the wave starts at the bottom and rolls up, with a
+       ragged edge so it reads as pixels coming apart rather than a wipe */
+    var cells = [], x, y;
+    for (y = 0; y < cy; y++) {
+      for (x = 0; x < cx; x++) {
+        var u = y / cy, v = x / cx;
+        var r = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+        cells.push({ x: x, y: y, d: (1 - u) * 0.70 + v * 0.14 + r * 0.30 });
+      }
+    }
+    cells.sort(function (a, b) { return a.d - b.d; });
+    var last = cells.length ? cells[cells.length - 1].d : 1;
+
+    var DUR = 1600, t0 = performance.now(), cur = 0;
+    function step(now) {
+      var t = Math.min(1, (now - t0) / DUR);
+      var upto = t * (last + 0.06);
+      while (cur < cells.length && cells[cur].d <= upto) {
+        var c = cells[cur++];
+        g.clearRect(c.x, c.y, 1, 1);
+      }
+      if (t < 1 || cur < cells.length) { requestAnimationFrame(step); return; }
+      if (cv.parentNode) cv.parentNode.removeChild(cv);
+      document.documentElement.classList.remove('pm-pixel');
+    }
+    requestAnimationFrame(step);
+
+    /* if the window is resized mid-take, let it finish rather than jump */
+    window.addEventListener('resize', function () {
+      if (!cv.parentNode) return;
+      cv.parentNode.removeChild(cv);
+      document.documentElement.classList.remove('pm-pixel');
+    }, { passive: true });
   }
 
   /* ---------- go ---------- */
