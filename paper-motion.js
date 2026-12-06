@@ -29,7 +29,16 @@
     '.pm-sheet::after{content:"";position:absolute;left:-1px;right:-1px;top:0;height:36%;pointer-events:none;z-index:3;background:linear-gradient(180deg,rgba(30,20,12,.22),rgba(30,20,12,.06) 55%,rgba(30,20,12,0));opacity:calc(1 - var(--pm-p,1))}',
     '.mast .sec-now.pm-flip .n,.mast .sec-now.pm-flip .label{animation:pm-roll .62s cubic-bezier(.22,.7,.2,1) both}',
     '@keyframes pm-roll{from{opacity:0;transform:translateY(10px) rotateX(-40deg)}to{opacity:1;transform:none}}',
-    '@media (prefers-reduced-motion:reduce){.pm-u.on path{transition:none}.pm-page{will-change:auto;transform:none!important}.pm-sheet::after{display:none}}'
+    'html.pm-arrive #arrivalSky{animation:pm-peel 1.15s .1s cubic-bezier(.33,.68,.2,1) forwards!important}',
+    'html.pm-arrive #arrivalSky::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-26px;height:28px;background:#efe4d2;clip-path:polygon(0 34%,3% 8%,7% 62%,11% 22%,16% 74%,21% 16%,26% 66%,31% 24%,36% 80%,41% 20%,46% 60%,51% 12%,56% 72%,61% 26%,66% 68%,71% 18%,76% 64%,81% 22%,86% 74%,91% 20%,95% 58%,98% 26%,100% 52%,100% 100%,0 100%)}',
+    'html.pm-arrive main{animation:pm-rise .95s .16s cubic-bezier(.22,.7,.2,1) both}',
+    'html.pm-arrive .mast{animation:pm-drop .8s .1s cubic-bezier(.22,.7,.2,1) both}',
+    'html.pm-enter main{animation:pm-rise .8s .05s cubic-bezier(.22,.7,.2,1) both}',
+    'html.pm-enter .mast{animation:pm-drop .7s .02s cubic-bezier(.22,.7,.2,1) both}',
+    '@keyframes pm-peel{0%{transform:translate3d(0,0,0);opacity:1}55%{opacity:1}100%{transform:translate3d(0,-108%,0);opacity:0}}',
+    '@keyframes pm-rise{from{opacity:.5;transform:translate3d(0,30px,0)}to{opacity:1;transform:none}}',
+    '@keyframes pm-drop{from{opacity:0;transform:translate3d(0,-14px,0)}to{opacity:1;transform:none}}',
+    '@media (prefers-reduced-motion:reduce){.pm-u.on path{transition:none}.pm-page{will-change:auto;transform:none!important}.pm-sheet::after{display:none}html.pm-arrive #arrivalSky::after{display:none}}'
   ].join('');
   var style = document.createElement('style');
   style.id = 'pm-style';
@@ -377,8 +386,35 @@
     }).observe(num, { childList: true, characterData: true, subtree: true });
   }
 
+  /* =====================================================================
+     6.  arriving from the gate page: the sky lifts away like a page
+     ===================================================================== */
+  function arrival() {
+    if (reduced) return;
+    var root = document.documentElement;
+    /* if the gate page could not leave its note (some browsers block storage), the
+       referrer still tells us we came from there, so the arrival plays anyway */
+    if (!root.classList.contains('jellyfish-arrival')) {
+      var ref = document.referrer || '';
+      if (/\/index\.html(?:[?#]|$)/.test(ref) || /\/(?:mi\/)?(?:[?#]|$)/.test(ref)) root.classList.add('jellyfish-arrival');
+    }
+    var fromGate = root.classList.contains('jellyfish-arrival');
+    root.classList.add(fromGate ? 'pm-arrive' : 'pm-enter');
+    /* once it has played, stop carrying the class around */
+    setTimeout(function () { root.classList.remove('pm-arrive', 'pm-enter'); }, 2600);
+    /* coming back with the back button: the browser may hand us the page frozen, so play it again */
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      root.classList.remove('pm-arrive', 'pm-enter');
+      void root.offsetWidth;
+      root.classList.add(fromGate ? 'pm-arrive' : 'pm-enter');
+      setTimeout(function () { root.classList.remove('pm-arrive', 'pm-enter'); }, 2600);
+    });
+  }
+
   /* ---------- go ---------- */
   function start() {
+    arrival();
     air();
     photographs();
     record();
