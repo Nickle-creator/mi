@@ -1,10 +1,11 @@
 /* ---- paper motions: the small animator for the scrapbook -----------------
-   Five quiet things, all in this one file:
+   Six quiet things, all in this one file:
      1. dust drifting in paper mode, fireflies in night mode
      2. hand-drawn ink underlines on the headings, drawn as they arrive
      3. photographs that lift and tilt like paper under the pointer
      4. the record winds up when the music starts and coasts to a stop
-     5. none of it runs when the reader has asked for less motion
+     5. pages lift into place as you move between them, and the chapter number rolls
+     6. none of it runs when the reader has asked for less motion
    Nothing here changes the words or the layout. */
 (function () {
   if (window.__paperMotion) return;
@@ -24,7 +25,11 @@
     '.pm-u.on path{stroke-dashoffset:0;opacity:.32;transition:stroke-dashoffset 1.05s cubic-bezier(.34,.72,.2,1) var(--d,0s),opacity .5s ease}',
     '.pm-u.on .pm-ink2{opacity:.12}',
     '.spread .photo{perspective:1000px}',
-    '@media (prefers-reduced-motion:reduce){.pm-u.on path{transition:none}}'
+    '.pm-page{will-change:transform;transform-origin:50% 100%;backface-visibility:hidden}',
+    '.pm-sheet::after{content:"";position:absolute;left:-1px;right:-1px;top:0;height:36%;pointer-events:none;z-index:3;background:linear-gradient(180deg,rgba(30,20,12,.22),rgba(30,20,12,.06) 55%,rgba(30,20,12,0));opacity:calc(1 - var(--pm-p,1))}',
+    '.mast .sec-now.pm-flip .n,.mast .sec-now.pm-flip .label{animation:pm-roll .62s cubic-bezier(.22,.7,.2,1) both}',
+    '@keyframes pm-roll{from{opacity:0;transform:translateY(10px) rotateX(-40deg)}to{opacity:1;transform:none}}',
+    '@media (prefers-reduced-motion:reduce){.pm-u.on path{transition:none}.pm-page{will-change:auto;transform:none!important}.pm-sheet::after{display:none}}'
   ].join('');
   var style = document.createElement('style');
   style.id = 'pm-style';
@@ -311,11 +316,74 @@
     if (playing()) wake();
   }
 
+  /* =====================================================================
+     5.  pages that lift into place, and a chapter number that rolls over
+     ===================================================================== */
+  function pages() {
+    if (reduced) return;
+    var list = [].slice.call(document.querySelectorAll('main .spread, main .sec-top'));
+    if (!list.length) return;
+    list.forEach(function (el) {
+      el.classList.add('pm-page');
+      if (el.classList.contains('spread')) el.classList.add('pm-sheet');
+    });
+
+    var ticking = false;
+    function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+    function frame() {
+      ticking = false;
+      var vh = window.innerHeight;
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i], r = el.getBoundingClientRect();
+        /* only the pages near the window are worth moving */
+        if (r.bottom < -vh * 0.55 || r.top > vh * 1.85) continue;
+        /* p: how far this page has risen into the light (0 far below, 1 settled) */
+        var p = clamp((vh - r.top) / (vh * 0.62));
+        p = p * p * (3 - 2 * p);
+        var lift = 1 - p;
+        /* q: how far it has gone up past the masthead, so it can settle back */
+        var q = clamp((vh * 0.30 - r.bottom) / (vh * 0.55));
+        /* a very tall page turns only a little, or it would look bent */
+        var k = r.height > vh * 0.95 ? 0.5 : 1;
+        el.style.transform =
+          'perspective(1700px) rotateX(' + (-(lift * 6.2 * k)).toFixed(2) + 'deg)' +
+          ' translate3d(0,' + (lift * 58 * k - q * 30).toFixed(1) + 'px,0)';
+        el.style.setProperty('--pm-p', p.toFixed(3));
+      }
+    }
+    function schedule() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    frame();
+  }
+
+  function chapter() {
+    if (reduced) return;
+    var box = document.querySelector('.mast .sec-now');
+    var num = box && box.querySelector('#secNum');
+    if (!box || !num || !('MutationObserver' in window)) return;
+    var last = num.textContent, timer = 0;
+    new MutationObserver(function () {
+      var now = num.textContent;
+      if (now === last) return;
+      last = now;
+      box.classList.remove('pm-flip');
+      void box.offsetWidth;
+      box.classList.add('pm-flip');
+      clearTimeout(timer);
+      timer = setTimeout(function () { box.classList.remove('pm-flip'); }, 720);
+    }).observe(num, { childList: true, characterData: true, subtree: true });
+  }
+
   /* ---------- go ---------- */
   function start() {
     air();
     photographs();
     record();
+    pages();
+    chapter();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(underlines).catch(underlines);
     else underlines();
   }

@@ -433,18 +433,20 @@
       if (b.state === 'gone') return;
       var s = b.p.sprite, nite = document.documentElement.dataset.theme === 'night';
       if (b.y > -260 && b.y < VH + 260) {                    /* a soft shadow by day, a faint halo at night */
-        var sx = (b.x + 6) / PX, sy = (b.y + 12) / PX;
-        var rx = s.w * 0.46 / PX, ry = s.w * 0.3 / PX;
+        var sw = s.w / PX, sh = s.h / PX;                    /* the balloon, in art pixels */
+        var sx = b.x / PX + sw * 0.04, sy = b.y / PX + sh * 0.42;
+        var rx = sw * 0.80, ry = sw * 0.31;
         var g3 = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
         if (nite) {
-          g3.addColorStop(0, 'rgba(255,238,200,0.20)'); g3.addColorStop(0.5, 'rgba(255,238,200,0.07)'); g3.addColorStop(1, 'rgba(255,238,200,0)');
+          g3.addColorStop(0, 'rgba(255,240,206,0.40)'); g3.addColorStop(0.5, 'rgba(255,236,196,0.15)'); g3.addColorStop(1, 'rgba(255,238,200,0)');
         } else {
-          g3.addColorStop(0, 'rgba(46,28,18,0.40)'); g3.addColorStop(0.45, 'rgba(46,28,18,0.18)'); g3.addColorStop(1, 'rgba(46,28,18,0)');
+          g3.addColorStop(0, 'rgba(38,22,12,0.50)'); g3.addColorStop(0.40, 'rgba(38,22,12,0.30)'); g3.addColorStop(0.74, 'rgba(38,22,12,0.10)'); g3.addColorStop(1, 'rgba(38,22,12,0)');
         }
         ctx.save();
-        ctx.globalAlpha = b.dim;
-        ctx.translate(sx, sy + ry * 0.5);
-        ctx.scale(rx, ry * 0.62);
+        ctx.globalAlpha = Math.min(1, b.dim * 1.05);
+        ctx.translate(sx, sy);
+        ctx.rotate(Math.sin(b.t * 1.4 + b.ph) * 0.10);      /* the shade leans with the string */
+        ctx.scale(rx, ry);
         ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.283); ctx.fillStyle = g3; ctx.fill();
         ctx.restore();
       }
