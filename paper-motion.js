@@ -40,10 +40,10 @@
     '@keyframes pm-rise{from{opacity:.5;transform:translate3d(0,30px,0)}to{opacity:1;transform:none}}',
     '@keyframes pm-drop{from{opacity:0;transform:translate3d(0,-14px,0)}to{opacity:1;transform:none}}',
     /* ---- the easter egg: one photograph held on by a loose corner of tape ---- */
-    '.pm-tape{position:absolute;left:-16px;top:-15px;width:80px;height:26px;z-index:4;transform-origin:14% 62%;cursor:grab;touch-action:none;transform:rotate(-38deg);background:linear-gradient(101deg,rgba(240,229,212,.92),rgba(226,212,188,.74));box-shadow:0 1px 2px rgba(60,40,20,.26),0 7px 12px -7px rgba(40,26,12,.42);-webkit-clip-path:polygon(0 8%,98% 0,100% 84%,4% 100%);clip-path:polygon(0 8%,98% 0,100% 84%,4% 100%);animation:pm-tape-sway 6.4s ease-in-out infinite}',
+    '.pm-tape{position:absolute;right:-14px;top:-14px;width:78px;height:25px;z-index:4;transform-origin:86% 62%;cursor:grab;touch-action:none;transform:rotate(38deg);background:linear-gradient(101deg,rgba(240,229,212,.92),rgba(226,212,188,.74));box-shadow:0 1px 2px rgba(60,40,20,.26),0 7px 12px -7px rgba(40,26,12,.42);-webkit-clip-path:polygon(0 8%,98% 0,100% 84%,4% 100%);clip-path:polygon(0 8%,98% 0,100% 84%,4% 100%);animation:pm-tape-sway 6.4s ease-in-out infinite}',
     '.pm-tape::after{content:"";position:absolute;inset:0;opacity:.5;background:repeating-linear-gradient(92deg,rgba(255,255,255,.2) 0 2px,transparent 2px 6px)}',
     '.pm-tape.pm-loose{cursor:grabbing;animation-duration:2.4s}',
-    '@keyframes pm-tape-sway{0%,100%{transform:rotate(-38deg)}50%{transform:rotate(-35.2deg) translate3d(-1px,1.6px,0)}}',
+    '@keyframes pm-tape-sway{0%,100%{transform:rotate(38deg)}50%{transform:rotate(35.2deg) translate3d(1px,1.6px,0)}}',
     '@media (prefers-reduced-motion:reduce){.pm-tape{animation:none}}',
     '@media (prefers-reduced-motion:reduce){.pm-u.on path{transition:none}.pm-page{will-change:auto;transform:none!important}.pm-sheet::after{display:none}html.pm-arrive #arrivalSky::after{display:none}}'
   ].join('');
@@ -522,7 +522,7 @@
     function paint(x, y, r) {
       strip.style.animation = 'none';
       strip.style.transition = 'none';
-      strip.style.transform = 'rotate(' + (-38 + r).toFixed(1) + 'deg) translate3d(' +
+      strip.style.transform = 'rotate(' + (38 - r).toFixed(1) + 'deg) translate3d(' +
         x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
     }
 
@@ -539,7 +539,7 @@
       if (gone) return;
       gone = true;
       strip.style.transition = 'transform .5s ease-out, opacity .5s ease-out';
-      strip.style.transform = 'rotate(-6deg) translate3d(64px,-54px,0)';
+      strip.style.transform = 'rotate(7deg) translate3d(-58px,-52px,0)';
       strip.style.opacity = '0';
       speak();
 
