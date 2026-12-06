@@ -1,11 +1,10 @@
 /* ---- paper motions: the small animator for the scrapbook -----------------
-   Six quiet things, all in this one file:
+   Five quiet things, all in this one file:
      1. dust drifting in paper mode, fireflies in night mode
      2. hand-drawn ink underlines on the headings, drawn as they arrive
      3. photographs that lift and tilt like paper under the pointer
-     4. a little printed balloon climbing the edge of the page as you read
-     5. the record winds up when the music starts and coasts to a stop
-     6. none of it runs when the reader has asked for less motion
+     4. the record winds up when the music starts and coasts to a stop
+     5. none of it runs when the reader has asked for less motion
    Nothing here changes the words or the layout. */
 (function () {
   if (window.__paperMotion) return;
@@ -25,9 +24,7 @@
     '.pm-u.on path{stroke-dashoffset:0;opacity:.32;transition:stroke-dashoffset 1.05s cubic-bezier(.34,.72,.2,1) var(--d,0s),opacity .5s ease}',
     '.pm-u.on .pm-ink2{opacity:.12}',
     '.spread .photo{perspective:1000px}',
-    '.pm-ball{position:fixed;right:15px;top:0;width:40px;height:100%;pointer-events:none;z-index:6}',
-    '@media (max-width:760px){.pm-ball{display:none}}',
-    '@media (prefers-reduced-motion:reduce){.pm-u.on path{transition:none}.pm-ball{display:none}}'
+    '@media (prefers-reduced-motion:reduce){.pm-u.on path{transition:none}}'
   ].join('');
   var style = document.createElement('style');
   style.id = 'pm-style';
@@ -35,54 +32,11 @@
   document.head.appendChild(style);
 
   /* =====================================================================
-     1 + 4.  dust, fireflies, and the little balloon on the edge
+     1.  dust and fireflies
      ===================================================================== */
   function air() {
     if (reduced) return;
 
-    var COL = [206, 118, 104], INK = [26, 20, 18], CREAM = [246, 236, 214];
-    function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-    function rgb(c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; }
-
-    /* the little balloon: a printed pixel sprite with its knot and thread */
-    function sprite() {
-      var S = 2, AW = 17, AH = 38;
-      var c = document.createElement('canvas'); c.width = AW * S; c.height = AH * S;
-      var g = c.getContext('2d');
-      var TONES = [mix(COL, INK, 0.55), mix(COL, INK, 0.26), COL, mix(COL, CREAM, 0.2), mix(COL, CREAM, 0.44)];
-      var bw = 13, bh = 16, ox = AW / 2, oy = 2 + bh / 2;
-      function inside(x, y) {
-        var nx = (x + 0.5 - ox) / (bw / 2), ny = (y + 0.5 - oy) / (bh / 2);
-        return nx * nx + ny * ny <= 1;
-      }
-      for (var y = 0; y < 19; y++) for (var x = 0; x < AW; x++) {
-        if (!inside(x, y)) continue;
-        if (!inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1)) {
-          g.fillStyle = rgb(mix(COL, INK, 0.82)); g.fillRect(x * S, y * S, S, S); continue;
-        }
-        var nx = (x + 0.5 - ox) / (bw / 2), ny = (y + 0.5 - oy) / (bh / 2);
-        var v = (1 - Math.hypot(nx + 0.5, ny + 0.52) * 0.75) * 3.6;
-        g.fillStyle = rgb(TONES[Math.max(0, Math.min(4, Math.round(v)))]);
-        g.fillRect(x * S, y * S, S, S);
-      }
-      g.fillStyle = rgb(mix(CREAM, COL, 0.12));                 /* glint */
-      g.fillRect(Math.round((ox - 3) * S), Math.round((oy - 4.4) * S), S * 2, S);
-      g.fillRect(Math.round((ox - 3.6) * S), Math.round((oy - 3.6) * S), S, S * 2);
-      g.fillStyle = rgb(mix(COL, INK, 0.82));                   /* knot */
-      g.fillRect(Math.round(ox * S) - 1, Math.round((oy + bh / 2 - 0.4) * S), S + 2, 2);
-      for (var q = 0; q < 13; q++) {                            /* thread */
-        g.fillStyle = night() ? 'rgba(226,212,186,.5)' : 'rgba(92,58,42,.5)';
-        g.fillRect(Math.round((ox + Math.sin(q * 0.42) * 0.9 - 0.25) * S), Math.round((oy + bh / 2 + 1.5 + q) * S), S, S);
-      }
-      return c;
-    }
-
-    var bal = document.createElement('canvas');
-    bal.className = 'pm-ball';
-    bal.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(bal);
-    var bg = bal.getContext('2d');
-    var art = sprite();
 
     var airCv = document.createElement('canvas');
     airCv.className = 'pm-air';
@@ -95,8 +49,6 @@
     function fit() {
       W = window.innerWidth; H = window.innerHeight;
       airCv.width = Math.max(1, W); airCv.height = Math.max(1, H);
-      bal.width = 40; bal.height = Math.max(240, H);
-      bg.imageSmoothingEnabled = false;
       seed();
     }
 
@@ -154,19 +106,6 @@
       ax.globalAlpha = 1;
     }
 
-    function drawBalloon(t) {
-      var max = document.documentElement.scrollHeight - H;
-      var p = max > 0 ? Math.min(1, Math.max(0, (window.pageYOffset || 0) / max)) : 0;
-      var y = 82 + p * Math.max(0, bal.height - 160);
-      bg.clearRect(0, 0, bal.width, bal.height);
-      var swing = Math.sin(t * 0.5) * 0.22 + Math.sin(t * 1.27) * 0.04;
-      bg.save();
-      bg.translate(bal.width / 2, y);
-      bg.rotate(swing);
-      bg.drawImage(art, -art.width / 2, -art.height * 0.42);
-      bg.restore();
-    }
-
     function loop(now) {
       raf = 0;
       if (document.hidden) return;
@@ -175,7 +114,6 @@
       last = now;
       var t = (now - start) / 1000;
       draw(t, dt);
-      drawBalloon(t);
       raf = requestAnimationFrame(loop);
     }
 
