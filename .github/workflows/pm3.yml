@@ -13,7 +13,7 @@ jobs:
       - name: apply
         run: |
           cd "$GITHUB_WORKSPACE"
-          cat .github/pm3/p0 .github/pm3/p1 .github/pm3/p2 > /tmp/p.gz
+          cat .github/pm3/p0 .github/pm3/p1a .github/pm3/p1b .github/pm3/p2 > /tmp/p.gz
           gunzip -c /tmp/p.gz > /tmp/patch2.py
           python3 /tmp/patch2.py
           node --check balloons.js
