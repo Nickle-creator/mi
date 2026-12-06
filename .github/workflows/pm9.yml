@@ -1,0 +1,25 @@
+name: pm9
+on:
+  push:
+    paths:
+      - '.github/pm9/go'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          gunzip -c .github/pm9/p0 > /tmp/patch8.py
+          python3 /tmp/patch8.py
+          node --check paper-motion.js
+          grep -c 'right:-14px;top:-14px' paper-motion.js
+          rm -rf .github/pm9 .github/workflows/pm9.yml
+          git config user.name mimi-bot
+          git config user.email mimi-bot@users.noreply.github.com
+          git add -A
+          git commit -m 'The loose tape sits on the top right corner' -m 'It was hanging off the left edge of the page; now it holds the corner of the frame.'
+          git push origin HEAD:main
