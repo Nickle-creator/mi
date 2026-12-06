@@ -1,0 +1,23 @@
+name: pm2
+on:
+  push:
+    paths:
+      - '.github/pm2/go'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          cat .github/pm2/j0 .github/pm2/j1 .github/pm2/j2 .github/pm2/j3 .github/pm2/j4 > /tmp/pm2.gz
+          gunzip -c /tmp/pm2.gz > paper-motion.js
+          rm -rf .github/pm2 .github/workflows/pm2.yml
+          git config user.name mimi-bot
+          git config user.email mimi-bot@users.noreply.github.com
+          git add -A
+          git commit -m 'Drop the progress balloon from paper-motion.js'
+          git push origin HEAD:main
