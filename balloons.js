@@ -19,7 +19,7 @@
 
   var qd = new URLSearchParams(window.location.search).get('date'), dn = new Date();
   var pad = function (n) { return ('0' + n).slice(-2); };
-  var PREVIEW_ALWAYS = true;   /* TEMPORARY: shows them every day so you can preview. Set to false to keep them to 14 December only. */
+  var PREVIEW_ALWAYS = false;  /* balloons only on 14 December (add ?date=12-14 to the address to preview them any day) */
   if (!PREVIEW_ALWAYS && (qd || pad(dn.getMonth() + 1) + '-' + pad(dn.getDate())) !== '12-14') return;
 
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

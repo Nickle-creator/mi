@@ -31,7 +31,6 @@
     '@keyframes pm-roll{from{opacity:0;transform:translateY(10px) rotateX(-40deg)}to{opacity:1;transform:none}}',
     'html.pm-arrive #arrivalSky{animation:pm-peel 1.15s .1s cubic-bezier(.33,.68,.2,1) forwards!important}',
     'html.pm-arrive #arrivalSky::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-26px;height:28px;background:#efe4d2;clip-path:polygon(0 34%,3% 8%,7% 62%,11% 22%,16% 74%,21% 16%,26% 66%,31% 24%,36% 80%,41% 20%,46% 60%,51% 12%,56% 72%,61% 26%,66% 68%,71% 18%,76% 64%,81% 22%,86% 74%,91% 20%,95% 58%,98% 26%,100% 52%,100% 100%,0 100%)}',
-    'html.pm-arrive main{animation:pm-rise .95s .16s cubic-bezier(.22,.7,.2,1) both}',
     'html.pm-arrive .mast{animation:pm-drop .8s .1s cubic-bezier(.22,.7,.2,1) both}',
     'html.pm-pixel #arrivalSky{display:none!important}',
     '.pm-px{position:fixed;left:0;top:0;width:100%;height:100%;z-index:36;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges}',
@@ -440,6 +439,8 @@
     wash.addColorStop(1, 'rgba(217,120,138,.10)');
     g.fillStyle = wash;
     g.fillRect(0, 0, cx, cy);
+    var sky = document.getElementById('arrivalSky');
+    if (sky) sky.style.display = 'none';        /* once only: it must not fade in again */
     document.documentElement.classList.add('pm-pixel');
     document.body.appendChild(cv);
 
