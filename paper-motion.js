@@ -44,22 +44,22 @@
     '.pm-tape{position:absolute;top:1.2%;right:-1.4%;width:84px;height:26px;z-index:4;pointer-events:none;transform:rotate(37deg);transform-origin:12% 84%}',
     '.pm-tape__body,.pm-tape__flap{position:absolute;top:0;height:100%;box-shadow:0 1px 2px rgba(60,40,20,.28),0 6px 10px -6px rgba(40,26,12,.45)}',
     '.pm-tape__body,.pm-tape__flap{background:linear-gradient(100deg,rgba(228,216,170,.96),rgba(206,192,146,.93))}',
-    '.pm-tape__body{left:0;width:52%;-webkit-clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%);clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%)}',
-    '.pm-tape__flap{left:48%;width:52%;-webkit-clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);transform-origin:0 30%}',
+    '.pm-tape__body{left:0;width:calc(52% * (1 - var(--pl,0)));-webkit-clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%);clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%)}',
+    '.pm-tape__flap{left:calc(48% * (1 - var(--pl,0)));width:calc(100% - 48% * (1 - var(--pl,0)));-webkit-clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);transform-origin:0 30%}',
     '.pm-tape__body::after,.pm-tape__flap::after{content:"";position:absolute;inset:0;opacity:.42;background:repeating-linear-gradient(2deg,rgba(255,255,255,.3) 0 1px,transparent 1px 4px)}',
     '.pm-tape--mid{top:-.15%;left:40%;right:auto;width:20.2%;height:5.45%;transform:rotate(.6deg);transform-origin:50% 18%}',
-    '.pm-tape--mid .pm-tape__body{width:52%;-webkit-clip-path:polygon(1% 18%,100% 0,100% 100%,4% 100%);clip-path:polygon(1% 18%,100% 0,100% 100%,4% 100%)}',
-    '.pm-tape--mid .pm-tape__flap{left:48%;width:52%;-webkit-clip-path:polygon(0 0,96% 12%,100% 84%,0 100%);clip-path:polygon(0 0,96% 12%,100% 84%,0 100%)}',
+    '.pm-tape--mid .pm-tape__body{width:calc(52% * (1 - var(--pl,0)));-webkit-clip-path:polygon(1% 18%,100% 0,100% 100%,4% 100%);clip-path:polygon(1% 18%,100% 0,100% 100%,4% 100%)}',
+    '.pm-tape--mid .pm-tape__flap{left:calc(48% * (1 - var(--pl,0)));width:calc(100% - 48% * (1 - var(--pl,0)));-webkit-clip-path:polygon(0 0,96% 12%,100% 84%,0 100%);clip-path:polygon(0 0,96% 12%,100% 84%,0 100%)}',
     '.pm-tape--lft .pm-tape__body{left:auto;right:0;-webkit-clip-path:polygon(0 0,99% 18%,96% 100%,0 100%);clip-path:polygon(0 0,99% 18%,96% 100%,0 100%)}',
     '.pm-tape--lft .pm-tape__flap{left:0;-webkit-clip-path:polygon(4% 12%,100% 0,100% 100%,0 84%);clip-path:polygon(4% 12%,100% 0,100% 100%,0 84%);transform-origin:100% 30%}',
     '.pm-tape__hit{position:absolute;inset:-14px;background:transparent;pointer-events:none}',
     '.pm-tape--loose{pointer-events:auto;cursor:grab;touch-action:none}',
     '.pm-tape--loose .pm-tape__hit{pointer-events:auto}',
     '.pm-tape--loose.pm-pull{cursor:grabbing}',
-    '.pm-tape--loose .pm-tape__flap{animation:pm-flap 2.3s ease-in-out infinite;box-shadow:0 3px 5px rgba(40,26,12,.35)}',
+    '.pm-tape--loose .pm-tape__flap{animation:pm-flap 2.4s ease-in-out infinite;box-shadow:0 3px 5px rgba(40,26,12,.35)}',
     '.pm-tape--loose.pm-tape--lft .pm-tape__flap{animation-name:pm-flap-l}',
-    '@keyframes pm-flap{0%,100%{transform:rotate(-26deg) skewY(-9deg) scaleX(.88)}50%{transform:rotate(18deg) skewY(7deg) scaleX(.95) translate3d(0,3px,0)}}',
-    '@keyframes pm-flap-l{0%,100%{transform:rotate(26deg) skewY(9deg) scaleX(.88)}50%{transform:rotate(-18deg) skewY(-7deg) scaleX(.95) translate3d(0,3px,0)}}',
+    '@keyframes pm-flap{0%,100%{transform:rotate(calc(15deg * var(--amp,1))) translate3d(0,calc(2px * var(--amp,1)),0)}50%{transform:rotate(calc(2deg * var(--amp,1))) translate3d(0,calc(-1.5px * var(--amp,1)),0)}}',
+    '@keyframes pm-flap-l{0%,100%{transform:rotate(calc(-15deg * var(--amp,1))) translate3d(0,calc(2px * var(--amp,1)),0)}50%{transform:rotate(calc(-2deg * var(--amp,1))) translate3d(0,calc(-1.5px * var(--amp,1)),0)}}',
     '.pm-photo-hang{animation:pm-hang-drop 1.15s cubic-bezier(.2,.75,.35,1) both,pm-hang-sway 7.6s 1.15s ease-in-out infinite}',
     '@keyframes pm-hang-drop{0%{transform:rotate(0)}56%{transform:rotate(6.8deg)}80%{transform:rotate(5deg)}100%{transform:rotate(5.6deg)}}',
     '@keyframes pm-hang-sway{0%,100%{transform:rotate(5.6deg)}50%{transform:rotate(4.4deg)}}',
@@ -564,11 +564,18 @@
     /* each strip's own tilt */
     function turn(el) { return el.classList.contains('pm-tape--mid') ? 0.6 : 37; }
 
+    /* how much of the strip has been torn up: 0 stuck, 1 off. It stays where it is left. */
+    function setPeel(el, f) {
+      el._pl = Math.max(0, Math.min(1, f));
+      var d = dirOf(el);
+      el.style.setProperty('--pl', el._pl.toFixed(3));
+      el.style.setProperty('--amp', (1 + el._pl * 1.8).toFixed(3));
+      el.style.transform = 'translate3d(' + (d.x * el._pl * 16).toFixed(1) + 'px,' + (d.y * el._pl * 16).toFixed(1) +
+        'px,0) rotate(' + turn(el).toFixed(1) + 'deg)';
+    }
+
     function paint() {
-      var pull = Math.max(0, drag.proj);
-      var reach = pull < 60 ? pull * 0.8 : 48 + (pull - 60) * 0.45;   /* it resists */
-      drag.el.style.transform = 'translate3d(' + (drag.ox * reach).toFixed(1) + 'px,' +
-        (drag.oy * reach).toFixed(1) + 'px,0) rotate(' + turn(drag.el).toFixed(1) + 'deg)';
+      setPeel(drag.el, drag.base + Math.max(0, drag.proj) / drag.full);
     }
 
     function peel(el) {
@@ -677,7 +684,7 @@
         if (state === 2 || (kind === 'loose' && state !== 0)) return;
         if (!el.classList.contains('pm-tape--loose')) return;
         var out = dirOf(el);
-        drag = { el: el, id: e.pointerId, x: e.clientX, y: e.clientY, ox: out.x, oy: out.y, proj: 0 };
+        drag = { el: el, id: e.pointerId, x: e.clientX, y: e.clientY, ox: out.x, oy: out.y, proj: 0, base: el._pl || 0, full: kind === 'loose' ? 80 : 60 };
         el.classList.add('pm-pull');
         el.style.transition = 'none';
         try { el.setPointerCapture(e.pointerId); } catch (err) { }
@@ -689,14 +696,13 @@
         var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         drag.proj = dx * drag.ox + dy * drag.oy;   /* only the way its free end points */
         paint();
-        if (drag.proj > (kind === 'loose' ? 44 : 30)) release(el, kind);
+        if (el._pl >= 1) release(el, kind);
       });
 
       function done() {
         if (!drag || drag.el !== el) return;
         drag = null;
         el.classList.remove('pm-pull');
-        stick(el);
       }
 
       el.addEventListener('pointerup', done);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style id="mobile-copy">
   html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -114,6 +114,7 @@
   @keyframes rip-fade{to{opacity:0}} @keyframes glow-fade{to{opacity:0}}
   @media (prefers-reduced-motion:reduce){.tear-stage{display:none!important}}
 </style>
+<script>['gesturestart','gesturechange','gestureend','dblclick'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});</script>
 </head>
 <body>
 <img id="bg" src="supper-at-emmaus-hd.webp" alt="" aria-hidden="true">

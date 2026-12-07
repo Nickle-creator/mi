@@ -2,7 +2,7 @@
 <html lang="en" data-theme="night">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <style id="mobile-copy">
   html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   /* nothing on the page can be selected, copied, dragged or long-press-menued */
@@ -546,6 +546,7 @@
   @keyframes arrival-fade{to{opacity:0}} @keyframes arrival-drift{to{transform:translateX(-8%)}} @keyframes arrival-band{to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){html.jellyfish-arrival #arrivalSky{animation:arrival-fade .4s ease forwards}html.jellyfish-arrival #arrivalSky div{animation:none}html.jellyfish-arrival .hero-band{animation:none;opacity:1;transform:none}}
 </style>
+<script>['gesturestart','gesturechange','gestureend','dblclick'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});</script>
 </head>
 <body>
 
@@ -1022,6 +1023,6 @@
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ document.body.classList.add('ready'); }); });
 })();
 </script>
-  <script src="paper-motion.js?v=paper-motion-6" defer></script>
+  <script src="paper-motion.js?v=paper-motion-7" defer></script>
 </body>
 </html>
