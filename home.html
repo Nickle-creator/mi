@@ -4,16 +4,18 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style id="mobile-copy">
-  /* no double-tap zoom: a tap is just a tap, pinch still works */
   html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
-  /* words on the page can be selected and copied on a phone */
-  body :is(p,h1,h2,h3,h4,h5,h6,li,blockquote,figcaption,cite,dd,dt) {
-    pointer-events: auto !important;
-    -webkit-user-select: text !important;
-    user-select: text !important;
-    -webkit-touch-callout: default !important;
-  }
+  /* nothing on the page can be selected, copied, dragged or long-press-menued */
+  html, body, body * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+  img, svg, canvas { -webkit-user-drag: none; user-drag: none; }
+  /* a touch screen has no hover: do not leave the print stuck straightened */
+  @media (hover:none) { .spread:hover .plate{ transform:none } .spread:hover .plate .ph{ transform:none } }
 </style>
+<script>
+  ['copy','cut','contextmenu','selectstart','dragstart'].forEach(function(t){
+    document.addEventListener(t,function(e){ e.preventDefault(); },true);
+  });
+</script>
 <title>For You, Mimi — The Scrapbook</title>
 <meta name="description" content="A small scrapbook for Mimi." />
 <meta name="theme-color" content="#181e26" />
@@ -1020,6 +1022,6 @@
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ document.body.classList.add('ready'); }); });
 })();
 </script>
-  <script src="paper-motion.js?v=paper-motion-5" defer></script>
+  <script src="paper-motion.js?v=paper-motion-6" defer></script>
 </body>
 </html>

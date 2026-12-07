@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style id="mobile-copy">
   html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+  html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 </style>
+<script>['copy','cut','contextmenu','selectstart','dragstart'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},true)})</script>
 <title>One question</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">

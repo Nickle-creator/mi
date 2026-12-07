@@ -44,22 +44,22 @@
     '.pm-tape{position:absolute;top:1.2%;right:-1.4%;width:84px;height:26px;z-index:4;pointer-events:none;transform:rotate(37deg);transform-origin:12% 84%}',
     '.pm-tape__body,.pm-tape__flap{position:absolute;top:0;height:100%;box-shadow:0 1px 2px rgba(60,40,20,.28),0 6px 10px -6px rgba(40,26,12,.45)}',
     '.pm-tape__body,.pm-tape__flap{background:linear-gradient(100deg,rgba(228,216,170,.96),rgba(206,192,146,.93))}',
-    '.pm-tape__body{left:0;width:64%;-webkit-clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%);clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%)}',
-    '.pm-tape__flap{left:58%;width:42%;-webkit-clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);transform-origin:0 30%}',
+    '.pm-tape__body{left:0;width:52%;-webkit-clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%);clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%)}',
+    '.pm-tape__flap{left:48%;width:52%;-webkit-clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);transform-origin:0 30%}',
     '.pm-tape__body::after,.pm-tape__flap::after{content:"";position:absolute;inset:0;opacity:.42;background:repeating-linear-gradient(2deg,rgba(255,255,255,.3) 0 1px,transparent 1px 4px)}',
     '.pm-tape--mid{top:-.15%;left:40%;right:auto;width:20.2%;height:5.45%;transform:rotate(.6deg);transform-origin:50% 18%}',
-    '.pm-tape--mid .pm-tape__body{width:60%;-webkit-clip-path:polygon(1% 18%,100% 0,100% 100%,4% 100%);clip-path:polygon(1% 18%,100% 0,100% 100%,4% 100%)}',
-    '.pm-tape--mid .pm-tape__flap{left:56%;width:44%;-webkit-clip-path:polygon(0 0,96% 12%,100% 84%,0 100%);clip-path:polygon(0 0,96% 12%,100% 84%,0 100%)}',
+    '.pm-tape--mid .pm-tape__body{width:52%;-webkit-clip-path:polygon(1% 18%,100% 0,100% 100%,4% 100%);clip-path:polygon(1% 18%,100% 0,100% 100%,4% 100%)}',
+    '.pm-tape--mid .pm-tape__flap{left:48%;width:52%;-webkit-clip-path:polygon(0 0,96% 12%,100% 84%,0 100%);clip-path:polygon(0 0,96% 12%,100% 84%,0 100%)}',
     '.pm-tape--lft .pm-tape__body{left:auto;right:0;-webkit-clip-path:polygon(0 0,99% 18%,96% 100%,0 100%);clip-path:polygon(0 0,99% 18%,96% 100%,0 100%)}',
     '.pm-tape--lft .pm-tape__flap{left:0;-webkit-clip-path:polygon(4% 12%,100% 0,100% 100%,0 84%);clip-path:polygon(4% 12%,100% 0,100% 100%,0 84%);transform-origin:100% 30%}',
-    '.pm-tape__hit{position:absolute;inset:-8px;background:transparent;pointer-events:none}',
+    '.pm-tape__hit{position:absolute;inset:-14px;background:transparent;pointer-events:none}',
     '.pm-tape--loose{pointer-events:auto;cursor:grab;touch-action:none}',
     '.pm-tape--loose .pm-tape__hit{pointer-events:auto}',
     '.pm-tape--loose.pm-pull{cursor:grabbing}',
-    '.pm-tape--loose .pm-tape__flap{animation:pm-flap 4.6s ease-in-out infinite}',
+    '.pm-tape--loose .pm-tape__flap{animation:pm-flap 2.3s ease-in-out infinite;box-shadow:0 3px 5px rgba(40,26,12,.35)}',
     '.pm-tape--loose.pm-tape--lft .pm-tape__flap{animation-name:pm-flap-l}',
-    '@keyframes pm-flap{0%,100%{transform:rotate(1.6deg)}50%{transform:rotate(-5.4deg) translate3d(0,1.4px,0)}}',
-    '@keyframes pm-flap-l{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(5.4deg) translate3d(0,1.4px,0)}}',
+    '@keyframes pm-flap{0%,100%{transform:rotate(-26deg) skewY(-9deg) scaleX(.88)}50%{transform:rotate(18deg) skewY(7deg) scaleX(.95) translate3d(0,3px,0)}}',
+    '@keyframes pm-flap-l{0%,100%{transform:rotate(26deg) skewY(9deg) scaleX(.88)}50%{transform:rotate(-18deg) skewY(-7deg) scaleX(.95) translate3d(0,3px,0)}}',
     '.pm-photo-hang{animation:pm-hang-drop 1.15s cubic-bezier(.2,.75,.35,1) both,pm-hang-sway 7.6s 1.15s ease-in-out infinite}',
     '@keyframes pm-hang-drop{0%{transform:rotate(0)}56%{transform:rotate(6.8deg)}80%{transform:rotate(5deg)}100%{transform:rotate(5.6deg)}}',
     '@keyframes pm-hang-sway{0%,100%{transform:rotate(5.6deg)}50%{transform:rotate(4.4deg)}}',
@@ -288,30 +288,26 @@
   function photographs() {
     if (reduced) return;
     [].forEach.call(document.querySelectorAll('.spread .plate'), function (plate) {
-      var settleTimer = 0;
-      function lift(e) {
+      var raf = 0, ev = null;
+      function apply() {
+        raf = 0;
         var r = plate.getBoundingClientRect();
-        if (!r.width) return;
-        var nx = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1));
-        var ny = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1));
-        clearTimeout(settleTimer);
-        plate.style.transition = 'transform .22s ease-out, filter .4s ease';
+        if (!r.width || !ev) return;
+        var nx = Math.max(-1, Math.min(1, (ev.clientX - r.left) / r.width * 2 - 1));
+        var ny = Math.max(-1, Math.min(1, (ev.clientY - r.top) / r.height * 2 - 1));
+        plate.style.transition = 'transform .22s ease-out';
         plate.style.transform = 'translate3d(' + (nx * 5).toFixed(1) + 'px,' + (-5 - ny * 4).toFixed(1) + 'px,0)' +
           ' rotateY(' + (nx * 5).toFixed(1) + 'deg) rotateX(' + (-ny * 4).toFixed(1) + 'deg) rotate(var(--pr,0deg))';
-        plate.style.filter = 'drop-shadow(0 16px 16px ' + (night() ? 'rgba(0,0,0,.62)' : 'rgba(78,56,34,.3)') + ')';
       }
       function settle() {
-        clearTimeout(settleTimer);
-        plate.style.transition = 'transform 1.15s var(--ease), filter .7s ease';
+        ev = null;
+        plate.style.transition = 'transform 1.15s var(--ease)';
         plate.style.transform = '';
-        plate.style.filter = '';
       }
-      plate.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') lift(e); });
-      plate.addEventListener('pointerdown', function (e) {
-        if (e.pointerType !== 'touch') return;
-        lift(e);
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(settle, 900);
+      plate.addEventListener('pointermove', function (e) {
+        if (e.pointerType === 'touch') return;
+        ev = e;
+        if (!raf) raf = requestAnimationFrame(apply);
       });
       plate.addEventListener('pointerleave', settle);
       plate.addEventListener('pointercancel', settle);
