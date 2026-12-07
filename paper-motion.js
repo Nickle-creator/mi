@@ -40,31 +40,18 @@
     '@keyframes pm-rise{from{opacity:.5;transform:translate3d(0,30px,0)}to{opacity:1;transform:none}}',
     '@keyframes pm-drop{from{opacity:0;transform:translate3d(0,-14px,0)}to{opacity:1;transform:none}}',
     /* ---- the easter egg: the tape printed on each frame holds the print.
-            On one print a second strip has come unstuck at its free end ---- */
-    '.pm-tape{position:absolute;top:1.2%;right:-1.4%;width:84px;height:26px;z-index:4;pointer-events:none;transform:rotate(37deg);transform-origin:12% 84%}',
-    '.pm-tape__body,.pm-tape__flap{position:absolute;top:0;height:100%;box-shadow:0 1px 2px rgba(60,40,20,.28),0 6px 10px -6px rgba(40,26,12,.45)}',
-    '.pm-tape__body,.pm-tape__flap{background:linear-gradient(100deg,rgba(228,216,170,.96),rgba(206,192,146,.93))}',
-    '.pm-tape__body{left:0;width:calc(52% * (1 - var(--pl,0)));-webkit-clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%);clip-path:polygon(0 14%,100% 0,100% 100%,2% 90%)}',
-    '.pm-tape__flap{left:calc(48% * (1 - var(--pl,0)));width:calc(100% - 48% * (1 - var(--pl,0)));-webkit-clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);clip-path:polygon(0 3%,96% 14%,100% 88%,4% 100%);transform-origin:0 30%}',
-    '.pm-tape__body::after,.pm-tape__flap::after{content:"";position:absolute;inset:0;opacity:.42;background:repeating-linear-gradient(2deg,rgba(255,255,255,.3) 0 1px,transparent 1px 4px)}',
-    '.pm-tape--mid{top:-.15%;left:40%;right:auto;width:20.2%;height:5.45%;transform:rotate(.6deg);transform-origin:50% 18%}',
-    '.pm-tape--mid .pm-tape__body{width:calc(52% * (1 - var(--pl,0)));-webkit-clip-path:polygon(1% 18%,100% 0,100% 100%,4% 100%);clip-path:polygon(1% 18%,100% 0,100% 100%,4% 100%)}',
-    '.pm-tape--mid .pm-tape__flap{left:calc(48% * (1 - var(--pl,0)));width:calc(100% - 48% * (1 - var(--pl,0)));-webkit-clip-path:polygon(0 0,96% 12%,100% 84%,0 100%);clip-path:polygon(0 0,96% 12%,100% 84%,0 100%)}',
-    '.pm-tape--lft .pm-tape__body{left:auto;right:0;-webkit-clip-path:polygon(0 0,99% 18%,96% 100%,0 100%);clip-path:polygon(0 0,99% 18%,96% 100%,0 100%)}',
-    '.pm-tape--lft .pm-tape__flap{left:0;-webkit-clip-path:polygon(4% 12%,100% 0,100% 100%,0 84%);clip-path:polygon(4% 12%,100% 0,100% 100%,0 84%);transform-origin:100% 30%}',
-    '.pm-tape__hit{position:absolute;inset:-14px;background:transparent;pointer-events:none}',
-    '.pm-tape--loose{pointer-events:auto;cursor:grab;touch-action:none}',
-    '.pm-tape--loose .pm-tape__hit{pointer-events:auto}',
-    '.pm-tape--loose.pm-pull{cursor:grabbing}',
-    '.pm-tape--loose .pm-tape__flap{animation:pm-flap 2.4s ease-in-out infinite;box-shadow:0 3px 5px rgba(40,26,12,.35)}',
-    '.pm-tape--loose.pm-tape--lft .pm-tape__flap{animation-name:pm-flap-l}',
-    '@keyframes pm-flap{0%,100%{transform:rotate(calc(15deg * var(--amp,1))) translate3d(0,calc(2px * var(--amp,1)),0)}50%{transform:rotate(calc(2deg * var(--amp,1))) translate3d(0,calc(-1.5px * var(--amp,1)),0)}}',
-    '@keyframes pm-flap-l{0%,100%{transform:rotate(calc(-15deg * var(--amp,1))) translate3d(0,calc(2px * var(--amp,1)),0)}50%{transform:rotate(calc(-2deg * var(--amp,1))) translate3d(0,calc(-1.5px * var(--amp,1)),0)}}',
+            On one print a second strip has come unstuck at its free end.
+            Each strip is drawn on its own small canvas, so it can bend ---- */
+    '.pm-tape{position:absolute;z-index:4;pointer-events:none;overflow:visible}',
+    '.pm-tape>canvas{display:block;width:100%;height:100%;pointer-events:none}',
+    '.pm-tape__glue{position:absolute;pointer-events:none;mix-blend-mode:screen;opacity:0}',
+    '.pm-tape__hit{position:absolute;pointer-events:none;background:transparent;-webkit-tap-highlight-color:transparent}',
+    '.pm-tape--loose .pm-tape__hit{pointer-events:auto;cursor:grab;touch-action:none}',
+    '.pm-tape--loose.pm-pull .pm-tape__hit{cursor:grabbing}',
     '.pm-photo-hang{animation:pm-hang-drop 1.15s cubic-bezier(.2,.75,.35,1) both,pm-hang-sway 7.6s 1.15s ease-in-out infinite}',
     '@keyframes pm-hang-drop{0%{transform:rotate(0)}56%{transform:rotate(6.8deg)}80%{transform:rotate(5deg)}100%{transform:rotate(5.6deg)}}',
     '@keyframes pm-hang-sway{0%,100%{transform:rotate(5.6deg)}50%{transform:rotate(4.4deg)}}',
-    '@media (max-width:600px){.pm-tape{width:64px;height:21px;top:8px;right:-10px}}',
-    '@media (prefers-reduced-motion:reduce){.pm-tape__flap{animation:none!important}.pm-photo-hang{animation:none!important}}',
+    '@media (prefers-reduced-motion:reduce){.pm-photo-hang{animation:none!important}.pm-tape>canvas{transition:none!important}}',
     '@media (prefers-reduced-motion:reduce){.pm-u.on path{transition:none}.pm-page{will-change:auto;transform:none!important}.pm-sheet::after{display:none}html.pm-arrive #arrivalSky::after{display:none}}'
   ].join('');
   var style = document.createElement('style');
@@ -510,41 +497,44 @@
      7.  an easter egg: one photograph is only held on by a loose corner
          of tape. Pull the tape and the picture comes unstuck, drops off
          the page and is not seen again until the page is reloaded.
+         Each strip is a little canvas: the part still on the paper is
+         flat, the part in the air is a chain of sixteen pieces that bend,
+         droop and settle, with the sticky side showing at the curl.
      ===================================================================== */
   function tape() {
     var fig = document.querySelector('.spread .photo');
     var plate = fig && fig.querySelector('.plate');
     if (!fig || !plate || document.getElementById('pmTape')) return;
 
-    /* every frame is drawn with a strip of masking tape along its top edge;
-       one print also has a corner of that tape come away from the paper */
-    function strip(side) {
-      var el = document.createElement('span');
-      el.className = 'pm-tape pm-tape--' + side;
-      el.setAttribute('aria-hidden', 'true');
-      var body = document.createElement('span');
-      body.className = 'pm-tape__body';
-      var flap = document.createElement('span');
-      flap.className = 'pm-tape__flap';
-      var hit = document.createElement('span');
-      hit.className = 'pm-tape__hit';
-      el.appendChild(body);
-      el.appendChild(flap);
-      el.appendChild(hit);
-      return el;
-    }
-
-    var loose = strip('r');
-    loose.id = 'pmTape';
-    loose.classList.add('pm-tape--loose');
-    plate.appendChild(loose);
-
-    var state = 0;                 /* 0: taped, 1: hanging by the frame tape, 2: gone */
+    var SEGS = 16;                 /* pieces the strip is cut into       */
+    var GRAV = 4.4;                /* how much the free part droops      */
+    var DAMP = 3.4;                /* how quickly a swing dies away      */
+    var state = 0;                 /* 0 taped, 1 hanging, 2 gone         */
+    var built = [];
     var drag = null;
+    var raf = 0, lastT = 0, running = false, visible = true;
 
-    function line(fallback) {
+    /* one tile of paper fibre, drawn once and reused on every strip */
+    var fibre = (function () {
+      var c = document.createElement('canvas'), s = 56, i;
+      c.width = c.height = s;
+      var g = c.getContext('2d');
+      for (i = 0; i < 210; i++) {
+        var x = Math.random() * s, y = Math.random() * s, a = Math.random() * 6.283;
+        var len = 1.2 + Math.random() * 3.4;
+        g.strokeStyle = (Math.random() < 0.55 ? '255,251,236,' : '152,132,96,') + (0.05 + Math.random() * 0.11).toFixed(2);
+        g.lineWidth = 0.6;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+        g.stroke();
+      }
+      return c;
+    })();
+
+    function line(key, fallback) {
       var L = window.JERRY_LINES || {};
-      var text = L.tape;
+      var text = L[key];
       if (Array.isArray(text)) text = text[0];
       return text || fallback;
     }
@@ -555,85 +545,419 @@
       }
     }
 
-    /* the way a strip's free end points, along the strip itself */
-    function dirOf(el) {
-      var a = turn(el) * Math.PI / 180, k = el.classList.contains('pm-tape--lft') ? -1 : 1;
-      return { x: Math.cos(a) * k, y: Math.sin(a) * k };
+    /* ---------------- one strip ---------------- */
+
+    function make(opt) {
+      var el = document.createElement('span');
+      el.className = 'pm-tape pm-tape--' + opt.kind;
+      el.id = opt.id || '';
+      el.setAttribute('aria-hidden', 'true');
+
+      var cv = document.createElement('canvas');
+      var glue = document.createElement('span');
+      glue.className = 'pm-tape__glue';
+      var hit = document.createElement('span');
+      hit.className = 'pm-tape__hit';
+
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var t = {
+        el: el, cv: cv, g: cv.getContext('2d'), glue: glue, hit: hit, dpr: dpr,
+        A: opt.A, dir: opt.dir, rest: Math.atan2(opt.dir.y, opt.dir.x),
+        L: opt.len, W: opt.wid, n: SEGS,
+        f: opt.peel || 0, target: opt.peel || 0,
+        a: [], v: [], p: [], k: 0, energy: 0,
+        gust: 0, gustLen: 1.6, draftDir: Math.random() < 0.5 ? -1 : 1,
+        loose: !!opt.loose, alive: true, lift: opt.lift || 0.95,
+        tipA: [], tipB: [], edge: []
+      };
+
+      var i;
+      for (i = 0; i < SEGS; i++) {
+        t.a[i] = t.rest;
+        t.v[i] = 0;
+        t.edge[i] = Math.sin(i * 1.9 + Math.random()) * 0.05 + (Math.random() - 0.5) * 0.03;
+      }
+      for (i = 0; i < 4; i++) {
+        t.tipA[i] = (Math.random() - 0.5) * 3.2;
+        t.tipB[i] = (Math.random() - 0.5) * 3.2;
+      }
+
+      /* the box the canvas needs: the strip, plus room to swing */
+      t.bx0 = Math.min(t.A.x, t.A.x + t.dir.x * t.L) - t.W - 12 - t.L * 0.3;
+      t.by0 = Math.min(t.A.y, t.A.y + t.dir.y * t.L) - t.W - 14 - t.L * 0.3;
+      t.bx1 = Math.max(t.A.x, t.A.x + t.dir.x * t.L) + t.W + 14 + t.L * 0.45;
+      t.by1 = Math.max(t.A.y, t.A.y + t.dir.y * t.L) + t.W + 12 + t.L * 0.8;
+      t.bw = t.bx1 - t.bx0;
+      t.bh = t.by1 - t.by0;
+
+      cv.width = Math.round(t.bw * dpr);
+      cv.height = Math.round(t.bh * dpr);
+      el.style.left = t.bx0.toFixed(1) + 'px';
+      el.style.top = t.by0.toFixed(1) + 'px';
+      el.style.width = t.bw.toFixed(1) + 'px';
+      el.style.height = t.bh.toFixed(1) + 'px';
+      glue.style.height = (t.W * 0.88).toFixed(1) + 'px';
+      glue.style.background = 'radial-gradient(120% 100% at 50% 50%,rgba(255,252,240,.5),rgba(255,252,240,.16) 62%,rgba(255,252,240,0))';
+
+      /* the finger-sized patch over the strip: only it takes a pointer */
+      var cx = t.A.x + t.dir.x * t.L * 0.52, cy = t.A.y + t.dir.y * t.L * 0.52;
+      hit.style.left = (cx - t.bx0).toFixed(1) + 'px';
+      hit.style.top = (cy - t.by0).toFixed(1) + 'px';
+      hit.style.width = (t.L * 0.8 + 26).toFixed(1) + 'px';
+      hit.style.height = (t.W + 20).toFixed(1) + 'px';
+      hit.style.transform = 'translate(-50%,-50%) rotate(' + (t.rest * 180 / Math.PI).toFixed(1) + 'deg)';
+
+      el.appendChild(glue);
+      el.appendChild(cv);
+      el.appendChild(hit);
+      plate.appendChild(el);
+      if (t.loose) el.classList.add('pm-tape--loose');
+      el.__t = t;
+      built.push(t);
+
+      settleNow(t);
+      return t;
     }
 
-    /* each strip's own tilt */
-    function turn(el) { return el.classList.contains('pm-tape--mid') ? 0.6 : 37; }
+    /* ---------------- the little bit of physics ---------------- */
 
-    /* how much of the strip has been torn up: 0 stuck, 1 off. It stays where it is left. */
-    function setPeel(el, f) {
-      el._pl = Math.max(0, Math.min(1, f));
-      var d = dirOf(el);
-      el.style.setProperty('--pl', el._pl.toFixed(3));
-      el.style.setProperty('--amp', (1 + el._pl * 1.8).toFixed(3));
-      el.style.transform = 'translate3d(' + (d.x * el._pl * 16).toFixed(1) + 'px,' + (d.y * el._pl * 16).toFixed(1) +
-        'px,0) rotate(' + turn(el).toFixed(1) + 'deg)';
+    function joints(t) {
+      var n = t.n, k = t.k, m = n - k, L = t.L;
+      var front = (1 - t.f) * L, air = L - front;
+      var stuckLen = k ? front / k : 0, airLen = m ? air / m : 0;
+      var x = t.A.x, y = t.A.y, i;
+      t.p[0] = { x: x, y: y };
+      for (i = 0; i < n; i++) {
+        var a = i < k ? t.rest : t.a[i];
+        var len = i < k ? stuckLen : airLen;
+        x += Math.cos(a) * len;
+        y += Math.sin(a) * len;
+        t.p[i + 1] = { x: x, y: y };
+      }
+      t.front = front;
     }
 
-    function paint() {
-      setPeel(drag.el, drag.base + Math.max(0, drag.proj) / drag.full);
+    function physics(t, dt) {
+      var i, n = t.n, L = t.L;
+      if (!drag || drag.t !== t) {
+        t.f += (t.target - t.f) * Math.min(1, dt * 9);
+        if (Math.abs(t.target - t.f) < 0.0015) t.f = t.target;
+      }
+      var front = (1 - t.f) * L;
+      var k = Math.max(0, Math.min(n - 1, Math.floor(front / (L / n) + 0.0001)));
+      t.k = k;
+      var m = n - k;
+
+      var gust = 0;
+      if (t.gust > 0) {
+        t.gust = Math.max(0, t.gust - dt);
+        gust = Math.sin(Math.PI * (1 - t.gust / t.gustLen)) * 5.4 * t.draftDir;
+      }
+
+      for (i = 0; i < k; i++) { t.a[i] = t.rest; t.v[i] = 0; }
+      for (i = k; i < n; i++) {
+        var w = (i - k) / m;
+        var stiff = 5.2 * (k / n + 0.12);      /* the less still stuck, the more it hangs */
+        var acc = (t.rest - (i === k ? t.lift : 0) - t.a[i]) * (i === k ? 20 : stiff);
+        if (i > k) acc -= (t.a[i] - t.a[i - 1]) * 7.5;
+        if (i + 1 < n) acc -= (t.a[i] - t.a[i + 1]) * 7.5;
+        acc += GRAV * Math.cos(t.a[i]) * (0.35 + 0.85 * w);
+        acc += gust * (0.3 + w);
+        t.v[i] = (t.v[i] + acc * dt) * (1 - DAMP * dt * (0.45 + w));
+        t.a[i] += t.v[i] * dt;
+      }
+
+      t.energy = 0;
+      for (i = k; i < n; i++) if (Math.abs(t.v[i]) > t.energy) t.energy = Math.abs(t.v[i]);
+      joints(t);
     }
 
-    function peel(el) {
-      var d = dirOf(el), lift = el.classList.contains('pm-tape--mid') ? -34 : -18;
-      el.style.transition = 'transform .5s ease-out, opacity .5s ease-out';
-      el.style.transform = 'translate3d(' + (d.x * 130).toFixed(1) + 'px,' + (d.y * 130 + lift).toFixed(1) +
-        'px,0) rotate(' + (turn(el) + 14 * (d.x < 0 ? -1 : 1)).toFixed(1) + 'deg)';
+    /* the same pose, worked out in one go: used before the first frame
+       and whenever the reader has asked for less motion */
+    function restPose(t) {
+      var i, n = t.n;
+      var front = (1 - t.f) * t.L;
+      var k = Math.max(0, Math.min(n - 1, Math.floor(front / (t.L / n) + 0.0001)));
+      t.k = k;
+      var m = n - k;
+      for (i = 0; i < n; i++) {
+        var w = m ? (i - k + 1) / (m + 1) : 0;
+        t.a[i] = i < k ? t.rest : t.rest + 0.62 * Math.max(0, w);
+        t.v[i] = 0;
+      }
+      joints(t);
+    }
+
+    function settleNow(t) {
+      if (reduced) { restPose(t); draw(t); return; }
+      for (var i = 0; i < 110; i++) physics(t, 1 / 60);
+      t.gust = 0;
+      draw(t);
+    }
+
+    /* ---------------- drawing ---------------- */
+
+    function sides(t, p, grow) {
+      var n = p.length - 1, Ls = [], Rs = [], i;
+      for (i = 0; i <= n; i++) {
+        var a = p[Math.max(0, i - 1)], b = p[Math.min(n, i + 1)];
+        var tx = b.x - a.x, ty = b.y - a.y;
+        var d = Math.sqrt(tx * tx + ty * ty) || 1;
+        var h = t.W / 2 * (1 + t.edge[i % SEGS]) + grow;
+        Ls.push({ x: p[i].x - ty / d * h, y: p[i].y + tx / d * h });
+        Rs.push({ x: p[i].x + ty / d * h, y: p[i].y - tx / d * h });
+      }
+      return { L: Ls, R: Rs };
+    }
+
+    function tanAt(t, i) {
+      var n = t.n, a = t.p[Math.max(0, i - 1)], b = t.p[Math.min(n, i + 1)];
+      var tx = b.x - a.x, ty = b.y - a.y, d = Math.sqrt(tx * tx + ty * ty) || 1;
+      return { x: tx / d, y: ty / d };
+    }
+
+    /* the cut end of the strip: four small steps across its width */
+    function cap(g, t, s, i, dx, dy, tip) {
+      var A = s.L[i], B = s.R[i], tg = tanAt(t, i), j;
+      for (j = 0; j < 4; j++) {
+        var u = 0.2 + 0.2 * j;
+        g.lineTo(A.x + (B.x - A.x) * u + tg.x * tip[j] + dx, A.y + (B.y - A.y) * u + tg.y * tip[j] + dy);
+      }
+    }
+
+    function outline(g, t, s, i0, i1, dx, dy, capA, capB) {
+      var i;
+      g.beginPath();
+      g.moveTo(s.L[i0].x + dx, s.L[i0].y + dy);
+      for (i = i0 + 1; i <= i1; i++) g.lineTo(s.L[i].x + dx, s.L[i].y + dy);
+      if (capB) cap(g, t, s, i1, dx, dy, t.tipB);
+      for (i = i1; i >= i0; i--) g.lineTo(s.R[i].x + dx, s.R[i].y + dy);
+      if (capA) cap(g, t, s, i0, dx, dy, t.tipA);
+      g.closePath();
+    }
+
+    function draw(t) {
+      var g = t.g, d = t.dpr, n = t.n, k = t.k, s, i;
+      g.setTransform(d, 0, 0, d, -t.bx0 * d, -t.by0 * d);
+      g.clearRect(t.bx0, t.by0, t.bw + 2, t.bh + 2);
+
+      var base = sides(t, t.p, 0);
+      var soft = sides(t, t.p, 5.5);
+      var mid = sides(t, t.p, 2.4);
+
+      /* shadow: tight under the part lying on the paper, softer and
+         further out under the part standing up off it */
+      g.fillStyle = 'rgba(48,32,16,.24)';
+      outline(g, t, base, 0, n, 1.3, 2.1, true, true);
+      g.fill();
+      if (k < n) {
+        g.fillStyle = 'rgba(48,32,16,.11)';
+        outline(g, t, soft, k, n, 6, 9, false, true);
+        g.fill();
+        g.fillStyle = 'rgba(48,32,16,.12)';
+        outline(g, t, mid, k, n, 3, 4.6, false, true);
+        g.fill();
+      }
+
+      /* the tape itself: warm, a little translucent */
+      g.fillStyle = 'rgba(229,215,171,.78)';
+      outline(g, t, base, 0, n, 0, 0, true, true);
+      g.fill();
+
+      /* the light across its width: a shade darker at both edges */
+      var nx = -t.dir.y, ny = t.dir.x;
+      var grd = g.createLinearGradient(t.A.x + nx * t.W, t.A.y + ny * t.W, t.A.x - nx * t.W, t.A.y - ny * t.W);
+      grd.addColorStop(0, 'rgba(100,80,46,.17)');
+      grd.addColorStop(0.38, 'rgba(255,252,238,.10)');
+      grd.addColorStop(1, 'rgba(92,72,40,.14)');
+      g.fillStyle = grd;
+      outline(g, t, base, 0, n, 0, 0, true, true);
+      g.fill();
+
+      /* where it lifts off the paper it curls, so the sticky side shows:
+         a paler, glossier band just past the fold */
+      if (k < n) {
+        var top = Math.min(n, k + 4);
+        for (i = k; i < top; i++) {
+          var f = 1 - (i - k) / 4;
+          g.fillStyle = 'rgba(253,247,224,' + (0.85 * f).toFixed(2) + ')';
+          g.beginPath();
+          g.moveTo(base.L[i].x, base.L[i].y);
+          g.lineTo(base.L[i + 1].x, base.L[i + 1].y);
+          g.lineTo(base.R[i + 1].x, base.R[i + 1].y);
+          g.lineTo(base.R[i].x, base.R[i].y);
+          g.closePath();
+          g.fill();
+        }
+        g.strokeStyle = 'rgba(255,253,242,.66)';
+        g.lineWidth = 1.3;
+        g.beginPath();
+        g.moveTo(base.L[k].x, base.L[k].y);
+        g.lineTo(base.R[k].x, base.R[k].y);
+        g.stroke();
+        /* and the soft line of shadow where the fold lifts away */
+        g.strokeStyle = 'rgba(74,54,26,.16)';
+        g.lineWidth = 2.4;
+        g.beginPath();
+        g.moveTo(base.L[Math.min(n, k + 1)].x, base.L[Math.min(n, k + 1)].y);
+        g.lineTo(base.R[Math.min(n, k + 1)].x, base.R[Math.min(n, k + 1)].y);
+        g.stroke();
+      }
+
+      /* the fine fibre of masking tape */
+      if (!t.pat) t.pat = g.createPattern(fibre, 'repeat');
+      if (t.pat) {
+        g.save();
+        g.globalAlpha = 0.24;
+        g.fillStyle = t.pat;
+        outline(g, t, base, 0, n, 0, 0, true, true);
+        g.fill();
+        g.restore();
+      }
+
+      /* one faint crease across it, and the soft edge where it is thick */
+      var c = Math.round(n * 0.44);
+      g.strokeStyle = 'rgba(120,98,60,.15)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(base.L[c].x + 1, base.L[c].y + 1);
+      g.lineTo(base.R[c].x - 2, base.R[c].y - 1);
+      g.stroke();
+
+      g.strokeStyle = 'rgba(116,94,58,.26)';
+      g.lineWidth = 0.9;
+      outline(g, t, base, 0, n, 0, 0, true, true);
+      g.stroke();
+
+      /* the pale mark the glue left on the paper, now the tape has moved on */
+      var air = t.L - t.front;
+      if (air > 5) {
+        var gx = t.A.x + t.dir.x * (t.front + air / 2), gy = t.A.y + t.dir.y * (t.front + air / 2);
+        t.glue.style.left = (gx - t.bx0).toFixed(1) + 'px';
+        t.glue.style.top = (gy - t.by0).toFixed(1) + 'px';
+        t.glue.style.width = air.toFixed(1) + 'px';
+        t.glue.style.transform = 'translate(-50%,-50%) rotate(' + (t.rest * 180 / Math.PI).toFixed(1) + 'deg)';
+        t.glue.style.opacity = Math.min(0.32, air / t.L * 0.55).toFixed(3);
+      } else {
+        t.glue.style.opacity = '0';
+      }
+    }
+
+    /* ---------------- the loop: only while it is moving ---------------- */
+
+    function step(now) {
+      raf = 0;
+      if (!running) return;
+      if (document.hidden || !visible || state === 2) { running = false; lastT = 0; return; }
+      var dt = lastT ? Math.min(0.034, (now - lastT) / 1000) : 1 / 60;
+      lastT = now;
+      var live = false;
+      built.forEach(function (t) {
+        if (!t.alive) return;
+        physics(t, dt);
+        draw(t);
+        if (t.energy > 0.025 || t.gust > 0 || Math.abs(t.f - t.target) > 0.002) live = true;
+      });
+      if (live && !reduced) { raf = requestAnimationFrame(step); return; }
+      running = false;
+      lastT = 0;
+      schedule();
+    }
+
+    function wake(gust) {
+      if (reduced || state === 2 || !visible) return;
+      if (gust) built.forEach(function (t) {
+        if (!t.alive) return;
+        t.gust = t.gustLen;
+        t.draftDir = Math.random() < 0.5 ? -1 : 1;
+      });
+      if (running) return;
+      running = true;
+      lastT = 0;
+      raf = requestAnimationFrame(step);
+    }
+
+    function schedule() {
+      clearTimeout(schedule.id);
+      if (reduced || state === 2 || !visible) return;
+      schedule.id = setTimeout(function () { wake(1); }, 2600 + Math.random() * 4200);
+    }
+
+    function stop() {
+      running = false;
+      lastT = 0;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      clearTimeout(schedule.id);
+    }
+
+    /* ---------------- taking it off ---------------- */
+
+    function fling(el, vertical) {
+      var t = el.__t;
+      if (reduced) { el.style.display = 'none'; el.__t.alive = false; return; }
+      el.__t.alive = false;
+      el.style.transition = 'transform .6s cubic-bezier(.25,.6,.3,1), opacity .55s ease-out';
+      el.style.transform = 'translate3d(' + (t.dir.x * 110).toFixed(1) + 'px,' +
+        (t.dir.y * 110 - vertical).toFixed(1) + 'px,0) rotate(' + (vertical > 0 ? -24 : 14) + 'deg)';
       el.style.opacity = '0';
-      window.setTimeout(function () { el.style.display = 'none'; }, 520);
-    }
-
-    function stick(el) {
-      el.style.transition = 'transform .5s cubic-bezier(.3,1.4,.5,1)';
-      el.style.transform = '';
-      window.setTimeout(function () { el.style.transition = ''; }, 530);
+      window.setTimeout(function () { el.style.display = 'none'; }, 620);
     }
 
     function release(el, kind) {
       drag = null;
       el.classList.remove('pm-pull');
       el.classList.remove('pm-tape--loose');
-      peel(el);
+      fling(el, kind === 'loose' ? 46 : 30);
       if (kind === 'loose') hang(); else fall();
     }
 
     function hang() {
       if (state !== 0) return;
       state = 1;
-      speak(line('Woah.'));
+      speak(line('tape', 'Woah.'));
 
-      /* the frame's own tape now carries the print: lay the same strip over
-         it. It is stuck for a few seconds, then one end lifts and sways */
-      var other = strip('mid');
-      if (Math.random() < 0.5) other.classList.add('pm-tape--lft');
-      plate.appendChild(other);
-      wire(other, 'other');
+      /* the frame's own tape carries the print now, so lay the same strip
+         over it. It holds for a moment, then one end lifts and sways */
+      var w = plate.offsetWidth, h = plate.offsetHeight;
+      var wid = Math.max(14, Math.min(26, h * 0.021));      /* the strip the frame already has */
+      var len = Math.max(46, w * 0.18);
+      var leftFree = Math.random() < 0.5;
+      var midT = make({
+        kind: 'mid' + (leftFree ? ' pm-tape--lft' : ''),
+        len: len, wid: wid, peel: 0, lift: 1.15,
+        dir: leftFree ? { x: -1, y: 0.011 } : { x: 1, y: 0.011 },
+        A: leftFree
+          ? { x: w * 0.41 + len, y: h * 0.033 }
+          : { x: w * 0.41, y: h * 0.033 }
+      });
+      wire(midT, 'other');
 
-      var fr = fig.getBoundingClientRect(), tr = other.getBoundingClientRect();
-      var ox = (tr.left + tr.width * 0.5) - fr.left;
-      var oy = (tr.top + tr.height * 0.55) - fr.top;
+      var ox = plate.offsetLeft + w * 0.41 + len * 0.5;
+      var oy = plate.offsetTop + h * 0.033;
       fig.style.transformOrigin = ox.toFixed(1) + 'px ' + oy.toFixed(1) + 'px';
       if (reduced) fig.style.transform = 'rotate(5.6deg)';
       else fig.classList.add('pm-photo-hang');
 
       window.setTimeout(function () {
         if (state !== 1) return;
-        other.classList.add('pm-tape--loose');          /* its free end lifts */
-        giveWay(other);
+        midT.loose = true;
+        midT.el.classList.add('pm-tape--loose');
+        midT.target = 0.52;          /* it comes away a good third of the way, and curls */
+        wake(1);
+        giveWay(midT);
       }, reduced ? 1500 : 2800 + Math.random() * 3200);
     }
 
-    function giveWay(other) {
+    function giveWay(t) {
       if (reduced) return;
       if (Math.random() > 0.55) return;          /* sometimes it just hangs there */
       window.setTimeout(function () {
-        if (state !== 1) return;
-        other.classList.remove('pm-tape--loose');
-        peel(other);
+        if (state !== 1 || !t.alive) return;
+        t.alive = false;
+        t.loose = false;
+        t.el.classList.remove('pm-tape--loose');
+        fling(t.el, 30);
         fall();
       }, 6000 + Math.random() * 8000);
     }
@@ -641,7 +965,8 @@
     function fall() {
       if (state === 2) return;
       state = 2;
-      speak(window.jerryLine ? window.jerryLine('tapeFall', 'Woah!') : 'Woah!');
+      stop();
+      speak(line('tapeFall', 'Woah!'));
       [].forEach.call(plate.querySelectorAll('.pm-tape'), function (t) {
         if (t.style.display !== 'none') {
           t.style.transition = 'opacity .4s ease';
@@ -656,7 +981,7 @@
       fig.style.transition = 'none';
       fig.style.willChange = 'transform, opacity';
       var t0 = 0, x = 0, y = 0, vx = 8, vy = -40, rot = 5.6;
-      function step(now) {
+      function fly(now) {
         if (!t0) t0 = now;
         var dt = Math.min(0.05, (now - t0) / 1000);
         t0 = now;
@@ -666,10 +991,10 @@
         rot += 22 * dt;
         fig.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) rotate(' + rot.toFixed(1) + 'deg)';
         fig.style.opacity = String(Math.max(0, 1 - Math.max(0, y - 90) / 620));
-        if (y < window.innerHeight + 900) { requestAnimationFrame(step); return; }
+        if (y < window.innerHeight + 900) { requestAnimationFrame(fly); return; }
         hide();
       }
-      requestAnimationFrame(step);
+      requestAnimationFrame(fly);
     }
 
     function hide() {
@@ -679,37 +1004,89 @@
       [].forEach.call(plate.querySelectorAll('.pm-tape'), function (t) { t.style.display = 'none'; });
     }
 
-    function wire(el, kind) {
+    /* ---------------- the pointer ---------------- */
+
+    function wire(t, kind) {
+      var el = t.el;
+
       el.addEventListener('pointerdown', function (e) {
-        if (state === 2 || (kind === 'loose' && state !== 0)) return;
-        if (!el.classList.contains('pm-tape--loose')) return;
-        var out = dirOf(el);
-        drag = { el: el, id: e.pointerId, x: e.clientX, y: e.clientY, ox: out.x, oy: out.y, proj: 0, base: el._pl || 0, full: kind === 'loose' ? 80 : 60 };
+        if (state === 2 || !t.loose || drag) return;
+        if (kind === 'loose' && state !== 0) return;
+        drag = { t: t, id: e.pointerId, x: e.clientX, y: e.clientY, base: t.f };
         el.classList.add('pm-pull');
-        el.style.transition = 'none';
         try { el.setPointerCapture(e.pointerId); } catch (err) { }
+        wake(0);
         if (e.cancelable) e.preventDefault();
       });
 
       el.addEventListener('pointermove', function (e) {
-        if (!drag || drag.el !== el || e.pointerId !== drag.id) return;
+        if (!drag || drag.t !== t || e.pointerId !== drag.id) return;
         var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        drag.proj = dx * drag.ox + dy * drag.oy;   /* only the way its free end points */
-        paint();
-        if (el._pl >= 1) release(el, kind);
+        var proj = dx * t.dir.x + dy * t.dir.y;        /* only the way its free end points */
+        t.f = Math.max(0, Math.min(1, drag.base + proj / t.L));
+        t.target = t.f;
+        if (reduced) { restPose(t); draw(t); } else { physics(t, 1 / 60); draw(t); }
+        if (t.f >= 1) release(el, kind);
       });
 
       function done() {
-        if (!drag || drag.el !== el) return;
+        if (!drag || drag.t !== t) return;
         drag = null;
         el.classList.remove('pm-pull');
+        /* let go halfway and it springs back a little, and stays there */
+        t.target = Math.max(kind === 'loose' ? 0.4 : 0, t.f - 0.035);
+        if (reduced) { t.f = t.target; restPose(t); draw(t); }
+        wake(0);
       }
 
       el.addEventListener('pointerup', done);
       el.addEventListener('pointercancel', done);
     }
 
-    wire(loose, 'loose');
+    /* ---------------- build, and rebuild if the page is resized --------- */
+
+    var w0 = 0, h0 = 0;
+
+    function boot() {
+      stop();
+      built.forEach(function (t) { if (t.el.parentNode) t.el.parentNode.removeChild(t.el); });
+      built = [];
+      drag = null;
+      var w = plate.offsetWidth, h = plate.offsetHeight;
+      if (!w) return;
+      w0 = w; h0 = h;
+
+      var len = Math.max(66, Math.min(88, w * 0.128));
+      var wid = Math.max(20, Math.min(26, w * 0.039));
+      var ang = 37 * Math.PI / 180;
+      var corner = make({
+        kind: 'r', id: 'pmTape', loose: true, peel: 0.4,
+        len: len, wid: wid,
+        dir: { x: Math.cos(ang), y: Math.sin(ang) },
+        A: { x: w * (w < 600 ? 0.855 : 0.9), y: h * 0.05 }
+      });
+      wire(corner, 'loose');
+      if (reduced) draw(corner); else schedule();
+    }
+
+    if ('IntersectionObserver' in window && !reduced) {
+      new IntersectionObserver(function (es) {
+        visible = es[0].isIntersecting;
+        if (visible) wake(0); else stop();
+      }, { threshold: 0 }).observe(plate);
+    }
+
+    var rz = 0;
+    window.addEventListener('resize', function () {
+      clearTimeout(rz);
+      rz = setTimeout(function () {
+        if (state !== 0) return;
+        if (Math.abs(plate.offsetWidth - w0) < 2 && Math.abs(plate.offsetHeight - h0) < 2) return;
+        boot();
+      }, 260);
+    }, { passive: true });
+
+    boot();
   }
 
   /* ---------- go ---------- */
