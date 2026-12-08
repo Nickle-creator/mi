@@ -450,7 +450,7 @@
     curious: { face: 'o  o', color: false, trick: 'pulseCascade', follow: 'ruffle' },
     sunglasses: { face: '', color: true, trick: 'corkscrew', follow: 'flash' },
     wave: { face: 'o/', color: false, trick: 'ruffle', follow: 'pulseWave' },
-    dreamy: { face: '♡  ♡', color: true, trick: 'hearts', follow: 'bellBloom' }
+    dreamy: { face: '*  *', color: true, trick: 'hearts', follow: 'bellBloom' }
   };
   let mood = 'idle', targetMood = 'idle', moodMix = 0;
   let fastScrolling = false, scrollSettleTimer = 0, moodSettleTimer = 0;
