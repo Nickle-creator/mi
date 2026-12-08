@@ -76,14 +76,14 @@
   const SPECIES = [
     {
       id: 'minnow', tone: 'teal', accent: 'bone',
-      font: 9, size: [0.75, 1.3], speed: [44, 62],
+      font: 12, size: [0.75, 1.3], speed: [44, 62],
       wave: { count: 1.2, speed: 2.1 }, glow: 0,
       patterns: ['plain', 'striped'],
       frames: [['<*>'], ['<*~'], ['~*>']]
     },
     {
       id: 'sardine', tone: 'slate', accent: 'bone',
-      font: 10.5, size: [0.78, 1.15], speed: [48, 68],
+      font: 14, size: [0.78, 1.15], speed: [48, 68],
       wave: { count: 1.7, speed: 2.3 }, glow: 0,
       patterns: ['plain', 'striped', 'belly'],
       frames: [
@@ -94,7 +94,7 @@
     },
     {
       id: 'goldfish', tone: 'amber', accent: 'gold',
-      font: 12.5, size: [0.82, 1.2], speed: [28, 42],
+      font: 16, size: [0.82, 1.2], speed: [28, 42],
       wave: { count: 1.4, speed: 1.9 }, glow: 0,
       patterns: ['plain', 'belly'],
       frames: [
@@ -105,7 +105,7 @@
     },
     {
       id: 'koi', tone: 'gold', accent: 'bone',
-      font: 13.5, size: [0.9, 1.35], speed: [20, 30],
+      font: 17.5, size: [0.9, 1.35], speed: [20, 30],
       wave: { count: 1.1, speed: 1.7 }, glow: 0,
       patterns: ['belly', 'spotted'],
       frames: [
@@ -116,7 +116,7 @@
     },
     {
       id: 'lanternfish', tone: 'teal', accent: 'jade',
-      font: 10.5, size: [0.8, 1.1], speed: [26, 38],
+      font: 14, size: [0.8, 1.1], speed: [26, 38],
       wave: { count: 1.9, speed: 2.5 }, glow: 1,
       patterns: ['plain', 'spotted'],
       frames: [
@@ -127,14 +127,14 @@
     },
     {
       id: 'ribbonfish', tone: 'amber', accent: 'gold',
-      font: 11, size: [0.85, 1.15], speed: [34, 48],
+      font: 14.5, size: [0.85, 1.15], speed: [34, 48],
       wave: { count: 2.4, speed: 2.6 }, glow: 0,
       patterns: ['plain'],
       frames: [ribbon(0), ribbon(1.6), ribbon(3.2)]
     },
     {
       id: 'whale', tone: 'slate', accent: 'bone',
-      font: 14, size: [1.35, 1.85], speed: [12, 18],
+      font: 18, size: [1.35, 1.85], speed: [12, 18],
       wave: { count: 0.9, speed: 1.3 }, glow: 0.18,
       patterns: ['plain', 'belly'],
       frames: [
@@ -204,6 +204,7 @@
 
   let width = 0, height = 0, dpr = 1;
   let maxFish = 40;
+  let viewScale = 1;
   let schools = [];
   let bubbles = [];
   let queue = [];
@@ -265,6 +266,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     canvasHasInk = false;
     maxFish = width < 720 ? 18 : 40;
+    viewScale = clamp(width / 1280, 0.68, 1.15);
     if (countFish() > maxFish) {
       // trim the extras rather than leaving the cap broken after a rotate
       let excess = countFish() - maxFish;
@@ -294,7 +296,7 @@
       size,
       baseSpeed: rollSpeed(sp, size),
       depth,
-      alpha: (0.68 + depth * 0.08) * (sp.id === 'whale' ? 0.95 : 1) * (0.92 + Math.random() * 0.14),
+      alpha: (0.74 + depth * 0.07) * (sp.id === 'whale' ? 0.95 : 1) * (0.92 + Math.random() * 0.14),
       phase: random(0, TAU),
       wobbleAmp: random(1.8, 4.6) * (1.2 - depth * 0.12),
       wobbleFreq: random(0.5, 1.1) * (personality === 'curious' ? 1.15 : 1),
@@ -387,7 +389,7 @@
     let back = 0;
     members.forEach((m, i) => {
       const size = m.size || rollSize(m.sp);
-      const w = m.sp.cols * m.sp.font * size * 0.615;
+      const w = m.sp.cols * m.sp.font * size * viewScale * 0.615;
       back += w * 0.9 + 14;
       const yOffset = members.length === 1 ? 0 : (i - (members.length - 1) / 2) * spread;
       const fish = makeFish(m.sp, now, dir, leadX + (dir > 0 ? -back : back), lane + yOffset, size, m.depth, yOffset);
@@ -478,10 +480,10 @@
         fish.bubbleAt = now + random(2400, 7000);
         if (bubbles.length < 14 && fish.sp.id !== 'minnow' && fish.sp.id !== 'sardine' && !fish.turning) {
           bubbles.push({
-            x: fish.x - fish.direction * fish.sp.cols * fish.sp.font * fish.size * 0.5,
+            x: fish.x - fish.direction * fish.sp.cols * fish.sp.font * fish.size * viewScale * 0.5,
             y: fish.y + random(-8, 8),
             glyph: Math.random() < 0.55 ? 'o' : '.',
-            size: fish.size * fish.sp.font * 0.72,
+            size: fish.size * fish.sp.font * viewScale * 0.72,
             age: 0,
             life: random(1.3, 2.3),
             drift: random(-6, 6)
@@ -513,7 +515,7 @@
 
   function drawFish(fish, now) {
     const sp = fish.sp;
-    const fs = sp.font * fish.size;
+    const fs = sp.font * fish.size * viewScale;
     const adv = fs * 0.615;
     const lh = fs * 1.06;
     const rows = sp.frames[fish.frameIndex];
@@ -618,7 +620,7 @@
     if (!jelly) return;
     for (let i = 0; i < school.fishes.length; i++) {
       const fish = school.fishes[i];
-      const cx = fish.x + fish.direction * fish.sp.cols * fish.sp.font * fish.size * 0.3;
+      const cx = fish.x + fish.direction * fish.sp.cols * fish.sp.font * fish.size * viewScale * 0.3;
       const cy = fish.y;
       if (Math.hypot(jelly.x - cx, jelly.y - cy) < jellyReactionRange) {
         school.startle = now;
@@ -671,7 +673,7 @@
       stepSchool(school, dt, now);
       for (let i = school.fishes.length - 1; i >= 0; i--) {
         const fish = school.fishes[i];
-        const w = fish.sp.cols * fish.sp.font * fish.size * 0.615;
+        const w = fish.sp.cols * fish.sp.font * fish.size * viewScale * 0.615;
         if (fish.direction > 0 ? fish.x - w > width + 120 : fish.x + w < -120) {
           school.fishes.splice(i, 1);
         }
