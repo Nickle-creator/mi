@@ -17,41 +17,41 @@
      f fin, a accent (bright, non-eye), g glow core */
   const SPECIES = [
     { name:'minnow', paletteIndex:0, glow:false, speed:1.0,
-      grid:[' t ##  ','tt###  ',' t ##  '],
-      fins:[{x:2,y:-1},{x:3,y:-1}], finAmp:1 },
+      grid:['    t###   ','   tt####  ','  ttt##### ','   tt####  ','    t###   '],
+      fins:[{x:3,y:-1},{x:4,y:-1}], finAmp:1 },
     { name:'sardine', paletteIndex:0, glow:false, speed:1.05,
-      grid:[' t ### ','ttssss ',' t ### '],
-      fins:[{x:2,y:-1},{x:3,y:-1}], finAmp:1 },
+      grid:['    t####  ','   tt####  ','  tttssss  ','   tt####  ','    t####  '],
+      fins:[{x:3,y:-1},{x:4,y:-1}], finAmp:1 },
     { name:'goldfish', paletteIndex:0, glow:true, speed:0.85,
-      grid:['   t####  ','  tt##### ',' ttt######','  tt##### ','   t####  '],
-      fins:[{x:4,y:-1},{x:5,y:-1},{x:6,y:1}], finAmp:2 },
+      grid:['      t#####      ','     tt######     ','    ttt#bbb####   ','     tt######     ','      t#####      ','       t##        '],
+      fins:[{x:5,y:-1},{x:6,y:-1},{x:7,y:1}], finAmp:2 },
     { name:'koi', paletteIndex:0, glow:true, speed:0.78,
-      grid:['   t#####  ','  tt###### ',' ttt#s#### ','  tt###### ','   t#####  '],
+      grid:['    t######    ','   tt#######   ','  ttt#o##o###  ','   tt#######   ','    t######    '],
       fins:[{x:4,y:-1},{x:5,y:-1},{x:6,y:1}], finAmp:2 },
     { name:'lanternfish', paletteIndex:1, glow:true, speed:0.9,
-      grid:['       a   ','    t####  ','   tt##### ','  ttt######','   tt##### ','    t####  '],
+      grid:['          a    ','       t####   ','      tt#####  ','     ttt###### ','      tt#####  ','       t####   '],
       fins:[{x:4,y:-1},{x:5,y:-1}], finAmp:1 },
     { name:'ribbonfish', paletteIndex:1, glow:false, speed:1.15,
-      grid:[' ttt##########','tttt##########',' ttt##########'],
-      fins:[{x:5,y:-1},{x:8,y:-1}], finAmp:1 },
+      grid:[' ttt################','tttt################',' ttt################'],
+      fins:[{x:5,y:-1},{x:9,y:-1},{x:13,y:-1}], finAmp:1 },
     { name:'whale', paletteIndex:1, glow:true, speed:0.55,
-      grid:['      t########   ','     tt########## ','    ttt############','     tt########## ','      t########   '],
-      fins:[{x:6,y:-2},{x:8,y:-2}], finAmp:2 },
+      grid:['        t##########        ','       tt############      ','      ttt##############    ','       tt############      ','        t##########        '],
+      fins:[{x:7,y:-2},{x:9,y:-2}], finAmp:2 },
     { name:'shark', paletteIndex:1, glow:false, speed:1.2,
-      grid:['     t#####  ','    tt###### ',' ttt#########','    tt###### ','     t#####  '],
+      grid:['       t######  ','      tt####### ',' tttt##########','      tt####### ','       t######  '],
       fins:[{x:3,y:-2},{x:4,y:-2}], finAmp:1 },
     { name:'manta', paletteIndex:1, glow:true, speed:0.7,
-      grid:['  ########  ',' ########## ','############',' ########## ','  ########  '],
-      fins:[{x:2,y:1},{x:9,y:1},{x:2,y:-1},{x:9,y:-1}], finAmp:2 },
+      grid:['      ########      ','    ############    ','  ################  ','    ############    ','      ########      ','        t##         '],
+      fins:[{x:3,y:1},{x:14,y:1},{x:3,y:-1},{x:14,y:-1}], finAmp:2 },
     { name:'seahorse', paletteIndex:0, glow:true, speed:0.6,
-      grid:['   ###  ','  ##### ','  ##    ','  ###   ','   ##   ','   ###  ','  ##### '],
+      grid:['   ####  ','  #####  ','  ##     ','  ###    ','   ##    ','   ###   ','  #####  ','  #####  ','   ###   '],
       fins:[{x:3,y:-1}], finAmp:1 },
     { name:'eel', paletteIndex:1, glow:true, speed:0.95,
-      grid:[' ttt############','tttt############'],
-      fins:[{x:4,y:-1},{x:9,y:-1}], finAmp:1 },
+      grid:[' ttt##############','tttt##############'],
+      fins:[{x:4,y:-1},{x:9,y:-1},{x:14,y:-1}], finAmp:1 },
     { name:'octopus', paletteIndex:1, glow:true, speed:0.65,
-      grid:['  ####  ',' ###### ','########',' ##  ## ',' #    # '],
-      fins:[{x:1,y:1},{x:6,y:1}], finAmp:1 }
+      grid:['   ######   ','  ########  ',' ########## ',' ##  ##  ## ',' #    #    #'],
+      fins:[{x:1,y:1},{x:8,y:1}], finAmp:1 }
   ];
 
   const GLOW_MODES = ['steady', 'pulse', 'flicker', 'sweep', 'neon'];
@@ -138,7 +138,7 @@
   }
 
   function rollSize() {
-    return Math.exp(random(Math.log(0.5), Math.log(2.0)));
+    return Math.exp(random(Math.log(0.7), Math.log(2.4)));
   }
 
   function rollLook(size, paletteIndex) {
@@ -179,7 +179,7 @@
         : width + random(44, 120) + i * 24 * size;
       const speed = baseSpeed * random(0.87, 1.16) * (1.12 - 0.22 * clamp((size - 0.5) / 1.5, 0, 1)) * sp.speed;
       const dims = gridDims(sp);
-      const dot = Math.max(1, Math.round(2 * size));
+      const dot = Math.max(2, Math.round(3 * size));
       school.fishes.push({
         species: sp, direction, size, speed, dot,
         look: rollLook(size, i === accentFish ? 1 : 0),
