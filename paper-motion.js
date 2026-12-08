@@ -767,9 +767,11 @@
 
       /* shadow: tight under the part lying on the paper, softer and
          further out under the part standing up off it */
-      g.fillStyle = 'rgba(48,32,16,.24)';
-      outline(g, t, base, 0, n, 1.3, 2.1, false, true);
-      g.fill();
+      if (k > 0) {
+        g.fillStyle = 'rgba(48,32,16,.20)';
+        outline(g, t, base, 0, k, 1.0, 1.5, false, true);
+        g.fill();
+      }
       if (k < n) {
         g.fillStyle = 'rgba(48,32,16,.11)';
         outline(g, t, soft, k, n, 6, 9, false, true);
@@ -969,7 +971,7 @@
       var leftFree = Math.random() < 0.5;
       var midT = make({
         kind: 'mid' + (leftFree ? ' pm-tape--lft' : ''),
-        len: len, wid: wid, peel: 0, lift: 1.15,
+        len: len, wid: wid, peel: 0.3, lift: 1.15, loose: true,
         dir: leftFree ? { x: -1, y: 0.011 } : { x: 1, y: 0.011 },
         A: leftFree
           ? { x: w * 0.41 + len, y: h * 0.033 }
@@ -1079,7 +1081,7 @@
         drag = null;
         el.classList.remove('pm-pull');
         /* let go halfway and it springs back a little, and stays there */
-        t.target = Math.max(kind === 'loose' ? 0.4 : 0, t.f - 0.035);
+        t.target = Math.max(kind === 'loose' ? 0.22 : 0, t.f - 0.035);
         if (reduced) { t.f = t.target; restPose(t); draw(t); }
         wake(0);
       }
@@ -1105,7 +1107,7 @@
       var wid = Math.max(20, Math.min(26, w * 0.039));
       var ang = 37 * Math.PI / 180;
       var corner = make({
-        kind: 'r', id: 'pmTape', loose: true, peel: 0.4,
+        kind: 'r', id: 'pmTape', loose: true, peel: 0.22,
         len: len, wid: wid,
         dir: { x: Math.cos(ang), y: Math.sin(ang) },
         A: { x: w * (w < 600 ? 0.855 : 0.9), y: h * 0.05 }
