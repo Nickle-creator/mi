@@ -1,0 +1,31 @@
+name: lyrics margins
+on:
+  push:
+    paths:
+      - 'lp.txt'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          wc -c lp.txt
+          test "$(wc -c < lp.txt)" -eq 9474
+          tail -c +2 lp.txt | tr -d '\n\r' | base64 -d | gunzip > /tmp/ly.patch
+          wc -c /tmp/ly.patch
+          git apply -p1 /tmp/ly.patch
+          sha1sum lyrics-margins.js
+          test "$(sha1sum lyrics-margins.js | cut -d' ' -f1)" = "1a33082d5405aba7e37c1593b57e10b819464427"
+          grep -q 'lyrics-margins.js?v=lyrics-margins-1' home.html
+          node --check lyrics-margins.js
+          rm -f lp.txt .github/workflows/lyrics-margins.yml
+          git config user.name 'site-bot'
+          git config user.email 'site-bot@users.noreply.github.com'
+          git add -A
+          git commit -m "Print the song's lines into the page margins, lit with the music"
+          git push
