@@ -2,27 +2,59 @@
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   /* ------------------------------------------------------------------
-     ASCII fish schools — every fish rolls its own:
-       • colour   (full-spectrum hue, saturation, lightness, per-letter gradient)
-       • size     (tiny minnows up to big slow cruisers)
-       • glow     (steady / pulse / flicker / sweep / eye-lure / neon)
+     Pixel/dot-art fish schools — every creature is drawn as small
+     filled squares on the canvas (no font, no fillText). Each species
+     has its own silhouette, internal detail (stripes, spots, belly,
+     fins, tail) and a flapping fin across the frame cycle.
   ------------------------------------------------------------------- */
 
-  const species = [
-    { frames: [['  /\\   ', '<((o))>', '  \\/   '], ['  ><   ', '<((o))>', '  ><   ']] },
-    { frames: [[' .---. ', '<( o )>', ' `---\' '], ['  ><   ', '<( o )>', '  ><   ']] },
-    { frames: [['><(((o>'], ['><((o)>']] },
-    { frames: [['  /\\  ', '><(O)>', '  \\/  '], ['  ><  ', '><(O)>', '  ><  ']] },
-    { frames: [['  .-^^-. ', '<{{(o)}}>', '  `-vv-\' '], ['   ><   ', '<{{(o)}}>', '   ><   ']] },
-    // new shapes for extra variety
-    { frames: [['><>'], ['><>']] },
-    { frames: [['<o)))><'], ['<o))><']] },
-    { frames: [[' _/\\_  ', '<(@_@)>', '  \\/   '], [' _><_  ', '<(@_@)>', '  ><   ']] },
-    { frames: [['  ,-~~-, ', '<{ (O) }>', "  `-~~-' "], ['   ~~~~  ', '<{ (O) }>', '   ~~~~  ']] }
+  /* colour palette indices: 0 = gold, 1 = teal (matches existing) */
+  const NIGHT_COLORS = [[232, 199, 102], [145, 202, 209]];
+  const PAPER_COLORS = [[41, 32, 27], [44, 74, 134]];
+
+  /* a species: grid rows of chars, fin dots with flap, glow flag */
+  /* char legend: . space, # body, s stripe, b belly, t tail,
+     f fin, a accent (bright, non-eye), g glow core */
+  const SPECIES = [
+    { name:'minnow', paletteIndex:0, glow:false, speed:1.0,
+      grid:[' t ##  ','tt###  ',' t ##  '],
+      fins:[{x:2,y:-1},{x:3,y:-1}], finAmp:1 },
+    { name:'sardine', paletteIndex:0, glow:false, speed:1.05,
+      grid:[' t ### ','ttssss ',' t ### '],
+      fins:[{x:2,y:-1},{x:3,y:-1}], finAmp:1 },
+    { name:'goldfish', paletteIndex:0, glow:true, speed:0.85,
+      grid:['   t####  ','  tt##### ',' ttt######','  tt##### ','   t####  '],
+      fins:[{x:4,y:-1},{x:5,y:-1},{x:6,y:1}], finAmp:2 },
+    { name:'koi', paletteIndex:0, glow:true, speed:0.78,
+      grid:['   t#####  ','  tt###### ',' ttt#s#### ','  tt###### ','   t#####  '],
+      fins:[{x:4,y:-1},{x:5,y:-1},{x:6,y:1}], finAmp:2 },
+    { name:'lanternfish', paletteIndex:1, glow:true, speed:0.9,
+      grid:['       a   ','    t####  ','   tt##### ','  ttt######','   tt##### ','    t####  '],
+      fins:[{x:4,y:-1},{x:5,y:-1}], finAmp:1 },
+    { name:'ribbonfish', paletteIndex:1, glow:false, speed:1.15,
+      grid:[' ttt##########','tttt##########',' ttt##########'],
+      fins:[{x:5,y:-1},{x:8,y:-1}], finAmp:1 },
+    { name:'whale', paletteIndex:1, glow:true, speed:0.55,
+      grid:['      t########   ','     tt########## ','    ttt############','     tt########## ','      t########   '],
+      fins:[{x:6,y:-2},{x:8,y:-2}], finAmp:2 },
+    { name:'shark', paletteIndex:1, glow:false, speed:1.2,
+      grid:['     t#####  ','    tt###### ',' ttt#########','    tt###### ','     t#####  '],
+      fins:[{x:3,y:-2},{x:4,y:-2}], finAmp:1 },
+    { name:'manta', paletteIndex:1, glow:true, speed:0.7,
+      grid:['  ########  ',' ########## ','############',' ########## ','  ########  '],
+      fins:[{x:2,y:1},{x:9,y:1},{x:2,y:-1},{x:9,y:-1}], finAmp:2 },
+    { name:'seahorse', paletteIndex:0, glow:true, speed:0.6,
+      grid:['   ###  ','  ##### ','  ##    ','  ###   ','   ##   ','   ###  ','  ##### '],
+      fins:[{x:3,y:-1}], finAmp:1 },
+    { name:'eel', paletteIndex:1, glow:true, speed:0.95,
+      grid:[' ttt############','tttt############'],
+      fins:[{x:4,y:-1},{x:9,y:-1}], finAmp:1 },
+    { name:'octopus', paletteIndex:1, glow:true, speed:0.65,
+      grid:['  ####  ',' ###### ','########',' ##  ## ',' #    # '],
+      fins:[{x:1,y:1},{x:6,y:1}], finAmp:1 }
   ];
 
-  const GLOW_MODES = ['steady', 'pulse', 'flicker', 'sweep', 'eye', 'neon'];
-  const EYES = 'oO@0';
+  const GLOW_MODES = ['steady', 'pulse', 'flicker', 'sweep', 'neon'];
 
   const canvas = document.createElement('canvas');
   canvas.id = 'asciiFishSchool';
@@ -36,10 +68,11 @@
   const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) { canvas.remove(); return; }
 
-  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-  const random = (min, max) => min + Math.random() * (max - min);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const random = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  let width = 0, height = 0, dpr = 1;
+
+  let width = 0, height = 0;
   let schools = [];
   let lastFrame = 0;
   let nextSchoolAt = performance.now() + random(800, 1600);
@@ -48,20 +81,27 @@
   let canvasHasInk = false;
   const frameInterval = 1000 / 30;
   const jellyReactionRange = 170;
-  const NIGHT_COLORS = [[232, 199, 102], [145, 202, 209]];
-  const PAPER_COLORS = [[41, 32, 27], [44, 74, 134]];
-  let paper = document.documentElement.dataset.theme === 'night' ? 0 : 1;   // 0 = night, 1 = paper (eased)
+  let paper = document.documentElement.dataset.theme === 'night' ? 0 : 1;
   let textRects = [], lastTextScan = -Infinity;
 
+  const debug = /[?&]fishdebug(?:=|&|$)/.test(location.search);
+  if (debug) {
+    window.__asciiFish = {
+      count: () => schools.reduce((n, s) => n + s.fishes.length, 0),
+      schools: () => schools.length
+    };
+  }
+
   function colorForFish(fish) {
-    const paletteIndex = fish.look.paletteIndex;
-    const night = NIGHT_COLORS[paletteIndex], paperColor = PAPER_COLORS[paletteIndex];
-    const rgb = night.map((value, i) => Math.round(value + (paperColor[i] - value) * paper));
-    return { rgb, css: `rgb(${rgb.join(', ')})` };
+    const night = NIGHT_COLORS[fish.look.paletteIndex];
+    const paperColor = PAPER_COLORS[fish.look.paletteIndex];
+    const rgb = night.map((v, i) => Math.round(v + (paperColor[i] - v) * paper));
+    return { rgb, css: 'rgb(' + rgb.join(',') + ')' };
   }
 
   function refreshTextRects(now) {
     if (now - lastTextScan < 240) return;
+    if (!schools.length) return;
     lastTextScan = now;
     const next = [];
     const range = document.createRange();
@@ -79,38 +119,36 @@
   }
 
   function overlapsText(left, top, right, bottom) {
-    return textRects.some((rect) => left < rect.right && right > rect.left && top < rect.bottom && bottom > rect.top);
+    return textRects.some((r) => left < r.right && right > r.left && top < r.bottom && bottom > r.top);
   }
 
   function resize() {
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(1.5, window.devicePixelRatio || 1);
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = Math.max(1, width);
+    canvas.height = Math.max(1, height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     canvasHasInk = false;
   }
   window.addEventListener('resize', resize, { passive: true });
   resize();
 
   function shuffledSpecies() {
-    return species.map((_, i) => i).sort(() => Math.random() - 0.5);
+    return SPECIES.map((_, i) => i).sort(() => Math.random() - 0.5);
   }
 
-  // size: log-uniform so there are plenty of small fish and a few big ones
   function rollSize() {
     return Math.exp(random(Math.log(0.5), Math.log(2.0)));
   }
 
-  function rollLook(size, paletteIndex = 0) {
+  function rollLook(size, paletteIndex) {
     const mode = pick(GLOW_MODES);
     return {
       paletteIndex,
       sat: random(72, 100),
       baseL: mode === 'neon' ? random(70, 82) : random(56, 74),
       glowMode: mode,
-      glowBlur: random(3, 15) * Math.sqrt(size),
+      glowBlur: 0,
       glowAlpha: random(0.55, 1),
       glowSpeed: random(1.6, 5.5),
       glowDepth: random(0.35, 1),
@@ -118,33 +156,39 @@
     };
   }
 
-  function spawnSchool(now) {
+  function gridDims(sp) {
+    let w = 0, h = sp.grid.length;
+    for (let r of sp.grid) if (r.length > w) w = r.length;
+    return { w, h };
+  }
+
+  function spawnGroup(now, count) {
     const direction = Math.random() < 0.5 ? 1 : -1;
-    const count = 3 + Math.floor(Math.random() * 4);
     const accentFish = Math.floor(Math.random() * count);
     const speciesOrder = shuffledSpecies();
     const lane = random(Math.max(110, height * 0.14), Math.max(160, height * 0.86));
     const spread = random(19, 34);
     const baseSpeed = random(650, 1040);
     const school = { fishes: [], direction, startleSent: false };
-
     for (let i = 0; i < count; i++) {
-      const type = species[speciesOrder[i % speciesOrder.length]];
+      const sp = SPECIES[speciesOrder[i % SPECIES.length]];
       const size = rollSize();
       const delay = i * random(0.035, 0.105);
       const x = direction > 0
         ? -random(44, 120) - i * 24 * size
         : width + random(44, 120) + i * 24 * size;
-      // big fish cruise a little slower, small ones dart
-      const speed = baseSpeed * random(0.87, 1.16) * (1.12 - 0.22 * clamp((size - 0.5) / 1.5, 0, 1));
+      const speed = baseSpeed * random(0.87, 1.16) * (1.12 - 0.22 * clamp((size - 0.5) / 1.5, 0, 1)) * sp.speed;
+      const dims = gridDims(sp);
+      const dot = Math.max(1, Math.round(2 * size));
       school.fishes.push({
-        type, direction, size, speed,
+        species: sp, direction, size, speed, dot,
         look: rollLook(size, i === accentFish ? 1 : 0),
         x, y: lane + (i - (count - 1) / 2) * spread + random(-9, 9),
         phase: random(0, Math.PI * 2),
         seed: random(0, 100),
         bornAt: now + delay * 1000,
-        width: Math.max(...type.frames[0].map(row => row.length)) * 8 * size
+        cols: dims.w, rows: dims.h,
+        width: dims.w * dot
       });
     }
     schools.push(school);
@@ -158,89 +202,125 @@
     return { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.31 };
   }
 
-  // returns brightness boost (-1..1) and blur multiplier for one letter
-  function glowAt(look, age, col, cols, isEye) {
+  function glowAt(look, age, col, cols) {
     const t = age * look.glowSpeed;
     switch (look.glowMode) {
       case 'pulse': {
         const p = 0.5 + 0.5 * Math.sin(t);
-        return { lift: (p - 0.5) * 0.5 * look.glowDepth, blur: 0.4 + 1.2 * p, alpha: 0.7 + 0.3 * p };
+        return { lift: (p - 0.5) * 0.5 * look.glowDepth, alpha: 0.7 + 0.3 * p };
       }
       case 'flicker': {
         const f = Math.sin(t * 3.1 + col * 1.9) * Math.sin(t * 1.7 + col * 0.6);
         const on = f > 0.15 ? 1 : 0.2;
-        return { lift: (on - 0.5) * 0.4 * look.glowDepth, blur: 0.3 + 1.3 * on, alpha: 0.65 + 0.35 * on };
+        return { lift: (on - 0.5) * 0.4 * look.glowDepth, alpha: 0.65 + 0.35 * on };
       }
       case 'sweep': {
         const head = ((t * 0.28) % 1.6) * (cols + 2) - 1;
         const d = Math.abs(col - head);
         const band = Math.exp(-d * d / 2.2);
-        return { lift: band * 0.35 * look.glowDepth, blur: 0.35 + 2.0 * band, alpha: 0.6 + 0.4 * band };
-      }
-      case 'eye': {
-        const p = 0.5 + 0.5 * Math.sin(t);
-        return isEye
-          ? { lift: 0.3, blur: 2.4 + 1.4 * p, alpha: 1 }
-          : { lift: -0.18, blur: 0, alpha: 0.5 };
+        return { lift: band * 0.35 * look.glowDepth, alpha: 0.6 + 0.4 * band };
       }
       case 'neon':
-        return { lift: 0.12 + 0.06 * Math.sin(t * 0.6), blur: 2.2, alpha: 1 };
+        return { lift: 0.12 + 0.06 * Math.sin(t * 0.6), alpha: 1 };
       default:
-        return { lift: 0, blur: 1, alpha: 0.9 };
+        return { lift: 0, alpha: 0.9 };
     }
+  }
+
+  function frameIndex(fish, now) {
+    const age = (now - fish.bornAt) * 0.001;
+    // 2 fin positions, beat ~6 Hz
+    return Math.floor(age * 6 + fish.seed) & 1;
   }
 
   function drawFish(fish, now) {
     if (now < fish.bornAt) return;
     const look = fish.look;
+    const sp = fish.species;
     const age = (now - fish.bornAt) * 0.001;
     const swimY = fish.y + Math.sin(age * 8.8 + fish.phase) * 4.5 * fish.size;
-    const frames = fish.type.frames;
-    const frameIndex = Math.floor((now + fish.seed * 37) / frameRate(fish.seed)) & 1;
-    const rows = frames[Math.min(frameIndex, frames.length - 1)];
-    const fontSize = 10.5 * fish.size;
-    const lineHeight = fontSize * 1.08;
     const tilt = Math.sin(age * 5.4 + fish.phase) * 0.045;
-    const cols = Math.max(...rows.map(r => r.length));
+    const color = colorForFish(fish);
+    const dot = fish.dot;
+    const cols = fish.cols, rows = fish.rows;
+    const fi = frameIndex(fish, now);
+
+    const boxTop = swimY - (rows * dot) / 2 - 4;
+    const boxBottom = swimY + (rows * dot) / 2 + 4;
+    const boxLeft = fish.x - (cols * dot) / 2 - 4;
+    const boxRight = fish.x + (cols * dot) / 2 + 4;
+    const overText = overlapsText(boxLeft, boxTop, boxRight, boxBottom);
 
     ctx.save();
     ctx.translate(fish.x, swimY);
     if (fish.direction < 0) ctx.scale(-1, 1);
     ctx.rotate(tilt);
-    ctx.font = `600 ${fontSize.toFixed(1)}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    const top = -((rows.length - 1) * lineHeight) / 2;
-    const color = colorForFish(fish);
-    const boxTop = swimY + top - lineHeight / 2 - 7;
-    const boxBottom = swimY + top + (rows.length - 1) * lineHeight + lineHeight / 2 + 7;
-    const overText = overlapsText(fish.x - 7, boxTop, fish.x + fish.width + 7, boxBottom);
 
-    rows.forEach((row, rowIndex) => {
-      const y = top + rowIndex * lineHeight;
-      for (let col = 0; col < row.length; col++) {
-        const glyph = row[col];
-        if (glyph === ' ') continue;
-        const g = glowAt(look, age, col, cols, EYES.includes(glyph));
-        const shimmer = 5 * Math.sin(age * 4 + col * 0.7 + rowIndex);
+    // body dots
+    for (let r = 0; r < rows; r++) {
+      const row = sp.grid[r] || '';
+      for (let c = 0; c < cols; c++) {
+        const ch = c < row.length ? row[c] : '.';
+        if (ch === '.' || ch === ' ') continue;
+        const phase = cols > 1 ? c / (cols - 1) : 0.5;
+        const g = glowAt(look, age, c, cols);
+        const shimmer = 5 * Math.sin(age * 4 + c * 0.7 + r);
         const nightL = clamp(look.baseL + shimmer + g.lift * 45, 40, 94) * 0.86;
         const paperL = clamp(nightL * 0.52, 20, 44);
         const brightness = (nightL / 60) + (paperL / 30 - nightL / 60) * paper;
-        ctx.fillStyle = color.css;
-        ctx.globalAlpha = clamp((look.bodyAlpha * g.alpha + 0.2 * paper) * brightness, 0.25, 1) * (overText ? 0.35 : 1);
-        if (g.blur > 0.05 && paper < 0.6) {
-          ctx.shadowColor = `rgba(${color.rgb.join(', ')}, ${(look.glowAlpha * g.alpha * (1 - paper)).toFixed(2)})`;
-          ctx.shadowBlur = look.glowBlur * g.blur * (1 - paper);
-        } else {
-          ctx.shadowBlur = 0;
+
+        let typeMul = 1;
+        let lightBoost = 0;
+        if (ch === 's') typeMul = 0.75;
+        else if (ch === 'b') typeMul = 1.12;
+        else if (ch === 't') typeMul = 0.9;
+        else if (ch === 'a' || ch === 'g') { typeMul = 1.3; lightBoost = 25; }
+
+        const alphaBase = look.bodyAlpha * g.alpha * typeMul;
+        let alpha = clamp((alphaBase + 0.2 * paper) * brightness, 0.2, 1);
+        if (overText) alpha *= 0.35;
+        if (sp.glow && (ch === 'a' || ch === 'g')) alpha = clamp(alpha * 1.15, 0.2, 1);
+
+        const L = clamp(look.baseL + (ch === 'a' || ch === 'g' ? lightBoost : 0) + shimmer * 0.3, 30, 96);
+        const rgb = color.rgb.map((v) => clamp(Math.round(v * (0.7 + 0.3 * (L / 80))), 0, 255));
+
+        ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
+        ctx.globalAlpha = alpha;
+        const px = Math.round((c - cols / 2) * dot);
+        const py = Math.round((r - rows / 2) * dot);
+        ctx.fillRect(px, py, dot, dot);
+
+        // glow species: a couple of brighter dots for core (no shadowBlur)
+        if (sp.glow && (ch === 'g' || ch === 'a')) {
+          ctx.globalAlpha = clamp(alpha * 0.6, 0.1, 0.9);
+          ctx.fillRect(px - 1, py - 1, dot + 2, dot + 2);
         }
-        ctx.fillText(glyph, col * fontSize * 0.61, y);
       }
-    });
+    }
+
+    // fins: flap between positions
+    const flap = fi === 0 ? -fish.dot : fish.dot; // vertical shift
+    for (const fd of sp.fins) {
+      const phase = cols > 1 ? fd.x / (cols - 1) : 0.5;
+      const g = glowAt(look, age, fd.x, cols);
+      const shimmer = 5 * Math.sin(age * 4 + fd.x * 0.7);
+      const nightL = clamp(look.baseL + shimmer + g.lift * 45, 40, 94) * 0.86;
+      const paperL = clamp(nightL * 0.52, 20, 44);
+      const brightness = (nightL / 60) + (paperL / 30 - nightL / 60) * paper;
+      let alpha = clamp((look.bodyAlpha * g.alpha * 0.85 + 0.2 * paper) * brightness, 0.15, 0.9);
+      if (overText) alpha *= 0.35;
+      const rgb = color.rgb.map((v) => clamp(Math.round(v * 0.9), 0, 255));
+      ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
+      ctx.globalAlpha = alpha;
+      const px = Math.round((fd.x - cols / 2) * dot);
+      const py = Math.round((fd.y - rows / 2) * dot + flap);
+      ctx.fillRect(px, py, dot, dot);
+    }
+
     ctx.restore();
   }
 
-  function frameRate(seed) { return 95 + (seed % 5) * 20; }
+  function frameRateSeed(seed) { return 95 + (seed % 5) * 20; }
 
   function animate(now) {
     frameHandle = 0;
@@ -258,8 +338,10 @@
     const paperTarget = document.documentElement.dataset.theme === 'night' ? 0 : 1;
     paper += (paperTarget - paper) * Math.min(1, dt * 4);
     if (Math.abs(paperTarget - paper) < 0.005) paper = paperTarget;
-    if (now >= nextSchoolAt && schools.reduce((n, school) => n + school.fishes.length, 0) < 24) {
-      spawnSchool(now);
+    if (now >= nextSchoolAt && schools.reduce((n, s) => n + s.fishes.length, 0) < 24) {
+      const r = Math.random();
+      const count = r < 0.3 ? 1 : (r < 0.6 ? 2 : (3 + Math.floor(Math.random() * 3)));
+      spawnGroup(now, count);
     }
 
     if (schools.length || canvasHasInk) ctx.clearRect(0, 0, width, height);

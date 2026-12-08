@@ -120,15 +120,21 @@
           if (p.y < 10 || p.y > H - 10) p.y = Math.min(H - 10, Math.max(10, p.y));
           /* never quite dark: they dim and brighten, they do not vanish */
           var glow = 0.16 + 0.84 * Math.pow(Math.max(0, Math.sin(t * p.bl + p.ph)), 1.6);
-          var grd = ax.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.rad);
-          grd.addColorStop(0, 'rgba(238,244,168,' + (0.55 * glow).toFixed(3) + ')');
-          grd.addColorStop(0.45, 'rgba(214,226,132,' + (0.16 * glow).toFixed(3) + ')');
-          grd.addColorStop(1, 'rgba(206,220,120,0)');
+          var cx = Math.round(p.x), cy = Math.round(p.y);
           ax.globalAlpha = 1;
-          ax.fillStyle = grd;
-          ax.beginPath(); ax.arc(p.x, p.y, p.rad, 0, 6.283); ax.fill();
+          /* bright core dot */
           ax.fillStyle = 'rgba(252,250,206,' + (0.9 * glow).toFixed(3) + ')';
-          ax.beginPath(); ax.arc(p.x, p.y, 1.1, 0, 6.283); ax.fill();
+          ax.fillRect(cx, cy, 2, 2);
+          /* dimmer halo dots, no radial gradient */
+          var halo = 0.16 * glow;
+          ax.fillStyle = 'rgba(214,226,132,' + halo.toFixed(3) + ')';
+          ax.fillRect(cx - 2, cy - 1, 1, 1);
+          ax.fillRect(cx + 3, cy, 1, 1);
+          ax.fillRect(cx, cy - 2, 1, 1);
+          ax.fillRect(cx + 1, cy + 3, 1, 1);
+          ax.fillStyle = 'rgba(206,220,120,' + (0.08 * glow).toFixed(3) + ')';
+          ax.fillRect(cx - 4, cy, 1, 1);
+          ax.fillRect(cx + 5, cy + 1, 1, 1);
         }
       }
       ax.globalAlpha = 1;
@@ -567,7 +573,7 @@
         f: opt.peel || 0, target: opt.peel || 0,
         a: [], v: [], p: [], k: 0, energy: 0,
         gust: 0, gustLen: 1.6, draftDir: Math.random() < 0.5 ? -1 : 1,
-        loose: !!opt.loose, alive: true, lift: opt.lift || 0.95,
+        loose: !!opt.loose, alive: true,
         tipA: [], tipB: [], edge: []
       };
 
@@ -577,8 +583,11 @@
         t.v[i] = 0;
         t.edge[i] = Math.sin(i * 1.9 + Math.random()) * 0.05 + (Math.random() - 0.5) * 0.03;
       }
+      /* the end that is glued to the paper was cut square and pressed flat:
+         it stays clean. Only the end that came off the roll is torn, and
+         that is the end the peel travels from */
       for (i = 0; i < 4; i++) {
-        t.tipA[i] = (Math.random() - 0.5) * 3.2;
+        t.tipA[i] = (Math.random() - 0.5) * 0.8;
         t.tipB[i] = (Math.random() - 0.5) * 3.2;
       }
 
@@ -654,16 +663,21 @@
         gust = Math.sin(Math.PI * (1 - t.gust / t.gustLen)) * 5.4 * t.draftDir;
       }
 
+      /* the glued length never moves: it is pressed to the paper. Only the
+         length that has come off the paper is free, and it comes away at the
+         peel front, which is the one place the peel can run from */
       for (i = 0; i < k; i++) { t.a[i] = t.rest; t.v[i] = 0; }
       for (i = k; i < n; i++) {
-        var w = (i - k) / m;
-        var stiff = 5.2 * (k / n + 0.12);      /* the less still stuck, the more it hangs */
-        var acc = (t.rest - (i === k ? t.lift : 0) - t.a[i]) * (i === k ? 20 : stiff);
-        if (i > k) acc -= (t.a[i] - t.a[i - 1]) * 7.5;
-        if (i + 1 < n) acc -= (t.a[i] - t.a[i + 1]) * 7.5;
-        acc += GRAV * Math.cos(t.a[i]) * (0.35 + 0.85 * w);
-        acc += gust * (0.3 + w);
-        t.v[i] = (t.v[i] + acc * dt) * (1 - DAMP * dt * (0.45 + w));
+        var w = m > 1 ? (i - k) / (m - 1) : 0;
+        /* it leaves the paper gently at the peel front, the curl tightens
+           toward the tip, and gravity lets the far end hang a little */
+        var want = t.rest - (2 - 0.3 * t.f) * (w * w * (3 - 2 * w));
+        var acc = (want - t.a[i]) * (11 - 6.4 * w);   /* the very tip is the loosest */
+        if (i > k) acc -= (t.a[i] - t.a[i - 1]) * 6.4;
+        if (i + 1 < n) acc -= (t.a[i] - t.a[i + 1]) * 6.4;
+        acc += GRAV * 0.15 * Math.cos(t.a[i]) * (0.2 + 1.2 * w);
+        acc += gust * (0.25 + w);
+        t.v[i] = (t.v[i] + acc * dt) * (1 - DAMP * dt * (0.4 + w));
         t.a[i] += t.v[i] * dt;
       }
 
@@ -681,8 +695,10 @@
       t.k = k;
       var m = n - k;
       for (i = 0; i < n; i++) {
-        var w = m ? (i - k + 1) / (m + 1) : 0;
-        t.a[i] = i < k ? t.rest : t.rest + 0.62 * Math.max(0, w);
+        var w = m > 1 ? (i - k) / (m - 1) : 0;
+        t.a[i] = i < k
+          ? t.rest
+          : t.rest - (2 - 0.3 * t.f) * (w * w * (3 - 2 * w));
         t.v[i] = 0;
       }
       joints(t);
@@ -703,7 +719,9 @@
         var a = p[Math.max(0, i - 1)], b = p[Math.min(n, i + 1)];
         var tx = b.x - a.x, ty = b.y - a.y;
         var d = Math.sqrt(tx * tx + ty * ty) || 1;
-        var h = t.W / 2 * (1 + t.edge[i % SEGS]) + grow;
+        /* the glued length is pressed flat, so its long edges are straight;
+           only the length standing in the air keeps the wobble of torn tape */
+        var h = t.W / 2 * (1 + t.edge[i % SEGS] * (i < t.k ? 0.15 : 0.55)) + grow;
         Ls.push({ x: p[i].x - ty / d * h, y: p[i].y + tx / d * h });
         Rs.push({ x: p[i].x + ty / d * h, y: p[i].y - tx / d * h });
       }
@@ -748,7 +766,7 @@
       /* shadow: tight under the part lying on the paper, softer and
          further out under the part standing up off it */
       g.fillStyle = 'rgba(48,32,16,.24)';
-      outline(g, t, base, 0, n, 1.3, 2.1, true, true);
+      outline(g, t, base, 0, n, 1.3, 2.1, false, true);
       g.fill();
       if (k < n) {
         g.fillStyle = 'rgba(48,32,16,.11)';
@@ -759,9 +777,10 @@
         g.fill();
       }
 
-      /* the tape itself: warm, a little translucent */
+      /* the tape itself: warm, a little translucent. The square end that is
+         glued down closes straight; the torn end stays ragged */
       g.fillStyle = 'rgba(229,215,171,.78)';
-      outline(g, t, base, 0, n, 0, 0, true, true);
+      outline(g, t, base, 0, n, 0, 0, false, true);
       g.fill();
 
       /* the light across its width: a shade darker at both edges */
@@ -771,15 +790,15 @@
       grd.addColorStop(0.38, 'rgba(255,252,238,.10)');
       grd.addColorStop(1, 'rgba(92,72,40,.14)');
       g.fillStyle = grd;
-      outline(g, t, base, 0, n, 0, 0, true, true);
+      outline(g, t, base, 0, n, 0, 0, false, true);
       g.fill();
 
       /* where it lifts off the paper it curls, so the sticky side shows:
          a paler, glossier band just past the fold */
       if (k < n) {
-        var top = Math.min(n, k + 4);
+        var top = Math.min(n, k + 2);
         for (i = k; i < top; i++) {
-          var f = 1 - (i - k) / 4;
+          var f = 1 - (i - k) / 2;
           g.fillStyle = 'rgba(253,247,224,' + (0.85 * f).toFixed(2) + ')';
           g.beginPath();
           g.moveTo(base.L[i].x, base.L[i].y);
@@ -810,7 +829,7 @@
         g.save();
         g.globalAlpha = 0.24;
         g.fillStyle = t.pat;
-        outline(g, t, base, 0, n, 0, 0, true, true);
+        outline(g, t, base, 0, n, 0, 0, false, true);
         g.fill();
         g.restore();
       }
@@ -826,7 +845,7 @@
 
       g.strokeStyle = 'rgba(116,94,58,.26)';
       g.lineWidth = 0.9;
-      outline(g, t, base, 0, n, 0, 0, true, true);
+      outline(g, t, base, 0, n, 0, 0, false, true);
       g.stroke();
 
       /* the pale mark the glue left on the paper, now the tape has moved on */
@@ -877,10 +896,33 @@
       raf = requestAnimationFrame(step);
     }
 
+    /* left alone, the loose end lifts a little way off the paper, reaches the
+       end of a short peel and settles back down. The peel is the tape's own
+       idle animation: it never starts from the glued end */
+    function breathe() {
+      var pick = null, i, t;
+      for (i = 0; i < built.length; i++) {
+        t = built[i];
+        if (t.alive && t.target < 0.86 && (!pick || t.f < pick.f)) pick = t;
+      }
+      if (!pick) return;
+      var base = pick.target;
+      pick.target = Math.min(0.9, pick.f + 0.06 + Math.random() * 0.045);
+      wake(1);
+      window.setTimeout(function () {
+        if (state === 2 || !pick.alive || drag) return;
+        pick.target = base;
+        wake(0);
+      }, 1500 + Math.random() * 1000);
+    }
+
     function schedule() {
       clearTimeout(schedule.id);
       if (reduced || state === 2 || !visible) return;
-      schedule.id = setTimeout(function () { wake(1); }, 2600 + Math.random() * 4200);
+      schedule.id = setTimeout(function () {
+        breathe();
+        schedule();
+      }, 2600 + Math.random() * 4200);
     }
 
     function stop() {
@@ -925,7 +967,7 @@
       var leftFree = Math.random() < 0.5;
       var midT = make({
         kind: 'mid' + (leftFree ? ' pm-tape--lft' : ''),
-        len: len, wid: wid, peel: 0, lift: 1.15,
+        len: len, wid: wid,         peel: 0,
         dir: leftFree ? { x: -1, y: 0.011 } : { x: 1, y: 0.011 },
         A: leftFree
           ? { x: w * 0.41 + len, y: h * 0.033 }
