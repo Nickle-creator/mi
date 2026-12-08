@@ -1,0 +1,35 @@
+name: remove emoji
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/bump-emoji.yml']
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: remove
+        run: |
+          python3 - <<'PY'
+          import re
+          p='ascii-jellyfish.js'
+          s=open(p,encoding='utf-8').read()
+          s=s.replace("\u2661  \u2661","*  *")
+          open(p,'w',encoding='utf-8').write(s)
+          print('done')
+          PY
+          grep -n "♡" ascii-jellyfish.js || echo "no hearts left"
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add ascii-jellyfish.js
+          git commit -m "Remove emoji from ascii-jellyfish" || echo "nothing to commit"
+          git push
+      - name: remove workflow
+        run: |
+          git rm .github/workflows/bump-emoji.yml
+          git commit -m "Remove bump-emoji workflow" || echo "nothing"
+          git push
