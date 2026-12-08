@@ -1,0 +1,28 @@
+name: bump fish cache buster 2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/bump-cache2.yml']
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: bump
+        run: |
+          sed -i 's/fish-school.js?v=[^"]*/fish-school.js?v=twelve-creatures-1/' home.html
+          grep -o 'fish-school.js?v=[^"]*' home.html
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add home.html
+          git commit -m "Bump fish cache buster to twelve-creatures-1" || echo "nothing to commit"
+          git push
+      - name: remove workflow
+        run: |
+          git rm .github/workflows/bump-cache2.yml
+          git commit -m "Remove bump workflow 2" || echo "nothing"
+          git push
