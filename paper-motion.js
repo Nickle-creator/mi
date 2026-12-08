@@ -51,7 +51,18 @@
     '.pm-photo-hang{animation:pm-hang-drop 1.15s cubic-bezier(.2,.75,.35,1) both,pm-hang-sway 7.6s 1.15s ease-in-out infinite}',
     '@keyframes pm-hang-drop{0%{transform:rotate(0)}56%{transform:rotate(6.8deg)}80%{transform:rotate(5deg)}100%{transform:rotate(5.6deg)}}',
     '@keyframes pm-hang-sway{0%,100%{transform:rotate(5.6deg)}50%{transform:rotate(4.4deg)}}',
+    /* ---- a print laid on a page does not float: it has a shadow, and the
+            shadow deepens as the paper lifts under the pointer ---- */
+    '.spread .plate::after{content:"";position:absolute;left:3%;right:3%;top:3%;bottom:2%;z-index:-1;pointer-events:none;background:radial-gradient(120% 92% at 50% 64%,rgba(24,14,6,.36),rgba(24,14,6,.17) 62%,rgba(24,14,6,0));filter:blur(10px);opacity:.5;transform:translate3d(0,3px,0);transition:opacity 1.2s var(--ease),transform 1.2s var(--ease)}',
+    '.spread:hover .plate::after{opacity:.85;transform:translate3d(0,11px,0)}',
+    /* ---- the hairline above a caption is drawn, once, from its left end ---- */
+    'figcaption.cap::after{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--ink);opacity:.5;transform:scaleX(0);transform-origin:0 50%;transition:transform 1.3s cubic-bezier(.24,.72,.2,1) .08s}',
+    'figcaption.cap.pm-drawn::after{transform:scaleX(1)}',
+    /* ---- specks of dust lift off the paper where the tape was stuck ---- */
+    '.pm-dust{position:absolute;z-index:6;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:rgba(233,221,193,.9);pointer-events:none;animation:pm-dust 1s cubic-bezier(.2,.7,.3,1) forwards}',
+    '@keyframes pm-dust{0%{opacity:.9;transform:translate3d(0,0,0) scale(1)}70%{opacity:.45}100%{opacity:0;transform:translate3d(var(--dx,0px),var(--dy,-28px),0) scale(.45)}}',
     '@media (prefers-reduced-motion:reduce){.pm-photo-hang{animation:none!important}.pm-tape>canvas{transition:none!important}}',
+    '@media (prefers-reduced-motion:reduce){figcaption.cap::after{transform:none!important;transition:none!important}.pm-dust{display:none}.spread .plate::after{transition:none}}',
     '@media (prefers-reduced-motion:reduce){.pm-u.on path{transition:none}.pm-page{will-change:auto;transform:none!important}.pm-sheet::after{display:none}html.pm-arrive #arrivalSky::after{display:none}}'
   ].join('');
   var style = document.createElement('style');
@@ -568,7 +579,8 @@
         a: [], v: [], p: [], k: 0, energy: 0,
         gust: 0, gustLen: 1.6, draftDir: Math.random() < 0.5 ? -1 : 1,
         loose: !!opt.loose, alive: true, lift: opt.lift || 0.95,
-        tipA: [], tipB: [], edge: []
+        tipA: [], tipB: [], edge: [],
+        cutA: (Math.random() - 0.5) * 1.8
       };
 
       var i;
@@ -732,7 +744,15 @@
       for (i = i0 + 1; i <= i1; i++) g.lineTo(s.L[i].x + dx, s.L[i].y + dy);
       if (capB) cap(g, t, s, i1, dx, dy, t.tipB);
       for (i = i1; i >= i0; i--) g.lineTo(s.R[i].x + dx, s.R[i].y + dy);
-      if (capA) cap(g, t, s, i0, dx, dy, t.tipA);
+      if (capA) {
+        cap(g, t, s, i0, dx, dy, t.tipA);
+      } else {
+        /* the other end was cut off a roll with a pair of scissors, so it
+           is a clean edge with the smallest lean in it, never torn */
+        var tg0 = tanAt(t, i0);
+        g.lineTo((s.R[i0].x + s.L[i0].x) / 2 + tg0.x * t.cutA + dx,
+                 (s.R[i0].y + s.L[i0].y) / 2 + tg0.y * t.cutA + dy);
+      }
       g.closePath();
     }
 
@@ -748,7 +768,7 @@
       /* shadow: tight under the part lying on the paper, softer and
          further out under the part standing up off it */
       g.fillStyle = 'rgba(48,32,16,.24)';
-      outline(g, t, base, 0, n, 1.3, 2.1, true, true);
+      outline(g, t, base, 0, n, 1.3, 2.1, false, true);
       g.fill();
       if (k < n) {
         g.fillStyle = 'rgba(48,32,16,.11)';
@@ -761,7 +781,7 @@
 
       /* the tape itself: warm, a little translucent */
       g.fillStyle = 'rgba(229,215,171,.78)';
-      outline(g, t, base, 0, n, 0, 0, true, true);
+      outline(g, t, base, 0, n, 0, 0, false, true);
       g.fill();
 
       /* the light across its width: a shade darker at both edges */
@@ -771,7 +791,7 @@
       grd.addColorStop(0.38, 'rgba(255,252,238,.10)');
       grd.addColorStop(1, 'rgba(92,72,40,.14)');
       g.fillStyle = grd;
-      outline(g, t, base, 0, n, 0, 0, true, true);
+      outline(g, t, base, 0, n, 0, 0, false, true);
       g.fill();
 
       /* where it lifts off the paper it curls, so the sticky side shows:
@@ -810,7 +830,7 @@
         g.save();
         g.globalAlpha = 0.24;
         g.fillStyle = t.pat;
-        outline(g, t, base, 0, n, 0, 0, true, true);
+        outline(g, t, base, 0, n, 0, 0, false, true);
         g.fill();
         g.restore();
       }
@@ -826,7 +846,7 @@
 
       g.strokeStyle = 'rgba(116,94,58,.26)';
       g.lineWidth = 0.9;
-      outline(g, t, base, 0, n, 0, 0, true, true);
+      outline(g, t, base, 0, n, 0, 0, false, true);
       g.stroke();
 
       /* the pale mark the glue left on the paper, now the tape has moved on */
@@ -891,6 +911,29 @@
       clearTimeout(schedule.id);
     }
 
+    /* when a strip leaves the paper, a few specks of dust lift off the
+       mark the glue left behind, and drift up out of sight */
+    function puff(t) {
+      if (reduced) return;
+      var air = t.L - t.front;
+      var gx = t.A.x + t.dir.x * (t.front + air * 0.5);
+      var gy = t.A.y + t.dir.y * (t.front + air * 0.5);
+      for (var i = 0; i < 7; i++) {
+        var d = document.createElement('span');
+        d.className = 'pm-dust';
+        d.setAttribute('aria-hidden', 'true');
+        d.style.left = (gx + (Math.random() - 0.5) * t.L * 0.55).toFixed(1) + 'px';
+        d.style.top = (gy + (Math.random() - 0.5) * t.W * 1.5).toFixed(1) + 'px';
+        d.style.setProperty('--dx', ((Math.random() - 0.5) * 30).toFixed(1) + 'px');
+        d.style.setProperty('--dy', (-12 - Math.random() * 26).toFixed(1) + 'px');
+        d.style.animationDelay = (Math.random() * 0.2).toFixed(2) + 's';
+        plate.appendChild(d);
+        (function (el) {
+          window.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
+        })(d);
+      }
+    }
+
     /* ---------------- taking it off ---------------- */
 
     function fling(el, vertical) {
@@ -906,6 +949,7 @@
 
     function release(el, kind) {
       drag = null;
+      puff(el.__t);
       el.classList.remove('pm-pull');
       el.classList.remove('pm-tape--loose');
       fling(el, kind === 'loose' ? 46 : 30);
@@ -954,6 +998,7 @@
       if (Math.random() > 0.55) return;          /* sometimes it just hangs there */
       window.setTimeout(function () {
         if (state !== 1 || !t.alive) return;
+        puff(t);
         t.alive = false;
         t.loose = false;
         t.el.classList.remove('pm-tape--loose');
@@ -1089,6 +1134,26 @@
     boot();
   }
 
+  /* =====================================================================
+     8.  the hairline above a caption is drawn, once, from its left end
+     ===================================================================== */
+  function captionRules() {
+    var caps = document.querySelectorAll('figcaption.cap');
+    if (!caps.length) return;
+    if (reduced || !('IntersectionObserver' in window)) {
+      [].forEach.call(caps, function (c) { c.classList.add('pm-drawn'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (es) {
+      for (var i = 0; i < es.length; i++) {
+        if (!es[i].isIntersecting) continue;
+        es[i].target.classList.add('pm-drawn');
+        io.unobserve(es[i].target);
+      }
+    }, { threshold: 0.2 });
+    [].forEach.call(caps, function (c) { io.observe(c); });
+  }
+
   /* ---------- go ---------- */
   function start() {
     arrival();
@@ -1098,6 +1163,7 @@
     record();
     pages();
     chapter();
+    captionRules();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(underlines).catch(underlines);
     else underlines();
   }
