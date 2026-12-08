@@ -158,14 +158,14 @@
     const mode = pick(GLOW_MODES);
     return {
       paletteIndex,
-      sat: random(60, 90),
-      baseL: mode === 'neon' ? random(52, 64) : random(42, 58),
+      sat: random(65, 95),
+      baseL: mode === 'neon' ? random(56, 68) : random(46, 62),
       glowMode: mode,
       glowBlur: 0,
-      glowAlpha: random(0.45, 0.75),
+      glowAlpha: random(0.55, 0.85),
       glowSpeed: random(1.2, 3.2),
-      glowDepth: random(0.2, 0.5),
-      bodyAlpha: random(0.3, 0.55) * (size > 1.5 ? 0.88 : 1)
+      glowDepth: random(0.25, 0.55),
+      bodyAlpha: random(0.38, 0.62) * (size > 1.5 ? 0.9 : 1)
     };
   }
 
@@ -179,8 +179,9 @@
     const direction = Math.random() < 0.5 ? 1 : -1;
     const accentFish = Math.floor(Math.random() * count);
     const speciesOrder = shuffledSpecies();
+    const swarmType = Math.floor(Math.random() * 3); // 0 tight, 1 loose, 2 mixed
     const lane = random(Math.max(110, height * 0.14), Math.max(160, height * 0.86));
-    const spread = random(19, 34);
+    const spread = swarmType === 0 ? random(8, 16) : (swarmType === 1 ? random(26, 46) : random(16, 30));
     const baseSpeed = random(650, 1040);
     const school = { fishes: [], direction, startleSent: false };
     for (let i = 0; i < count; i++) {
@@ -206,7 +207,7 @@
       });
     }
     schools.push(school);
-    nextSchoolAt = now + random(2200, 3700);
+    nextSchoolAt = now + random(1800, 2900);
   }
 
   function jellyCenter() {
@@ -281,7 +282,7 @@
         const phase = cols > 1 ? c / (cols - 1) : 0.5;
         const g = glowAt(look, age, c, cols);
         const shimmer = 3 * Math.sin(age * 3.2 + c * 0.7 + r);
-        const nightL = clamp(look.baseL + shimmer + g.lift * 22, 32, 68) * 0.78;
+        const nightL = clamp(look.baseL + shimmer + g.lift * 26, 36, 74) * 0.82;
         const paperL = clamp(nightL * 0.48, 14, 34);
         const brightness = (nightL / 50) + (paperL / 25 - nightL / 50) * paper;
 
@@ -292,7 +293,7 @@
         else if (ch === 'a' || ch === 'g') typeMul = 1.0;
 
         const alphaBase = look.bodyAlpha * g.alpha * typeMul;
-        let alpha = clamp((alphaBase + 0.12 * paper) * brightness, 0.1, 0.58);
+        let alpha = clamp((alphaBase + 0.14 * paper) * brightness, 0.12, 0.66);
         if (overText) alpha *= 0.25;
 
         const L = clamp(look.baseL + shimmer * 0.2, 28, 62);
@@ -302,7 +303,7 @@
         const py = Math.round((r - rows / 2) * cell);
         ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
         // soft glow halo
-        ctx.globalAlpha = clamp(alpha * 0.22, 0.05, 0.18);
+        ctx.globalAlpha = clamp(alpha * 0.28, 0.06, 0.24);
         ctx.fillRect(px - 1, py - 1, dot + 2, dot + 2);
         ctx.globalAlpha = alpha;
         ctx.fillRect(px, py, dot, dot);
@@ -324,7 +325,7 @@
       const nightL = clamp(look.baseL + 18 + shimmer + g.lift * 25, 42, 78) * 0.85;
       const paperL = clamp(nightL * 0.48, 18, 38);
       const brightness = (nightL / 55) + (paperL / 28 - nightL / 55) * paper;
-      let alpha = clamp((0.4 + look.bodyAlpha * g.alpha * 0.7 + 0.15 * paper) * brightness, 0.22, 0.8);
+      let alpha = clamp((0.45 + look.bodyAlpha * g.alpha * 0.75 + 0.18 * paper) * brightness, 0.26, 0.85);
       if (overText) alpha *= 0.25;
       const rgb = color.rgb.map((v) => clamp(Math.round(v * 1.05), 0, 255));
       ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
@@ -360,7 +361,7 @@
     if (Math.abs(paperTarget - paper) < 0.005) paper = paperTarget;
     if (now >= nextSchoolAt && schools.reduce((n, s) => n + s.fishes.length, 0) < 24) {
       const r = Math.random();
-      const count = r < 0.3 ? 1 : (r < 0.6 ? 2 : (3 + Math.floor(Math.random() * 3)));
+      const count = r < 0.22 ? 1 : (r < 0.48 ? 2 : (r < 0.78 ? 3 : 4));
       spawnGroup(now, count);
     }
 
