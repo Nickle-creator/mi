@@ -2,24 +2,25 @@
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   /* ------------------------------------------------------------------
-     Seven background fish for Jerry's page.
+     Twelve background creatures for Jerry's page.
 
        minnow · sardine · goldfish · koi · lanternfish · ribbonfish · whale
+       · shark · manta · seahorse · eel · octopus
 
      Bodies are drawn on Jerry's density ramp  " .,:;-=+*oxOX#%@",
-     one bright eye glyph per fish and no faces. Over the top of that a
-     slow band of colour runs nose to tail, so the same glyphs brighten
-     into the accent tone and dim back as the wave passes; fins run a
-     half beat behind. Two themes: warm gold/teal/slate/bone on near
-     black, the same bodies in dark ink on cream.
+     no eyes, no faces. Over the top of that a slow band of colour runs
+     nose to tail, so the same glyphs brighten into the accent tone and
+     dim back as the wave passes; fins run a half beat behind. Two themes:
+     warm gold/teal/slate/bone on near black, the same bodies in dark ink
+     on cream.
 
      Schools drift straight across the page with a gentle sine bob,
-     like the original school did: no mid-screen turns, no glides.
+     like the original school did: no mid-screen turns, no glides, no
+     pauses. Each creature keeps its own steady speed.
   ------------------------------------------------------------------ */
 
   const TAU = Math.PI * 2;
   const FIN = /[()<>\\/\\\\|`'\"]/;
-  const EYE = /[oO@]/;
   const FONT_STACK = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
   const PALETTE = {
@@ -28,7 +29,9 @@
     teal:  { night: [146, 204, 210], paper: [36, 88, 97] },
     slate: { night: [156, 174, 182], paper: [54, 66, 76] },
     bone:  { night: [222, 210, 188], paper: [48, 40, 32] },
-    jade:  { night: [152, 200, 172], paper: [42, 88, 68] }
+    jade:  { night: [152, 200, 172], paper: [42, 88, 68] },
+    rose:  { night: [210, 150, 150], paper: [110, 50, 50] },
+    cyan:  { night: [130, 220, 230], paper: [30, 90, 100] }
   };
 
   const NIGHT_LIGHT = [255, 247, 230];
@@ -64,7 +67,7 @@
       grid[r][x] = x === 0 ? '<' : r > prev ? '/' : r < prev ? '\\' : (x % 3 === 0 ? '~' : '-');
     }
     const head = 2 + Math.round(Math.sin((cols - 3) * 0.44 + phase) * 1.5);
-    grid[head][cols - 3] = 'o';
+    grid[head][cols - 3] = '*';
     grid[head][cols - 2] = '>';
     grid[head][cols - 4] = '-';
     grid[head - 1][cols - 6] = "'";
@@ -74,72 +77,127 @@
 
   const SPECIES = [
     {
-      id: 'minnow', tone: 'teal', accent: 'bone',
-      font: 12, size: [0.75, 1.3], speed: [44, 62],
-      wave: { count: 1.2, speed: 2.1 }, glow: 0,
+      id: 'minnow', tone: 'teal', accent: 'bone', group: 'shoal',
+      font: 10, size: [0.55, 0.85], speed: [52, 70], glow: 0,
+      wave: { count: 1.2, speed: 2.1 },
       patterns: ['plain', 'striped'],
-      frames: [['<*>'], ['<*~'], ['~*>']]
+      frames: [['  ,--.  ', ' <==*X>', '  `--\'  '], ['  ,--.  ', ' <==*~>', '  `--\'  '], ['  ,--.  ', ' ~==*> ', '  `--\'  ']]
     },
     {
-      id: 'sardine', tone: 'slate', accent: 'bone',
-      font: 14, size: [0.78, 1.15], speed: [48, 68],
-      wave: { count: 1.7, speed: 2.3 }, glow: 0,
+      id: 'sardine', tone: 'slate', accent: 'bone', group: 'shoal',
+      font: 11, size: [0.6, 0.9], speed: [56, 76], glow: 0,
+      wave: { count: 1.7, speed: 2.3 },
       patterns: ['plain', 'striped', 'belly'],
       frames: [
-        ["   .,;o>", "<=-*X*X>", "  `-';-'"],
-        ["   .,;o>", "<=-*X*X>", "  `-';:'"],
-        ["   .,;o>", "<=-*X*X>", "  `--;:'"]
+        ['   .,;*> ', '<=-*X*X*>', '  `-\'-;:-'],
+        ['   .,;*> ', '<=-*X*X*>', '  `--;:-\''],
+        ['   .,;*> ', '<=-*X*X*>', '  `-;:-\'-']
       ]
     },
     {
-      id: 'goldfish', tone: 'amber', accent: 'gold',
-      font: 16, size: [0.82, 1.2], speed: [28, 42],
-      wave: { count: 1.4, speed: 1.9 }, glow: 0,
+      id: 'goldfish', tone: 'amber', accent: 'gold', group: 'pair',
+      font: 12, size: [0.62, 0.92], speed: [34, 48], glow: 0.05,
+      wave: { count: 1.4, speed: 1.9 },
       patterns: ['plain', 'belly'],
       frames: [
-        ["      .,;o;>.", "  <~-==*X*X*X>", "   `~~-:;:;''"],
-        ["      .,;o;>.", "  <=-==*X*X*X>", "   `~-<:;:;''"],
-        ["      .,;o;>.", "  <~-==*X*X*X>", "   `~~~:;:;''"]
+        ['      .,;*>.', '  <~-==*X*X*X*>', '   `~~-:;:;\'\''],
+        ['      .,;*>.', '  <=-==*X*X*X*>', '   `~-<:;:;\'\''],
+        ['      .,;*>.', '  <~-==*X*X*X*>', '   `~~~:;:;\'\'']
       ]
     },
     {
-      id: 'koi', tone: 'gold', accent: 'bone',
-      font: 17.5, size: [0.9, 1.35], speed: [20, 30],
-      wave: { count: 1.1, speed: 1.7 }, glow: 0,
+      id: 'koi', tone: 'gold', accent: 'bone', group: 'pair',
+      font: 12.5, size: [0.7, 1.05], speed: [24, 34], glow: 0.08,
+      wave: { count: 1.1, speed: 1.7 },
       patterns: ['belly', 'spotted'],
       frames: [
-        ["   .,:;o;,. ", " <=*X*X*X*X>", "  `-:;;:;-''"],
-        ["   .,:;o;,. ", " <=*X*X*X*X>", "  `-:;;;:-''"],
-        ["   .,:;o;,. ", " <=*X*X*X*X>", "  `-:;;:;--'"]
+        ['   .,:;*;,. ', ' <=*X*X*X*X*>', '  `-:;;:;-\'\''],
+        ['   .,:;*;,. ', ' <=*X*X*X*X*>', '  `-:;;;:-\'\''],
+        ['   .,:;*;,. ', ' <=*X*X*X*X*>', '  `-:;;:;--\'']
       ]
     },
     {
-      id: 'lanternfish', tone: 'teal', accent: 'jade',
-      font: 14, size: [0.8, 1.1], speed: [26, 38],
-      wave: { count: 1.9, speed: 2.5 }, glow: 1,
+      id: 'lanternfish', tone: 'teal', accent: 'jade', group: 'small',
+      font: 11, size: [0.62, 0.88], speed: [30, 42], glow: 0.9,
+      wave: { count: 1.9, speed: 2.5 },
       patterns: ['plain', 'spotted'],
       frames: [
-        ["    .-o-.  ", "   /      ", " <=*X*X*X>", "   `-'-'-'"],
-        ["    .-o-.  ", "   /      ", " <=*X*X*X>", "   `-'-'-'"],
-        ["    ,-o-,  ", "   /      ", " <=*X*X*X>", "   `-'-'-'"]
+        ['    .-*-.  ', '   /      ', ' <=*X*X*X*>', '   `-\'.\'-\''],
+        ['    .-*-.  ', '   /      ', ' <=*X*X*X*>', '   `-\'.\'-\''],
+        ['    ,-*-,  ', '   /      ', ' <=*X*X*X*>', '   `-\'.\'-\'']
       ]
     },
     {
-      id: 'ribbonfish', tone: 'amber', accent: 'gold',
-      font: 14.5, size: [0.85, 1.15], speed: [34, 48],
-      wave: { count: 2.4, speed: 2.6 }, glow: 0,
+      id: 'ribbonfish', tone: 'amber', accent: 'gold', group: 'solo',
+      font: 11.5, size: [0.65, 0.9], speed: [40, 56], glow: 0.15,
+      wave: { count: 2.4, speed: 2.6 },
       patterns: ['plain'],
       frames: [ribbon(0), ribbon(1.6), ribbon(3.2)]
     },
     {
-      id: 'whale', tone: 'slate', accent: 'bone',
-      font: 18, size: [1.35, 1.85], speed: [12, 18],
-      wave: { count: 0.9, speed: 1.3 }, glow: 0.18,
+      id: 'whale', tone: 'slate', accent: 'bone', group: 'solo',
+      font: 14, size: [0.95, 1.3], speed: [16, 22], glow: 0.2,
+      wave: { count: 0.9, speed: 1.3 },
       patterns: ['plain', 'belly'],
       frames: [
-        ["           .,;:;o;.  ", "     .,:;=*X*X*X*X*=:.", " <==*X*X*X*X*=+;:;:;:X>", "     `-:;=*X*X*X*=;:' ", "           `-;:;:;'   "],
-        ["           .,;:;o;.  ", "     .,:;=*X*X*X*X*=:.", " <==*X*X*X*X*=+;:;:;:X>", "     `-:;=*X*X*=;;:'  ", "           `-;:;:;'   "],
-        ["          .,;:;o;.   ", "     .,:;=*X*X*X*X*=:.", " <==*X*X*X*X*=+;:;:;:X>", "     `-:;=*X*X*X*=;:' ", "           `-;:;:;'   "]
+        ['           .,;:;*;.  ', '     .,:;=*X*X*X*X*=:.', ' <==*X*X*X*X*=+;:;:;:X*>', '     `-:;=*X*X*X*=;:\' ', '           `-;:;:;\'   '],
+        ['           .,;:;*;.  ', '     .,:;=*X*X*X*X*=:.', ' <==*X*X*X*X*=+;:;:;:X*>', '     `-:;=*X*X*=;;:\'  ', '           `-;:;:;\'   '],
+        ['          .,;:;*;.   ', '     .,:;=*X*X*X*X*=:.', ' <==*X*X*X*X*=+;:;:;:X*>', '     `-:;=*X*X*X*=;:\' ', '           `-;:;:;\'   ']
+      ]
+    },
+    {
+      id: 'shark', tone: 'slate', accent: 'cyan', group: 'solo',
+      font: 12, size: [0.75, 1.05], speed: [62, 84], glow: 0,
+      wave: { count: 1.6, speed: 2.4 },
+      patterns: ['plain'],
+      frames: [
+        ['      .,;:;.', ' <==*X*X*X*X*X*X*==>', '   `-:;:;:;\''],
+        ['      .,;:;.', ' <==*X*X*X*X*X*X*==>', '   `-:;:;:;\''],
+        ['     .,;:;..', ' <==*X*X*X*X*X*X*==>', '   `-:;:;:;\'']
+      ]
+    },
+    {
+      id: 'manta', tone: 'jade', accent: 'teal', group: 'solo',
+      font: 12, size: [0.85, 1.15], speed: [20, 28], glow: 0.35,
+      wave: { count: 1.0, speed: 1.5 },
+      patterns: ['plain', 'spotted'],
+      frames: [
+        ['  .,;=*X*X*=;,.  ', '<==*X*X*X*X*X*X*==>', '   `-;=*X*=;-\'.   '],
+        ['  .,;=*X*X*=;,.  ', '<==*X*X*X*X*X*X*==>', '   `-;=*X*=;-\'.   '],
+        ['  .,;=*X*X*=;,.  ', '<=*X*X*X*X*X*X*X*=>', '   `-;=*X*=;-\'.   ']
+      ]
+    },
+    {
+      id: 'seahorse', tone: 'rose', accent: 'amber', group: 'solo',
+      font: 10, size: [0.55, 0.78], speed: [14, 20], glow: 0.25,
+      wave: { count: 1.3, speed: 1.8 },
+      patterns: ['plain', 'spotted'],
+      frames: [
+        ['    .,.    ', '   /   \\   ', '  <=*X*X  ', '     \\_/   '],
+        ['    .,.    ', '   /   \\   ', '  <=*X*X  ', '     \\_/   '],
+        ['    .,.    ', '   /   \\   ', '  <=~X*X  ', '     \\_/   ']
+      ]
+    },
+    {
+      id: 'eel', tone: 'cyan', accent: 'jade', group: 'solo',
+      font: 10, size: [0.55, 0.8], speed: [46, 62], glow: 0.5,
+      wave: { count: 2.8, speed: 3.0 },
+      patterns: ['plain'],
+      frames: [
+        ['  .,;-=*X*X*X*X*X*X*X*X*X*~>', '  `-;:;:;:;:;:;:;:;:;:;:\''],
+        ['  .,;-=*X*X*X*X*X*X*X*X*X*~>', '  `-;:;:;:;:;:;:;:;:;:;:\''],
+        ['  .,;-=~X*X*X*X*X*X*X*X*X*~>', '  `-;:;:;:;:;:;:;:;:;:;:\'']
+      ]
+    },
+    {
+      id: 'octopus', tone: 'rose', accent: 'slate', group: 'solo',
+      font: 11, size: [0.65, 0.9], speed: [12, 18], glow: 0.12,
+      wave: { count: 1.5, speed: 1.6 },
+      patterns: ['plain', 'spotted'],
+      frames: [
+        ['   .,;:;.', '  ( *X*X )', ' / / / \\ \\ \\', '   `-\'.\'-\''],
+        ['   .,;:;.', '  ( *X*X )', ' / / / \\ \\ \\', '   `-\'.\'-\''],
+        ['   .,;:;.', '  ( ~X*X )', ' / / / \\ \\ \\', '   `-\'.\'-\'']
       ]
     }
   ];
@@ -148,14 +206,14 @@
   SPECIES.forEach((sp, i) => {
     sp.index = i;
     sp.cols = Math.max.apply(null, sp.frames[0].map((row) => row.length));
-    sp.lut = { body: [], fin: [], eye: '#fff' };
+    sp.lut = { body: [], fin: [] };
     BY_ID[sp.id] = sp;
   });
 
   /* ---- colour wave lookup tables, rebuilt as the theme eases -------- */
 
   const WAVE_STEPS = 16;
-  let paper = document.documentElement.dataset.theme === 'night' ? 0 : 1;   // 0 night, 1 paper
+  let paper = document.documentElement.dataset.theme === 'night' ? 0 : 1;
   let lutPaper = -1;
 
   function buildLut(sp) {
@@ -174,8 +232,7 @@
       sp.lut.body[i] = rgbCss(mix(mix(nLo, nHi, s), mix(pLo, pHi, s), paper));
       sp.lut.fin[i] = rgbCss(mix(mix(nFinLo, nFinHi, s), mix(pFinLo, pFinHi, s), paper));
     }
-    sp.lut.eye = rgbCss(mix(mix(accent.night, NIGHT_LIGHT, 0.55), shade(accent.paper, 0.85, 'paper'), paper));
-    sp.glowCss = rgbCss(mix(accent.night, accent.paper, paper));
+    sp.glowCss = rgbCss(mix(mix(accent.night, NIGHT_LIGHT, 0.55), shade(accent.paper, 0.85, 'paper'), paper));
   }
 
   function rebuildLuts() {
@@ -291,7 +348,7 @@
       sp, direction: dir,
       x, y: baseY, baseY,
       size,
-      baseSpeed: rollSpeed(sp, size) * 6,
+      baseSpeed: rollSpeed(sp, size) * 4,
       depth,
       alpha: (0.74 + depth * 0.07) * (sp.id === 'whale' ? 0.95 : 1) * (0.92 + Math.random() * 0.14),
       phase: random(0, TAU),
@@ -305,7 +362,7 @@
 
   /* ---- encounters: schools, pairs, loners, the whale ---------------- */
 
-  const QUEUE_TEMPLATE = ['shoal', 'sardine', 'shoal', 'goldPair', 'sardine', 'koiPair', 'shoal', 'lantern', 'whale', 'ribbon', 'mixed'];
+  const QUEUE_TEMPLATE = ['shoal', 'sardine', 'shoal', 'goldPair', 'sardine', 'koiPair', 'shoal', 'lantern', 'whale', 'ribbon', 'shark', 'manta', 'seahorse', 'eel', 'octopus', 'mixed'];
 
   function nextEncounter() {
     if (!queue.length) {
@@ -358,6 +415,17 @@
       if (room > 0) members.push({ sp: BY_ID.ribbonfish, depth, size: rollSize(BY_ID.ribbonfish) });
     } else if (kind === 'whale') {
       if (room > 0) members.push({ sp: BY_ID.whale, depth: 1, size: rollSize(BY_ID.whale) });
+    } else if (kind === 'shark') {
+      if (room > 0) members.push({ sp: BY_ID.shark, depth: 2, size: rollSize(BY_ID.shark) });
+    } else if (kind === 'manta') {
+      if (room > 0) members.push({ sp: BY_ID.manta, depth: 1, size: rollSize(BY_ID.manta) });
+    } else if (kind === 'seahorse') {
+      const n = Math.min(room, Math.random() < 0.4 ? 2 : 1);
+      for (let i = 0; i < n; i++) members.push({ sp: BY_ID.seahorse, depth, size: rollSize(BY_ID.seahorse) });
+    } else if (kind === 'eel') {
+      if (room > 0) members.push({ sp: BY_ID.eel, depth, size: rollSize(BY_ID.eel) });
+    } else if (kind === 'octopus') {
+      if (room > 0) members.push({ sp: BY_ID.octopus, depth, size: rollSize(BY_ID.octopus) });
     } else {
       const n = Math.min(room, 3 + Math.floor(Math.random() * 4));
       for (let i = 0; i < n; i++) members.push({ sp: Math.random() < 0.55 ? BY_ID.sardine : BY_ID.minnow, depth, size: 0 });
@@ -366,7 +434,7 @@
 
     if (!members.length) return;
 
-    const spread = kind === 'whale' || kind === 'ribbon' ? 0 : random(20, 34);
+    const spread = (kind === 'whale' || kind === 'ribbon' || kind === 'shark' || kind === 'manta' || kind === 'eel' || kind === 'octopus') ? 0 : random(14, 26);
     const school = {
       direction: dir, laneY: lane, spread, startle: 0,
       fishes: [], kind
@@ -377,7 +445,7 @@
     members.forEach((m, i) => {
       const size = m.size || rollSize(m.sp);
       const w = m.sp.cols * m.sp.font * size * viewScale * 0.615;
-      back += w * 0.9 + 14;
+      back += w * 0.9 + 12;
       const yOffset = members.length === 1 ? 0 : (i - (members.length - 1) / 2) * spread;
       const fish = makeFish(m.sp, now, dir, leadX + (dir > 0 ? -back : back), lane + yOffset, size, m.depth);
       school.fishes.push(fish);
@@ -434,12 +502,17 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
 
+    if (sp.glow > 0) {
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0026 + fish.phase * (1 + sp.glow));
+      ctx.shadowColor = sp.glowCss;
+      ctx.shadowBlur = sp.glow * (4 + 9 * pulse) * fish.size;
+    }
+
     const lut = sp.lut;
     const left = -(cols * adv) / 2;
     const top = -((rows.length - 1) * lh) / 2;
     const count = sp.wave.count;
     const phase = fish.wavePhase;
-    let eyeX = 0, eyeY = 0, hasEye = false;
 
     for (let r = 0; r < rows.length; r++) {
       const row = rows[r];
@@ -447,7 +520,6 @@
         const glyph = row[c];
         if (glyph === ' ' || glyph === undefined) continue;
         const fin = FIN.test(glyph);
-        const eye = EYE.test(glyph);
         const u = cols > 1 ? c / (cols - 1) : 0;
         let s = 0.5 + 0.5 * (
           Math.sin(u * TAU * count - phase + (fin ? 0.72 : 0)) * 0.85 +
@@ -458,27 +530,13 @@
         else if (fish.pattern === 'belly' && r === rows.length - 1) s += 0.16;
         let idx = clamp(Math.round(s * (WAVE_STEPS - 1)) + fish.shift, 0, WAVE_STEPS - 1);
 
-        ctx.globalAlpha = eye ? Math.min(1, alpha + 0.35) : alpha;
-        ctx.fillStyle = eye ? lut.eye : (fin ? lut.fin[idx] : lut.body[idx]);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = fin ? lut.fin[idx] : lut.body[idx];
         ctx.fillText(glyph, left + c * adv, top + r * lh);
-        if (eye && !hasEye) {
-          hasEye = true;
-          eyeX = left + c * adv;
-          eyeY = top + r * lh;
-        }
       }
     }
 
-    if (hasEye && sp.glow) {
-      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0026 + fish.phase);
-      ctx.globalAlpha = Math.min(1, alpha + 0.5);
-      ctx.shadowColor = sp.glowCss;
-      ctx.shadowBlur = sp.glow * (5 + 7 * pulse) * fish.size;
-      ctx.fillStyle = lut.eye;
-      ctx.fillText('o', eyeX, eyeY);
-      ctx.shadowBlur = 0;
-    }
-
+    ctx.shadowBlur = 0;
     ctx.restore();
   }
 
@@ -548,7 +606,6 @@
       const school = schools[s];
       if (school.startle && now - school.startle > 1800) school.startle = 0;
       const startled = !!school.startle;
-      const speedBoost = startled ? 1 + 0.9 * Math.max(0, 1 - (now - school.startle) / 1400) : 1;
 
       for (let i = school.fishes.length - 1; i >= 0; i--) {
         const fish = school.fishes[i];
@@ -563,12 +620,11 @@
           lastScareAt = now;
           for (let j = 0; j < school.fishes.length; j++) school.fishes[j].startle = now;
           window.dispatchEvent(new CustomEvent('ascii-fish-rush', {
-            detail: { x: centerX, y: centerY, direction: fish.direction, speed: fish.baseSpeed * speedBoost }
+            detail: { x: centerX, y: centerY, direction: fish.direction, speed: fish.baseSpeed }
           }));
         }
 
-        const pace = speedBoost * startleBoost(fish, now);
-        fish.x += fish.direction * fish.baseSpeed * pace * dt;
+        fish.x += fish.direction * fish.baseSpeed * dt;
 
         fish.wavePhase += dt * (1.1 + fish.baseSpeed * 0.004) * (fish.sp.wave.speed * 0.55 + 0.7);
         fish.frameClock += dt * (2.2 + fish.baseSpeed * 0.006);
