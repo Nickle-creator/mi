@@ -250,6 +250,7 @@
     const dot = fish.dot;
     const cols = fish.cols, rows = fish.rows;
     const fi = frameIndex(fish, now);
+    const tailWag = Math.round(Math.sin(age * 9 + fish.phase) * dot * 0.6);
 
     const boxTop = swimY - (rows * dot) / 2 - 4;
     const boxBottom = swimY + (rows * dot) / 2 + 4;
@@ -292,7 +293,7 @@
 
         ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
         ctx.globalAlpha = alpha;
-        const px = Math.round((c - cols / 2) * dot);
+        const px = Math.round((c - cols / 2) * dot) + (ch === 't' ? tailWag : 0);
         const py = Math.round((r - rows / 2) * dot);
         ctx.fillRect(px, py, dot, dot);
 
