@@ -74,7 +74,7 @@
   canvas.setAttribute('aria-hidden', 'true');
   Object.assign(canvas.style, {
     position: 'fixed', inset: '0', width: '100vw', height: '100vh',
-    zIndex: '5', pointerEvents: 'none', userSelect: 'none',
+    zIndex: '15', pointerEvents: 'none', userSelect: 'none',
     overflow: 'hidden'
   });
   document.body.appendChild(canvas);
@@ -197,7 +197,7 @@
       const cell = dot + Math.max(1, Math.round(size + 1));
       school.fishes.push({
         species: sp, direction, size, speed, dot, cell,
-        look: rollLook(size, i === accentFish ? 1 : 0),
+        look: rollLook(size, sp.paletteIndex),
         x, y: lane + (i - (count - 1) / 2) * spread + random(-9, 9),
         phase: random(0, Math.PI * 2),
         seed: random(0, 100),
@@ -273,6 +273,8 @@
     if (fish.direction < 0) ctx.scale(-1, 1);
     ctx.rotate(tilt);
 
+    ctx.shadowColor = color.css;
+    ctx.shadowBlur = Math.max(3, 7 * fish.size);
     // body dots
     for (let r = 0; r < rows; r++) {
       const row = sp.grid[r] || '';
@@ -303,8 +305,8 @@
         const py = Math.round((r - rows / 2) * cell);
         ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
         // soft glow halo
-        ctx.globalAlpha = clamp(alpha * 0.45, 0.12, 0.5);
-        ctx.fillRect(px - 1, py - 1, dot + 2, dot + 2);
+        ctx.globalAlpha = clamp(alpha * 0.5, 0.18, 0.6);
+        ctx.fillRect(px - 2, py - 2, dot + 4, dot + 4);
         ctx.globalAlpha = alpha;
         ctx.fillRect(px, py, dot, dot);
 
@@ -338,6 +340,7 @@
       ctx.fillRect(px, py - (fi === 0 ? 1 : -1), dot, dot);
     }
 
+    ctx.shadowBlur = 0;
     ctx.restore();
   }
 
