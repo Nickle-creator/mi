@@ -316,7 +316,7 @@
   function resize() {
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    dpr = 1;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -505,7 +505,7 @@
     if (sp.glow > 0) {
       const pulse = 0.5 + 0.5 * Math.sin(now * 0.0026 + fish.phase * (1 + sp.glow));
       ctx.shadowColor = sp.glowCss;
-      ctx.shadowBlur = sp.glow * (4 + 9 * pulse) * fish.size;
+      ctx.shadowBlur = sp.glow * (2 + 4 * pulse) * fish.size;
     }
 
     const lut = sp.lut;
