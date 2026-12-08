@@ -74,7 +74,7 @@
   canvas.setAttribute('aria-hidden', 'true');
   Object.assign(canvas.style, {
     position: 'fixed', inset: '0', width: '100vw', height: '100vh',
-    zIndex: '1', pointerEvents: 'none', userSelect: 'none',
+    zIndex: '5', pointerEvents: 'none', userSelect: 'none',
     overflow: 'hidden'
   });
   document.body.appendChild(canvas);
@@ -165,7 +165,7 @@
       glowAlpha: random(0.55, 0.85),
       glowSpeed: random(1.2, 3.2),
       glowDepth: random(0.25, 0.55),
-      bodyAlpha: random(0.38, 0.62) * (size > 1.5 ? 0.9 : 1)
+      bodyAlpha: random(0.62, 0.9) * (size > 1.5 ? 0.92 : 1)
     };
   }
 
@@ -193,8 +193,8 @@
         : width + random(44, 120) + i * 24 * size;
       const speed = baseSpeed * random(0.87, 1.16) * (1.12 - 0.22 * clamp((size - 0.5) / 1.5, 0, 1)) * sp.speed;
       const dims = gridDims(sp);
-      const dot = Math.max(1, Math.round(2 * size));
-      const cell = dot + Math.max(1, Math.round(size + 0.5));
+      const dot = Math.max(2, Math.round(3 * size));
+      const cell = dot + Math.max(1, Math.round(size + 1));
       school.fishes.push({
         species: sp, direction, size, speed, dot, cell,
         look: rollLook(size, i === accentFish ? 1 : 0),
@@ -282,7 +282,7 @@
         const phase = cols > 1 ? c / (cols - 1) : 0.5;
         const g = glowAt(look, age, c, cols);
         const shimmer = 3 * Math.sin(age * 3.2 + c * 0.7 + r);
-        const nightL = clamp(look.baseL + shimmer + g.lift * 26, 36, 74) * 0.82;
+        const nightL = clamp(look.baseL + shimmer + g.lift * 30, 40, 80) * 0.92;
         const paperL = clamp(nightL * 0.48, 14, 34);
         const brightness = (nightL / 50) + (paperL / 25 - nightL / 50) * paper;
 
@@ -293,17 +293,17 @@
         else if (ch === 'a' || ch === 'g') typeMul = 1.0;
 
         const alphaBase = look.bodyAlpha * g.alpha * typeMul;
-        let alpha = clamp((alphaBase + 0.14 * paper) * brightness, 0.12, 0.66);
-        if (overText) alpha *= 0.25;
+        let alpha = clamp((alphaBase + 0.18 * paper) * brightness, 0.2, 0.95);
+        if (overText) alpha *= 0.5;
 
         const L = clamp(look.baseL + shimmer * 0.2, 28, 62);
-        const rgb = color.rgb.map((v) => clamp(Math.round(v * (0.6 + 0.3 * (L / 50))), 0, 255));
+        const rgb = color.rgb.map((v) => clamp(Math.round(v * (0.85 + 0.25 * (L / 50))), 0, 255));
 
         const px = Math.round((c - cols / 2) * cell) + (ch === 't' ? tailWag : 0);
         const py = Math.round((r - rows / 2) * cell);
         ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
         // soft glow halo
-        ctx.globalAlpha = clamp(alpha * 0.28, 0.06, 0.24);
+        ctx.globalAlpha = clamp(alpha * 0.45, 0.12, 0.5);
         ctx.fillRect(px - 1, py - 1, dot + 2, dot + 2);
         ctx.globalAlpha = alpha;
         ctx.fillRect(px, py, dot, dot);
@@ -325,8 +325,8 @@
       const nightL = clamp(look.baseL + 18 + shimmer + g.lift * 25, 42, 78) * 0.85;
       const paperL = clamp(nightL * 0.48, 18, 38);
       const brightness = (nightL / 55) + (paperL / 28 - nightL / 55) * paper;
-      let alpha = clamp((0.45 + look.bodyAlpha * g.alpha * 0.75 + 0.18 * paper) * brightness, 0.26, 0.85);
-      if (overText) alpha *= 0.25;
+      let alpha = clamp((0.7 + look.bodyAlpha * g.alpha * 0.8 + 0.22 * paper) * brightness, 0.4, 0.98);
+      if (overText) alpha *= 0.5;
       const rgb = color.rgb.map((v) => clamp(Math.round(v * 1.05), 0, 255));
       ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
       ctx.globalAlpha = alpha;
