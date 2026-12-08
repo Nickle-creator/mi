@@ -9,8 +9,15 @@
   ------------------------------------------------------------------- */
 
   /* colour palette indices: 0 = gold, 1 = teal (matches existing) */
-  const NIGHT_COLORS = [[232, 199, 102], [145, 202, 209]];
-  const PAPER_COLORS = [[41, 32, 27], [44, 74, 134]];
+  /* retro palette: gold, amber, teal, slate, bone, jade, rose, cyan */
+  const NIGHT_COLORS = [
+    [232, 199, 102], [255, 184, 92], [145, 202, 209], [150, 160, 180],
+    [230, 220, 200], [100, 200, 160], [220, 140, 160], [120, 220, 220]
+  ];
+  const PAPER_COLORS = [
+    [41, 32, 27], [90, 60, 30], [44, 74, 134], [40, 45, 55],
+    [90, 80, 70], [30, 90, 70], [120, 40, 60], [30, 80, 100]
+  ];
 
   /* a species: grid rows of chars, fin dots with flap, glow flag */
   /* char legend: . space, # body, s stripe, b belly, t tail,
@@ -19,43 +26,43 @@
     { name:'minnow', paletteIndex:0, glow:false, speed:1.0,
       grid:['          t####          ','         tt#####         ','        ttt######        ','         tt#####         ','          t####          '],
       fins:[{x:6,y:-1}], finAmp:1 },
-    { name:'sardine', paletteIndex:0, glow:false, speed:1.05,
+    { name:'sardine', paletteIndex:1, glow:false, speed:1.05,
       grid:['          t#####         ','         tt######        ','        tttsssss###      ','         tt######        ','          t#####         '],
       fins:[{x:6,y:-1}], finAmp:1 },
-    { name:'goldfish', paletteIndex:0, glow:true, speed:0.85,
+    { name:'goldfish', paletteIndex:2, glow:true, speed:0.85,
       grid:['            t######             ','           tt########           ','          ttt###bbb####         ','         tttt############       ','          ttt###bbb####         ','           tt########           ','            t######             ','               ttt              '],
       fins:[{x:7,y:-1},{x:8,y:-1},{x:9,y:1}], finAmp:2 },
-    { name:'koi', paletteIndex:0, glow:true, speed:0.78,
+    { name:'koi', paletteIndex:6, glow:true, speed:0.78,
       grid:['          t########          ','         tt##########       ','        ttt##ss##ss###      ','       tttt############     ','        ttt##ss##ss###      ','         tt##########       ','          t########          '],
       fins:[{x:6,y:-1},{x:7,y:-1},{x:8,y:1}], finAmp:2 },
-    { name:'lanternfish', paletteIndex:1, glow:true, speed:0.9,
+    { name:'lanternfish', paletteIndex:7, glow:true, speed:0.9,
       grid:['                    a       ','                   aaa      ','                t########   ','               tt#########  ','              ttt########## ','               tt#########  ','                t########   '],
       fins:[{x:6,y:-1},{x:7,y:-1}], finAmp:1 },
-    { name:'ribbonfish', paletteIndex:1, glow:false, speed:1.15,
+    { name:'ribbonfish', paletteIndex:3, glow:false, speed:1.15,
       grid:[' ttt################################','tttt################################',' ttt################################'],
       fins:[{x:6,y:-1},{x:12,y:-1},{x:18,y:-1},{x:24,y:-1}], finAmp:1 },
-    { name:'whale', paletteIndex:1, glow:true, speed:0.55,
+    { name:'whale', paletteIndex:4, glow:true, speed:0.55,
       grid:['                t###########                ','               tt#############             ','              ttt###############           ','             tttt###############           ','              ttt###############           ','               tt#############             ','                t###########                ','                  ttt                      '],
       fins:[{x:9,y:-2},{x:11,y:-2}], finAmp:2 },
-    { name:'shark', paletteIndex:1, glow:false, speed:1.2,
+    { name:'shark', paletteIndex:5, glow:false, speed:1.2,
       grid:['                   t######                  ','                  tt#######                 ','                 ttt########                ',' tttttt####################                 ','                 ttt########                ','                  tt#######                 ','                   t######                  '],
       fins:[{x:4,y:-2},{x:5,y:-2}], finAmp:1 },
-    { name:'manta', paletteIndex:1, glow:true, speed:0.7,
+    { name:'manta', paletteIndex:7, glow:true, speed:0.7,
       grid:['              ################              ','            ####################            ','          ########################          ','        ############################        ','          ########################          ','            ####################            ','              ################              ','                   tttt                     '],
       fins:[{x:5,y:1},{x:22,y:1},{x:5,y:-1},{x:22,y:-1}], finAmp:2 },
-    { name:'seahorse', paletteIndex:0, glow:true, speed:0.6,
+    { name:'seahorse', paletteIndex:2, glow:true, speed:0.6,
       grid:['        ###         ','       #####        ','       ##           ','      ###           ','       ##           ','      ####          ','     ######         ','     ######         ','      ####          ','       ttt          '],
       fins:[{x:4,y:-1}], finAmp:1 },
-    { name:'eel', paletteIndex:1, glow:true, speed:0.95,
+    { name:'eel', paletteIndex:5, glow:true, speed:0.95,
       grid:[' ttt###########################','tttt#s#s#s#s#s#s#s#s#s#s#s####'],
       fins:[{x:5,y:-1},{x:11,y:-1},{x:17,y:-1},{x:23,y:-1}], finAmp:1 },
-    { name:'octopus', paletteIndex:1, glow:true, speed:0.65,
+    { name:'octopus', paletteIndex:6, glow:true, speed:0.65,
       grid:['         ######         ','       ##########       ','      ############      ','      ##  ##  ##        ','      #    #    #       ','       #    #    #      '],
       fins:[{x:2,y:1},{x:9,y:1}], finAmp:1 },
     { name:'angelfish', paletteIndex:0, glow:true, speed:0.82,
       grid:['            t###            ','           tt#s##          ','          ttt#s###         ','         tttt#s####        ','        ttttt#s#####       ','         tttt#s####        ','          ttt#s###         ','           tt#s##          ','            t###            '],
       fins:[{x:4,y:-2},{x:4,y:2},{x:5,y:-2},{x:5,y:2}], finAmp:2 },
-    { name:'pufferfish', paletteIndex:0, glow:false, speed:0.72,
+    { name:'pufferfish', paletteIndex:3, glow:false, speed:0.72,
       grid:['            t######            ','           tt########          ','          ttt###ss###          ','         tttt#########         ','          ttt###ss###          ','           tt########          ','            t######            ','             aaaa              '],
       fins:[{x:6,y:-1},{x:7,y:-1}], finAmp:1 }
   ];
@@ -151,14 +158,14 @@
     const mode = pick(GLOW_MODES);
     return {
       paletteIndex,
-      sat: random(72, 100),
-      baseL: mode === 'neon' ? random(70, 82) : random(56, 74),
+      sat: random(55, 85),
+      baseL: mode === 'neon' ? random(48, 60) : random(38, 52),
       glowMode: mode,
       glowBlur: 0,
-      glowAlpha: random(0.55, 1),
-      glowSpeed: random(1.6, 5.5),
-      glowDepth: random(0.35, 1),
-      bodyAlpha: random(0.62, 1) * (size > 1.5 ? 0.88 : 1)
+      glowAlpha: random(0.35, 0.65),
+      glowSpeed: random(1.2, 3.2),
+      glowDepth: random(0.15, 0.45),
+      bodyAlpha: random(0.22, 0.42) * (size > 1.5 ? 0.85 : 1)
     };
   }
 
@@ -185,16 +192,17 @@
         : width + random(44, 120) + i * 24 * size;
       const speed = baseSpeed * random(0.87, 1.16) * (1.12 - 0.22 * clamp((size - 0.5) / 1.5, 0, 1)) * sp.speed;
       const dims = gridDims(sp);
-      const dot = Math.max(2, Math.round(3 * size));
+      const dot = Math.max(1, Math.round(2 * size));
+      const cell = dot + Math.max(1, Math.round(size + 0.5));
       school.fishes.push({
-        species: sp, direction, size, speed, dot,
+        species: sp, direction, size, speed, dot, cell,
         look: rollLook(size, i === accentFish ? 1 : 0),
         x, y: lane + (i - (count - 1) / 2) * spread + random(-9, 9),
         phase: random(0, Math.PI * 2),
         seed: random(0, 100),
         bornAt: now + delay * 1000,
         cols: dims.w, rows: dims.h,
-        width: dims.w * dot
+        width: dims.w * cell
       });
     }
     schools.push(school);
@@ -248,14 +256,15 @@
     const tilt = Math.sin(age * 5.4 + fish.phase) * 0.045;
     const color = colorForFish(fish);
     const dot = fish.dot;
+    const cell = fish.cell;
     const cols = fish.cols, rows = fish.rows;
     const fi = frameIndex(fish, now);
-    const tailWag = Math.round(Math.sin(age * 9 + fish.phase) * dot * 0.6);
+    const tailWag = Math.round(Math.sin(age * 9 + fish.phase) * cell * 0.45);
 
-    const boxTop = swimY - (rows * dot) / 2 - 4;
-    const boxBottom = swimY + (rows * dot) / 2 + 4;
-    const boxLeft = fish.x - (cols * dot) / 2 - 4;
-    const boxRight = fish.x + (cols * dot) / 2 + 4;
+    const boxTop = swimY - (rows * cell) / 2 - 4;
+    const boxBottom = swimY + (rows * cell) / 2 + 4;
+    const boxLeft = fish.x - (cols * cell) / 2 - 4;
+    const boxRight = fish.x + (cols * cell) / 2 + 4;
     const overText = overlapsText(boxLeft, boxTop, boxRight, boxBottom);
 
     ctx.save();
@@ -271,57 +280,58 @@
         if (ch === '.' || ch === ' ') continue;
         const phase = cols > 1 ? c / (cols - 1) : 0.5;
         const g = glowAt(look, age, c, cols);
-        const shimmer = 5 * Math.sin(age * 4 + c * 0.7 + r);
-        const nightL = clamp(look.baseL + shimmer + g.lift * 45, 40, 94) * 0.86;
-        const paperL = clamp(nightL * 0.52, 20, 44);
-        const brightness = (nightL / 60) + (paperL / 30 - nightL / 60) * paper;
+        const shimmer = 3 * Math.sin(age * 3.2 + c * 0.7 + r);
+        const nightL = clamp(look.baseL + shimmer + g.lift * 18, 28, 62) * 0.72;
+        const paperL = clamp(nightL * 0.42, 12, 28);
+        const brightness = (nightL / 50) + (paperL / 25 - nightL / 50) * paper;
 
         let typeMul = 1;
-        let lightBoost = 0;
-        if (ch === 's') typeMul = 0.75;
-        else if (ch === 'b') typeMul = 1.12;
-        else if (ch === 't') typeMul = 0.9;
-        else if (ch === 'a' || ch === 'g') { typeMul = 1.3; lightBoost = 25; }
+        if (ch === 's') typeMul = 0.9;
+        else if (ch === 'b') typeMul = 1.05;
+        else if (ch === 't') typeMul = 0.85;
+        else if (ch === 'a' || ch === 'g') typeMul = 1.0;
 
         const alphaBase = look.bodyAlpha * g.alpha * typeMul;
-        let alpha = clamp((alphaBase + 0.2 * paper) * brightness, 0.2, 1);
-        if (overText) alpha *= 0.35;
-        if (sp.glow && (ch === 'a' || ch === 'g')) alpha = clamp(alpha * 1.15, 0.2, 1);
+        let alpha = clamp((alphaBase + 0.1 * paper) * brightness, 0.06, 0.42);
+        if (overText) alpha *= 0.25;
 
-        const L = clamp(look.baseL + (ch === 'a' || ch === 'g' ? lightBoost : 0) + shimmer * 0.3, 30, 96);
-        const rgb = color.rgb.map((v) => clamp(Math.round(v * (0.7 + 0.3 * (L / 80))), 0, 255));
+        const L = clamp(look.baseL + shimmer * 0.2, 24, 58);
+        const rgb = color.rgb.map((v) => clamp(Math.round(v * (0.55 + 0.25 * (L / 50))), 0, 255));
 
         ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
         ctx.globalAlpha = alpha;
-        const px = Math.round((c - cols / 2) * dot) + (ch === 't' ? tailWag : 0);
-        const py = Math.round((r - rows / 2) * dot);
+        const px = Math.round((c - cols / 2) * cell) + (ch === 't' ? tailWag : 0);
+        const py = Math.round((r - rows / 2) * cell);
         ctx.fillRect(px, py, dot, dot);
 
-        // glow species: a couple of brighter dots for core (no shadowBlur)
+        // subtle core detail (not over-bright)
         if (sp.glow && (ch === 'g' || ch === 'a')) {
-          ctx.globalAlpha = clamp(alpha * 0.6, 0.1, 0.9);
-          ctx.fillRect(px - 1, py - 1, dot + 2, dot + 2);
+          ctx.globalAlpha = clamp(alpha * 0.35, 0.04, 0.22);
+          ctx.fillRect(px, py, dot, dot);
         }
       }
     }
 
-    // fins: flap between positions
-    const flap = fi === 0 ? -fish.dot : fish.dot; // vertical shift
+    // fins: illuminated details for depth
+    const flap = fi === 0 ? -cell : cell;
     for (const fd of sp.fins) {
       const phase = cols > 1 ? fd.x / (cols - 1) : 0.5;
       const g = glowAt(look, age, fd.x, cols);
-      const shimmer = 5 * Math.sin(age * 4 + fd.x * 0.7);
-      const nightL = clamp(look.baseL + shimmer + g.lift * 45, 40, 94) * 0.86;
-      const paperL = clamp(nightL * 0.52, 20, 44);
-      const brightness = (nightL / 60) + (paperL / 30 - nightL / 60) * paper;
-      let alpha = clamp((look.bodyAlpha * g.alpha * 0.85 + 0.2 * paper) * brightness, 0.15, 0.9);
-      if (overText) alpha *= 0.35;
-      const rgb = color.rgb.map((v) => clamp(Math.round(v * 0.9), 0, 255));
+      const shimmer = 4 * Math.sin(age * 4 + fd.x * 0.7);
+      const nightL = clamp(look.baseL + 18 + shimmer + g.lift * 25, 42, 78) * 0.85;
+      const paperL = clamp(nightL * 0.48, 18, 38);
+      const brightness = (nightL / 55) + (paperL / 28 - nightL / 55) * paper;
+      let alpha = clamp((0.35 + look.bodyAlpha * g.alpha * 0.6 + 0.12 * paper) * brightness, 0.18, 0.72);
+      if (overText) alpha *= 0.25;
+      const rgb = color.rgb.map((v) => clamp(Math.round(v * 1.05), 0, 255));
       ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
       ctx.globalAlpha = alpha;
-      const px = Math.round((fd.x - cols / 2) * dot);
-      const py = Math.round((fd.y - rows / 2) * dot + flap);
+      const px = Math.round((fd.x - cols / 2) * cell);
+      const py = Math.round((fd.y - rows / 2) * cell + flap);
       ctx.fillRect(px, py, dot, dot);
+      // fin highlight dot
+      ctx.globalAlpha = clamp(alpha * 0.5, 0.1, 0.45);
+      ctx.fillRect(px, py - (fi === 0 ? 1 : -1), dot, dot);
     }
 
     ctx.restore();
