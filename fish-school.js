@@ -158,14 +158,14 @@
     const mode = pick(GLOW_MODES);
     return {
       paletteIndex,
-      sat: random(55, 85),
-      baseL: mode === 'neon' ? random(48, 60) : random(38, 52),
+      sat: random(60, 90),
+      baseL: mode === 'neon' ? random(52, 64) : random(42, 58),
       glowMode: mode,
       glowBlur: 0,
-      glowAlpha: random(0.35, 0.65),
+      glowAlpha: random(0.45, 0.75),
       glowSpeed: random(1.2, 3.2),
-      glowDepth: random(0.15, 0.45),
-      bodyAlpha: random(0.22, 0.42) * (size > 1.5 ? 0.85 : 1)
+      glowDepth: random(0.2, 0.5),
+      bodyAlpha: random(0.3, 0.55) * (size > 1.5 ? 0.88 : 1)
     };
   }
 
@@ -281,8 +281,8 @@
         const phase = cols > 1 ? c / (cols - 1) : 0.5;
         const g = glowAt(look, age, c, cols);
         const shimmer = 3 * Math.sin(age * 3.2 + c * 0.7 + r);
-        const nightL = clamp(look.baseL + shimmer + g.lift * 18, 28, 62) * 0.72;
-        const paperL = clamp(nightL * 0.42, 12, 28);
+        const nightL = clamp(look.baseL + shimmer + g.lift * 22, 32, 68) * 0.78;
+        const paperL = clamp(nightL * 0.48, 14, 34);
         const brightness = (nightL / 50) + (paperL / 25 - nightL / 50) * paper;
 
         let typeMul = 1;
@@ -292,16 +292,19 @@
         else if (ch === 'a' || ch === 'g') typeMul = 1.0;
 
         const alphaBase = look.bodyAlpha * g.alpha * typeMul;
-        let alpha = clamp((alphaBase + 0.1 * paper) * brightness, 0.06, 0.42);
+        let alpha = clamp((alphaBase + 0.12 * paper) * brightness, 0.1, 0.58);
         if (overText) alpha *= 0.25;
 
-        const L = clamp(look.baseL + shimmer * 0.2, 24, 58);
-        const rgb = color.rgb.map((v) => clamp(Math.round(v * (0.55 + 0.25 * (L / 50))), 0, 255));
+        const L = clamp(look.baseL + shimmer * 0.2, 28, 62);
+        const rgb = color.rgb.map((v) => clamp(Math.round(v * (0.6 + 0.3 * (L / 50))), 0, 255));
 
-        ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
-        ctx.globalAlpha = alpha;
         const px = Math.round((c - cols / 2) * cell) + (ch === 't' ? tailWag : 0);
         const py = Math.round((r - rows / 2) * cell);
+        ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
+        // soft glow halo
+        ctx.globalAlpha = clamp(alpha * 0.22, 0.05, 0.18);
+        ctx.fillRect(px - 1, py - 1, dot + 2, dot + 2);
+        ctx.globalAlpha = alpha;
         ctx.fillRect(px, py, dot, dot);
 
         // subtle core detail (not over-bright)
@@ -321,7 +324,7 @@
       const nightL = clamp(look.baseL + 18 + shimmer + g.lift * 25, 42, 78) * 0.85;
       const paperL = clamp(nightL * 0.48, 18, 38);
       const brightness = (nightL / 55) + (paperL / 28 - nightL / 55) * paper;
-      let alpha = clamp((0.35 + look.bodyAlpha * g.alpha * 0.6 + 0.12 * paper) * brightness, 0.18, 0.72);
+      let alpha = clamp((0.4 + look.bodyAlpha * g.alpha * 0.7 + 0.15 * paper) * brightness, 0.22, 0.8);
       if (overText) alpha *= 0.25;
       const rgb = color.rgb.map((v) => clamp(Math.round(v * 1.05), 0, 255));
       ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
