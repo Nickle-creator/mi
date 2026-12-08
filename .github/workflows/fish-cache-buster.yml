@@ -1,0 +1,26 @@
+name: fish-cache-buster
+
+on:
+  push:
+    paths:
+      - '.github/workflows/fish-cache-buster.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Rewrite the fish-school cache buster and remove this helper
+        run: |
+          sed -i 's|fish-school\.js?v=[^"]*|fish-school.js?v=seven-fish-1|' home.html
+          git config user.name "site-bot"
+          git config user.email "site-bot@users.noreply.github.com"
+          git rm --quiet .github/workflows/fish-cache-buster.yml
+          git add home.html
+          git commit -m "Bump the fish school cache buster"
+          git push
