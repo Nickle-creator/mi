@@ -13,13 +13,12 @@
      half beat behind. Two themes: warm gold/teal/slate/bone on near
      black, the same bodies in dark ink on cream.
 
-     Schools of minnows and sardines with a goldfish or koi drifting
-     through, pairs of lanternfish (the only ones that glow), a lone
-     ribbonfish, and the whale cruising past now and then.
+     Schools drift straight across the page with a gentle sine bob,
+     like the original school did: no mid-screen turns, no glides.
   ------------------------------------------------------------------ */
 
   const TAU = Math.PI * 2;
-  const FIN = /[()<>\/\\|`'"]/;
+  const FIN = /[()<>\\/\\\\|`'\"]/;
   const EYE = /[oO@]/;
   const FONT_STACK = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
@@ -268,7 +267,6 @@
     maxFish = width < 720 ? 18 : 40;
     viewScale = clamp(width / 1280, 0.68, 1.15);
     if (countFish() > maxFish) {
-      // trim the extras rather than leaving the cap broken after a rotate
       let excess = countFish() - maxFish;
       for (let s = schools.length - 1; s >= 0 && excess > 0; s--) {
         while (schools[s].fishes.length && excess > 0) { schools[s].fishes.pop(); excess--; }
@@ -283,37 +281,26 @@
   function rollPattern(sp) { return pick(sp.patterns); }
   function rollSize(sp) { return random(sp.size[0], sp.size[1]); }
   function rollSpeed(sp, size) {
-    // bigger fish are slower and sit further back
     return random(sp.speed[0], sp.speed[1]) * (1.2 - 0.28 * ((size - sp.size[0]) / (sp.size[1] - sp.size[0])));
   }
 
-  function makeFish(sp, now, dir, x, baseY, size, depth, yOffset) {
+  function makeFish(sp, now, dir, x, baseY, size, depth) {
     const personality = Math.random() < 0.24 ? 'shy' : Math.random() < 0.5 ? 'bold' : 'curious';
     const shift = Math.random() < 0.4 ? pick([-1, 1]) : 0;
     return {
       sp, direction: dir,
-      x, baseY, y: baseY, yOffset,
+      x, y: baseY, baseY,
       size,
-      baseSpeed: rollSpeed(sp, size),
+      baseSpeed: rollSpeed(sp, size) * 6,
       depth,
       alpha: (0.74 + depth * 0.07) * (sp.id === 'whale' ? 0.95 : 1) * (0.92 + Math.random() * 0.14),
       phase: random(0, TAU),
-      wobbleAmp: random(1.8, 4.6) * (1.2 - depth * 0.12),
-      wobbleFreq: random(0.5, 1.1) * (personality === 'curious' ? 1.15 : 1),
       wavePhase: random(0, TAU),
       shift, pattern: rollPattern(sp), personality,
-      turning: false, turnT: 0, tilt: 0,
-      glideUntil: 0, nextGlideAt: now + random(2500, 9000),
-      nextTurnAt: now + random(3500, 14000),
       frameClock: random(0, 2), frameIndex: 0,
-      startle: 0, bubbleAt: now + random(1200, 5200)
+      startle: 0, bubbleAt: now + random(1200, 5200),
+      bornAt: now, seed: random(0, 100)
     };
-  }
-
-  function startleBoost(fish, now) {
-    const dt = (now - fish.startle) / 1000;
-    if (fish.startle && dt < 1.8) return 1 + 0.9 * Math.max(0, 1 - dt / 1.8);
-    return 1;
   }
 
   /* ---- encounters: schools, pairs, loners, the whale ---------------- */
@@ -381,7 +368,7 @@
 
     const spread = kind === 'whale' || kind === 'ribbon' ? 0 : random(20, 34);
     const school = {
-      direction: dir, laneY: lane, spread, startle: 0, spreadScale: 1,
+      direction: dir, laneY: lane, spread, startle: 0,
       fishes: [], kind
     };
 
@@ -392,8 +379,7 @@
       const w = m.sp.cols * m.sp.font * size * viewScale * 0.615;
       back += w * 0.9 + 14;
       const yOffset = members.length === 1 ? 0 : (i - (members.length - 1) / 2) * spread;
-      const fish = makeFish(m.sp, now, dir, leadX + (dir > 0 ? -back : back), lane + yOffset, size, m.depth, yOffset);
-      fish.y = lane + yOffset;
+      const fish = makeFish(m.sp, now, dir, leadX + (dir > 0 ? -back : back), lane + yOffset, size, m.depth);
       school.fishes.push(fish);
     });
 
@@ -402,96 +388,13 @@
     nextSpawnAt = now + random(1100, 2300) + busy * 22;
   }
 
-  /* ---- movement ----------------------------------------------------- */
-
-  function stepSchool(school, dt, now) {
-    const fishes = school.fishes;
-    if (!fishes.length) return;
-
-    if (school.startle && now - school.startle > 1800) school.startle = 0;
-    const startled = !!school.startle;
-    const targetSpread = startled ? 1.5 : 1;
-    school.spreadScale += (targetSpread - school.spreadScale) * Math.min(1, dt * (startled ? 3 : 0.9));
-
-    const lead = fishes[0];
-    // the school follows the leader's lane, with a little slack
-    const laneTarget = lead.baseY;
-    const speedBoost = startled ? 1 + 0.9 * Math.max(0, 1 - (now - school.startle) / 1400) : 1;
-
-    // separation, on the vertical axis only — horizontal spacing comes from size
-    for (let i = 0; i < fishes.length; i++) {
-      const a = fishes[i];
-      let push = 0;
-      for (let j = 0; j < fishes.length; j++) {
-        if (i === j) continue;
-        const b = fishes[j];
-        const d = a.y - b.y;
-        if (Math.abs(d) < 24 && Math.abs(a.x - b.x) < 130) push += d >= 0 ? 5 : -5;
-      }
-      a.yOffset += push * dt * (startled ? 2.2 : 1);
-      a.yOffset = clamp(a.yOffset, -school.spread * 2.4, school.spread * 2.4);
-      const targetY = laneTarget + a.yOffset * school.spreadScale;
-      a.y += (targetY - a.y) * Math.min(1, dt * (a.personality === 'shy' ? 1.9 : 1.2));
-    }
-
-    for (let i = 0; i < fishes.length; i++) {
-      const fish = fishes[i];
-      if (now < fish.glideUntil) {
-        // drifting, tail barely working
-      } else if (now > fish.nextGlideAt) {
-        fish.glideUntil = now + random(700, 2200);
-        fish.nextGlideAt = now + random(4000, 11000);
-      }
-
-      if (fish.turning) {
-        fish.turnT += dt / 1.15;
-        if (fish.turnT >= 1) {
-          fish.turnT = 0;
-          fish.turning = false;
-          fish.direction *= -1;
-        }
-      } else if (now > fish.nextTurnAt) {
-        fish.turning = true;
-        fish.turnT = 0.001;
-        fish.nextTurnAt = now + random(9000, 24000);
-      }
-
-      const gliding = now < fish.glideUntil;
-      let pace = (gliding ? 0.32 : 1) * speedBoost * startleBoost(fish, now);
-      if (fish.turning) pace *= 0.45 + 0.55 * Math.abs(Math.cos(fish.turnT * Math.PI));
-      const speed = fish.baseSpeed * pace;
-      fish.currentSpeed = speed;
-      fish.x += fish.direction * speed * dt;
-
-      // body wave speeds up with the tail beat
-      const beat = 1.1 + speed * 0.045;
-      fish.wavePhase += dt * beat * (fish.sp.wave.speed * 0.55 + 0.7);
-      fish.frameClock += dt * (2.2 + speed * 0.06);
-      if (fish.frameClock >= 1) {
-        fish.frameClock -= 1;
-        fish.frameIndex = (fish.frameIndex + 1) % fish.sp.frames.length;
-      }
-
-      const slope = Math.cos(now * 0.0008 * fish.wobbleFreq + fish.phase) * 0.05;
-      fish.tilt += ((fish.turning ? Math.sin(fish.turnT * Math.PI) * 0.05 : slope) - fish.tilt) * Math.min(1, dt * 6);
-
-      // a gentle bubble trail, capped
-      if (now > fish.bubbleAt) {
-        fish.bubbleAt = now + random(2400, 7000);
-        if (bubbles.length < 14 && fish.sp.id !== 'minnow' && fish.sp.id !== 'sardine' && !fish.turning) {
-          bubbles.push({
-            x: fish.x - fish.direction * fish.sp.cols * fish.sp.font * fish.size * viewScale * 0.5,
-            y: fish.y + random(-8, 8),
-            glyph: Math.random() < 0.55 ? 'o' : '.',
-            size: fish.size * fish.sp.font * viewScale * 0.72,
-            age: 0,
-            life: random(1.3, 2.3),
-            drift: random(-6, 6)
-          });
-        }
-      }
-    }
+  function startleBoost(fish, now) {
+    const dt = (now - fish.startle) / 1000;
+    if (fish.startle && dt < 1.8) return 1 + 0.9 * Math.max(0, 1 - dt / 1.8);
+    return 1;
   }
+
+  /* ---- bubbles ------------------------------------------------------ */
 
   function stepBubbles(dt) {
     for (let i = bubbles.length - 1; i >= 0; i--) {
@@ -505,38 +408,28 @@
 
   /* ---- drawing ------------------------------------------------------ */
 
-  function parallaxY(baseY, depth) {
-    const span = height + 220;
-    const shift = scrollY * (0.025 + depth * 0.035);
-    let y = (baseY - shift + 110) % span;
-    if (y < 0) y += span;
-    return y - 110;
-  }
-
   function drawFish(fish, now) {
+    if (now < fish.bornAt) return;
     const sp = fish.sp;
     const fs = sp.font * fish.size * viewScale;
     const adv = fs * 0.615;
     const lh = fs * 1.06;
-    const rows = sp.frames[fish.frameIndex];
+    const rows = sp.frames[fish.frameIndex % sp.frames.length];
     const cols = sp.cols;
-    const wave = Math.sin(now * 0.001 * fish.wobbleFreq + fish.phase) * fish.wobbleAmp;
-    const py = parallaxY(fish.baseY, fish.depth) + (fish.y - fish.baseY) + wave;
-
-    let sx = fish.direction;
-    if (fish.turning) sx *= Math.cos(fish.turnT * Math.PI);
-    if (sx > -0.14 && sx < 0.14) sx = sx < 0 ? -0.14 : 0.14;
+    const age = (now - fish.bornAt) * 0.001;
+    const swimY = fish.y + Math.sin(age * 8.8 + fish.phase) * 4.5 * fish.size;
+    const tilt = Math.sin(age * 5.4 + fish.phase) * 0.045;
 
     const halfW = (cols * adv) / 2;
     const halfH = (rows.length * lh) / 2;
-    const overText = overlapsText(fish.x - halfW, py - halfH, fish.x + halfW, py + halfH);
+    const overText = overlapsText(fish.x - halfW, swimY - halfH, fish.x + halfW, swimY + halfH);
     const alpha = fish.alpha * (overText ? 0.42 : 1);
     if (alpha < 0.02) return;
 
     ctx.save();
-    ctx.translate(fish.x, py);
-    ctx.scale(sx, 1);
-    if (fish.tilt) ctx.rotate(fish.tilt);
+    ctx.translate(fish.x, swimY);
+    ctx.scale(fish.direction, 1);
+    ctx.rotate(tilt);
     ctx.font = '600 ' + fs.toFixed(1) + 'px ' + FONT_STACK;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -576,7 +469,6 @@
       }
     }
 
-    // only the lanternfish (and, faintly, the whale) glows: one soft pass
     if (hasEye && sp.glow) {
       const pulse = 0.5 + 0.5 * Math.sin(now * 0.0026 + fish.phase);
       ctx.globalAlpha = Math.min(1, alpha + 0.5);
@@ -614,26 +506,6 @@
     return { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.31 };
   }
 
-  function maybeStartle(school, now) {
-    if (school.startle || now - lastScareAt < 1250) return;
-    const jelly = jellyCenter();
-    if (!jelly) return;
-    for (let i = 0; i < school.fishes.length; i++) {
-      const fish = school.fishes[i];
-      const cx = fish.x + fish.direction * fish.sp.cols * fish.sp.font * fish.size * viewScale * 0.3;
-      const cy = fish.y;
-      if (Math.hypot(jelly.x - cx, jelly.y - cy) < jellyReactionRange) {
-        school.startle = now;
-        lastScareAt = now;
-        for (let j = 0; j < school.fishes.length; j++) school.fishes[j].startle = now;
-        window.dispatchEvent(new CustomEvent('ascii-fish-rush', {
-          detail: { x: cx, y: cy, direction: fish.direction, speed: fish.baseSpeed }
-        }));
-        return;
-      }
-    }
-  }
-
   /* ---- loop --------------------------------------------------------- */
 
   function animate(now) {
@@ -667,33 +539,74 @@
     }
 
     refreshTextRects(now);
-    for (let s = schools.length - 1; s >= 0; s--) {
-      const school = schools[s];
-      maybeStartle(school, now);
-      stepSchool(school, dt, now);
-      for (let i = school.fishes.length - 1; i >= 0; i--) {
-        const fish = school.fishes[i];
-        const w = fish.sp.cols * fish.sp.font * fish.size * viewScale * 0.615;
-        if (fish.direction > 0 ? fish.x - w > width + 120 : fish.x + w < -120) {
-          school.fishes.splice(i, 1);
-        }
-      }
-      if (!school.fishes.length) schools.splice(s, 1);
-    }
-    stepBubbles(dt);
 
     ctx.clearRect(0, 0, width, height);
-    let ink = false;
-    for (let s = 0; s < schools.length; s++) {
-      const fishes = schools[s].fishes;
-      for (let i = 0; i < fishes.length; i++) {
-        drawFish(fishes[i], now);
-        ink = true;
+    let drewFish = false;
+    const jelly = jellyCenter();
+
+    for (let s = schools.length - 1; s >= 0; s--) {
+      const school = schools[s];
+      if (school.startle && now - school.startle > 1800) school.startle = 0;
+      const startled = !!school.startle;
+      const speedBoost = startled ? 1 + 0.9 * Math.max(0, 1 - (now - school.startle) / 1400) : 1;
+
+      for (let i = school.fishes.length - 1; i >= 0; i--) {
+        const fish = school.fishes[i];
+        if (now < fish.bornAt) continue;
+
+        const centerX = fish.x + fish.direction * fish.sp.cols * fish.sp.font * fish.size * viewScale * 0.5;
+        const centerY = fish.y + Math.sin((now - fish.bornAt) * 0.0088 + fish.phase) * 4.5;
+
+        if (jelly && !school.startle && now - lastScareAt > 1250 &&
+            Math.hypot(jelly.x - centerX, jelly.y - centerY) < jellyReactionRange) {
+          school.startle = now;
+          lastScareAt = now;
+          for (let j = 0; j < school.fishes.length; j++) school.fishes[j].startle = now;
+          window.dispatchEvent(new CustomEvent('ascii-fish-rush', {
+            detail: { x: centerX, y: centerY, direction: fish.direction, speed: fish.baseSpeed * speedBoost }
+          }));
+        }
+
+        const pace = speedBoost * startleBoost(fish, now);
+        fish.x += fish.direction * fish.baseSpeed * pace * dt;
+
+        fish.wavePhase += dt * (1.1 + fish.baseSpeed * 0.004) * (fish.sp.wave.speed * 0.55 + 0.7);
+        fish.frameClock += dt * (2.2 + fish.baseSpeed * 0.006);
+        if (fish.frameClock >= 1) {
+          fish.frameClock -= 1;
+          fish.frameIndex = (fish.frameIndex + 1) % fish.sp.frames.length;
+        }
+
+        if (now > fish.bubbleAt) {
+          fish.bubbleAt = now + random(2400, 7000);
+          if (bubbles.length < 14 && fish.sp.id !== 'minnow' && fish.sp.id !== 'sardine') {
+            bubbles.push({
+              x: fish.x - fish.direction * fish.sp.cols * fish.sp.font * fish.size * viewScale * 0.5,
+              y: fish.y + random(-8, 8),
+              glyph: Math.random() < 0.55 ? 'o' : '.',
+              size: fish.size * fish.sp.font * viewScale * 0.72,
+              age: 0,
+              life: random(1.3, 2.3),
+              drift: random(-6, 6)
+            });
+          }
+        }
+
+        drawFish(fish, now);
+        drewFish = true;
+
+        const w = fish.sp.cols * fish.sp.font * fish.size * viewScale * 0.615;
+        const offscreen = fish.direction > 0 ? fish.x - w > width + 120 : fish.x + w < -120;
+        if (offscreen) school.fishes.splice(i, 1);
       }
+
+      if (!school.fishes.length) schools.splice(s, 1);
     }
+
+    stepBubbles(dt);
     drawBubbles();
     ctx.globalAlpha = 1;
-    canvasHasInk = ink || bubbles.length > 0;
+    canvasHasInk = drewFish || bubbles.length > 0;
 
     if (!frameHandle) frameHandle = requestAnimationFrame(animate);
   }
