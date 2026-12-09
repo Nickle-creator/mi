@@ -1,0 +1,28 @@
+name: cleanup
+
+on: push
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove unused files
+        run: |
+          set -e
+          git rm -f \
+            eight.jpeg eighteen.jpeg eleven.jpeg fifteen.jpeg five.jpeg \
+            four.jpeg fourteen.jpeg memoryone.jpeg nine.jpeg seven.jpeg \
+            seventeen.jpeg six.jpeg sixteen.jpeg ten.jpeg thirteen.jpeg \
+            three.jpeg twelve.jpeg two.jpeg six.webp seven.webp \
+            tools/optimize-photos.py
+          rmdir tools 2>/dev/null || true
+          rm -f .github/workflows/cleanup.yml
+          git config user.name "Nickle-creator"
+          git config user.email "nickle-creator@users.noreply.github.com"
+          git add -A
+          git commit -m "Remove unused photo and tool files"
+          git push
