@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word check</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 24px; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; background: #f6f1e6; color: #241f1a; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.note { margin: 0 0 18px; max-width: 70ch; color: #5a5046; }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 18px; }
+  button { font: inherit; padding: 6px 12px; border: 1px solid #241f1a; background: #fff; color: #241f1a; cursor: pointer; }
+  button.on { background: #241f1a; color: #fff; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #d8cfbe; vertical-align: top; }
+  th { position: sticky; top: 0; background: #efe6d6; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  td.key { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; white-space: nowrap; }
+  td.txt { max-width: 62ch; }
+  td.ok, td.bad, td.unk { text-align: center; font-weight: 700; white-space: nowrap; }
+  td.ok { color: #1c6b33; }
+  td.bad { color: #a31621; }
+  td.unk { color: #8a7f6e; }
+  tr.red td { background: #fff2f1; }
+  .sum { margin: 16px 0 0; font-weight: 600; }
+  code { background: #efe6d6; padding: 1px 5px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<h1>Word check</h1>
+<p class="note">
+  This page is only for you. It is not linked from the site.
+  Every line from <code>site-text.js</code> and <code>jerry-text.js</code> is listed below.
+  A green mark means the words are there. A red mark means the line is empty,
+  missing, or not used by any page or script.
+  The "unused" check reads the page files, so open this page from your website
+  or from a small local server. Opened straight from a folder, it still checks
+  every line, and shows "?" for the used-in check.
+</p>
+<div class="bar">
+  <button id="fAll" class="on" type="button">Everything</button>
+  <button id="fBad" type="button">Only problems</button>
+  <button id="fText" type="button">Page words</button>
+  <button id="fJerry" type="button">Jerry</button>
+</div>
+<table>
+  <thead><tr><th>Key</th><th>Text</th><th>Filled</th><th>Used in the site</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<p class="sum" id="sum"></p>
+
+<script src="site-text.js?v=1"></script>
+<script src="jerry-text.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var TEXT = window.SITE_TEXT || {};
+  var JERRY = window.JERRY_TEXT || {};
+  var files = ['home.html', 'index.html', '404.html', 'ascii-jellyfish.js', 'jerry-lines.js', 'jerry-hearts.js', 'jerry-sleep.js', 'time-greeting.js', 'balloons.js', 'quotes/quotes.js'];
+  var sources = null;
+
+  function flat(prefix, node, out) {
+    if (typeof node === 'string') { out.push({ key: prefix, text: node, kind: 'text' }); return; }
+    if (Object.prototype.toString.call(node) === '[object Array]') {
+      if (!node.length) { out.push({ key: prefix, text: '(empty list)', kind: 'list', empty: true }); return; }
+      for (var i = 0; i < node.length; i++) {
+        out.push({ key: prefix + '[' + i + ']', text: String(node[i]), kind: 'list', empty: typeof node[i] !== 'string' || node[i] === '' });
+      }
+      return;
+    }
+    if (node && typeof node === 'object') {
+      for (var k in node) if (Object.prototype.hasOwnProperty.call(node, k)) flat(prefix ? prefix + '.' + k : k, node[k], out);
+    }
+  }
+
+  var items = [];
+  flat('', TEXT, items);
+  var textCount = items.length;
+  flat('', JERRY, items);
+  for (var f = 0; f < items.length; f++) items[f].group = f < textCount ? 'text' : 'jerry';
+
+  function used(item) {
+    if (!sources) return null;
+    var key = item.key.replace(/\[\d+\]$/, '');
+    var bare = key.split('.').pop();
+    var tries = [item.kind === 'text' ? key : bare];
+    /* numbered families are built in code, e.g. home_section_ + "01" or
+       greeting_morning + "_1", so look for the shared part too */
+    tries.push(tries[0].replace(/_[0-9]+$/, ''));
+    if (/^home_section_/.test(key)) tries.push('home_section_');
+    for (var t = 0; t < tries.length; t++) {
+      for (var i = 0; i < sources.length; i++) {
+        if (sources[i].indexOf(tries[t]) !== -1) return true;
+      }
+    }
+    return false;
+  }
+
+  function cell(tag, cls, text) {
+    var td = document.createElement(tag);
+    if (cls) td.className = cls;
+    td.textContent = text;
+    return td;
+  }
+
+  var rows = document.getElementById('rows');
+  var filter = 'all';
+
+  function draw() {
+    rows.innerHTML = '';
+    var bad = 0, unk = 0;
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var isBad = !!item.empty || item.text === '' || item.text === 'undefined';
+      var use = used(item);
+      var unknown = use === null;
+      if (use === false) isBad = true;
+      if (unknown) unk++;
+      if (isBad) bad++;
+      if (filter === 'bad' && !isBad) continue;
+      if (filter === 'text' && item.group !== 'text') continue;
+      if (filter === 'jerry' && item.group !== 'jerry') continue;
+      var tr = document.createElement('tr');
+      if (isBad) tr.className = 'red';
+      tr.appendChild(cell('td', 'key', item.key));
+      tr.appendChild(cell('td', 'txt', item.text));
+      tr.appendChild(cell('td', isBad ? 'bad' : 'ok', isBad ? 'problem' : 'ok'));
+      tr.appendChild(cell('td', unknown ? 'unk' : (use ? 'ok' : 'bad'), unknown ? '?' : (use ? 'yes' : 'no')));
+      rows.appendChild(tr);
+    }
+    var sum = document.getElementById('sum');
+    sum.textContent = items.length + ' lines in total. ' + bad + ' problem' + (bad === 1 ? '' : 's') + '.' +
+      (unknown ? ' The used-in check needs the page files: open this page over http, or from the live site.' : '');
+  }
+
+  document.getElementById('fAll').onclick = function () { setFilter('all', this); };
+  document.getElementById('fBad').onclick = function () { setFilter('bad', this); };
+  document.getElementById('fText').onclick = function () { setFilter('text', this); };
+  document.getElementById('fJerry').onclick = function () { setFilter('jerry', this); };
+  function setFilter(name, btn) {
+    filter = name;
+    var all = document.querySelectorAll('.bar button');
+    for (var i = 0; i < all.length; i++) all[i].className = all[i] === btn ? 'on' : '';
+    draw();
+  }
+
+  var pending = files.length, got = [];
+  function done() {
+    sources = got;
+    draw();
+  }
+  if (window.fetch && location.protocol !== 'file:') {
+    for (var i = 0; i < files.length; i++) {
+      (function (name) {
+        fetch('../' + name).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+          got.push(t); pending--; if (pending === 0) done();
+        }).catch(function () { pending--; if (pending === 0) done(); });
+      })(files[i]);
+    }
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -16,8 +16,8 @@
     document.addEventListener(t,function(e){ e.preventDefault(); },true);
   });
 </script>
-<title>For You, Mimi — The Scrapbook</title>
-<meta name="description" content="A small scrapbook for Mimi." />
+<title data-t="home_title">For You, Mimi — The Scrapbook</title>
+<meta name="description" content="A small scrapbook for Mimi." data-t-attr="content:home_meta_description" />
 <meta name="theme-color" content="#181e26" />
 <script>
   /* set theme + js flag before first paint: no flash, no layout jump */
@@ -31,6 +31,11 @@
     if(arrival) d.classList.add('jellyfish-arrival');
   })();
 </script>
+<!-- Every word on this page comes from these three files. Edit the first two,
+     then bump the ?v= number on all three so the browser loads the new words. -->
+<script src="content/site-text.js?v=1"></script>
+<script src="content/jerry-text.js?v=1"></script>
+<script src="content/apply-text.js?v=1"></script>
 <link rel="preload" as="image" href="art/hero-starry.webp" type="image/webp" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="fonts/instrument-serif-regular.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter-regular.woff2" crossorigin>
@@ -404,19 +409,19 @@
 </style>
 <link rel="stylesheet" href="ascii-jellyfish.css?v=scrapbook-palette-2">
 <link rel="stylesheet" href="site-polish.css?v=ascii-vinyl-12">
-<script src="ascii-jellyfish.js?v=scrapbook-palette-8" defer></script>
+<script src="ascii-jellyfish.js?v=scrapbook-palette-9" defer></script>
 <script src="fish-school.js?v=dotfish-3" defer></script>
-<script src="time-greeting.js?v=1" defer></script>
+<script src="time-greeting.js?v=2" defer></script>
 <script src="special-dates.js?v=1" defer></script>
-<script src="jerry-sleep.js?v=1" defer></script>
-<script src="jerry-hearts.js?v=4" defer></script>
+<script src="jerry-sleep.js?v=2" defer></script>
+<script src="jerry-hearts.js?v=5" defer></script>
 <script src="rose-bloom.js?v=7" defer></script>
-<script src="balloons.js?v=4" defer></script>
+<script src="balloons.js?v=5" defer></script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=mimi-record-2" />
 <link rel="canonical" href="https://nickle-creator.github.io/mi/home.html" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="For You, Mimi" />
-<meta property="og:description" content="A small scrapbook, made for you." />
+<meta property="og:title" content="For You, Mimi" data-t-attr="content:home_og_title" />
+<meta property="og:description" content="A small scrapbook, made for you." data-t-attr="content:home_og_description" />
 <meta property="og:url" content="https://nickle-creator.github.io/mi/home.html" />
 <meta property="og:image" content="https://nickle-creator.github.io/mi/og-preview.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -556,25 +561,25 @@
 <body>
 
 <div id="asciiJellyfish" class="ascii-jellyfish" aria-hidden="true">
-  <canvas class="ascii-jellyfish__canvas" width="648" height="616">A 3D ASCII jellyfish.</canvas>
+  <canvas class="ascii-jellyfish__canvas" width="648" height="616" data-t="home_jerry_canvas">A 3D ASCII jellyfish.</canvas>
 </div>
 <div id="arrivalSky" aria-hidden="true"><div></div></div>
 <aside id="jellyfishIntro" class="jellyfish-intro" role="status" aria-live="polite" hidden>
   <p class="jellyfish-intro__label">Jerry · Jellyfish</p>
-  <p class="jellyfish-intro__copy">Meet Jerry. He dims when he drifts past your words, sometimes backflips, and naps if left alone.</p>
-  <button class="jellyfish-intro__dismiss" type="button">Hi, Jerry</button>
+  <p class="jellyfish-intro__copy" data-t="home_jerry_intro_copy">Meet Jerry. He dims when he drifts past your words, sometimes backflips, and naps if left alone.</p>
+  <button class="jellyfish-intro__dismiss" type="button" data-t="home_jerry_intro_button">Hi, Jerry</button>
 </aside>
 <aside id="jellyfishDialogue" class="jellyfish-dialogue" role="status" aria-live="polite" hidden>
   <p class="jellyfish-dialogue__copy"></p>
 </aside>
 <header class="mast">
-  <div class="brand">For You <i>Mimi</i></div>
+  <div class="brand" data-th="home_brand">For You <i>Mimi</i></div>
   <div class="sec-now" aria-live="off">
     <span class="n" id="secNum">01 / 04</span>
     <span class="label" id="secName">Opening</span>
   </div>
-  <div class="controls" aria-label="Page controls">
-        <button id="musicToggle" class="ctl music-ctl" type="button" aria-pressed="false" aria-label="Play Dexys Midnight Runners" title="Play Dexys Midnight Runners">
+  <div class="controls" aria-label="Page controls" data-t-attr="aria-label:home_controls_label">
+        <button id="musicToggle" class="ctl music-ctl" type="button" aria-pressed="false" aria-label="Play Dexys Midnight Runners" title="Play Dexys Midnight Runners" data-t-attr="aria-label:home_music_play_label,title:home_music_play_label">
       <span class="turntable" aria-hidden="true">
         <svg viewBox="0 0 120 76" focusable="false">
           <rect class="plinth" x="1" y="1" width="118" height="74" rx="3"/>
@@ -591,11 +596,11 @@
         </svg>
       </span>
       <span class="music-meta" aria-hidden="true">
-        <strong>Dexys Midnight Runners</strong>
-        <span class="music-action">Play</span>
+        <strong data-t="home_music_artist">Dexys Midnight Runners</strong>
+        <span class="music-action" data-t="home_music_play">Play</span>
       </span>
     </button>
-    <button id="themeToggle" class="ctl" type="button" aria-label="Switch to paper theme" aria-pressed="true"><span>Paper theme</span></button>
+    <button id="themeToggle" class="ctl" type="button" aria-label="Switch to paper theme" aria-pressed="true" data-t-attr="aria-label:home_theme_to_paper"><span data-t="home_theme_paper">Paper theme</span></button>
   </div>
   <div class="progress" aria-hidden="true"><span id="readingProgress"></span></div>
 </header>
@@ -612,25 +617,25 @@
     <figure class="art hero-band" aria-hidden="true">
       <img src="art/hero-band.webp" width="1080" height="293" alt="" decoding="async" data-drift="hero:-.05">
     </figure>
-    <span class="stamp" aria-hidden="true">A small archive</span>
+    <span class="stamp" aria-hidden="true" data-t="home_hero_stamp">A small archive</span>
 
     <div class="wrap hero-in">
       <div class="hero-top">
-        <span class="label"><b>No. 01</b>&nbsp;&nbsp;/&nbsp;&nbsp;For Mimi</span>
+        <span class="label" data-th="home_hero_kicker"><b>No. 01</b>&nbsp;&nbsp;/&nbsp;&nbsp;For Mimi</span>
       </div>
 
       <p class="hero-eyebrow" id="timeGreeting" aria-live="polite"></p>
 
       <h1>
-        <span class="ln"><span>To the most</span></span>
-        <span class="ln"><span><em>Special Person</em></span></span>
-        <span class="ln"><span>in my entire life</span></span>
+        <span class="ln"><span data-t="home_hero_title_1">To the most</span></span>
+        <span class="ln"><span data-th="home_hero_title_2"><em>Special Person</em></span></span>
+        <span class="ln"><span data-t="home_hero_title_3">in my entire life</span></span>
       </h1>
 
       <div class="grid hero-foot">
 <div class="lede">
-          <p>I still cannot put into words how much <em>I love you</em>.</p>
-          <a href="#story" class="go">Begin our story</a>
+          <p data-th="home_hero_lede">I still cannot put into words how much <em>I love you</em>.</p>
+          <a href="#story" class="go" data-t="home_hero_cta">Begin our story</a>
         </div>
       </div>
     </div>
@@ -641,13 +646,13 @@
 
   <section id="story" data-sec="02" data-name="mwah.">
     <div class="wrap">
-      <div class="sec-top reveal"><span class="label"><b>02</b>&nbsp;/&nbsp;04&nbsp;&nbsp;mwah.</span><span class="label">The archive</span><div class="hair"></div></div>
+      <div class="sec-top reveal"><span class="label" data-th="home_story_kicker"><b>02</b>&nbsp;/&nbsp;04&nbsp;&nbsp;mwah.</span><span class="label" data-t="home_story_kicker_right">The archive</span><div class="hair"></div></div>
 
       <div class="grid story-head">
-        <h2 class="reveal">For all the times you were <em class="wavy">way too noob</em></h2>
+        <h2 class="reveal" data-th="home_story_title">For all the times you were <em class="wavy">way too noob</em></h2>
         <figure class="art" aria-hidden="true">
           <img src="art/story-almond.webp" width="1170" height="1009" alt="" loading="lazy" decoding="async" data-drift="sec:.05">
-          <figcaption class="credit"><b>Pl. 02</b>Vincent van Gogh, Almond Blossom, 1890</figcaption>
+          <figcaption class="credit" data-th="home_story_art_credit"><b>Pl. 02</b>Vincent van Gogh, Almond Blossom, 1890</figcaption>
         </figure>
       </div>
 
@@ -656,21 +661,21 @@
         <figure class="photo reveal">
           <div class="plate f45" style="--pr:-.8deg">
             <span class="ph-bg"></span>
-            <img class="ph" src="memoryone.jpeg" alt="Albert Einstein, apparently" loading="lazy" decoding="async">
+            <img class="ph" src="memoryone.jpeg" alt="Albert Einstein, apparently" loading="lazy" decoding="async" data-t-attr="alt:home_s1_alt">
             <img class="fr" src="art/frame-45a.webp" width="846" height="1026" alt="" loading="lazy" decoding="async">
           </div>
-          <figcaption class="cap"><span class="label"><b>Fig. 01</b></span><span class="credit">The big idea — from the archive</span></figcaption>
+          <figcaption class="cap"><span class="label"><b>Fig. 01</b></span><span class="credit" data-t="home_s1_credit">The big idea — from the archive</span></figcaption>
         </figure>
         <div class="copy">
           <figure class="art" style="--r:1.1deg" aria-hidden="true">
             <img src="art/spread-kiss.webp" width="606" height="772" alt="" loading="lazy" decoding="async" data-drift="sec:.05">
-            <figcaption class="credit"><b>Pl. 03</b>Detail from Gustav Klimt, The Kiss, 1907–08</figcaption>
+            <figcaption class="credit" data-th="home_s1_art_credit"><b>Pl. 03</b>Detail from Gustav Klimt, The Kiss, 1907–08</figcaption>
           </figure>
           <div class="txt reveal">
             <div class="no">01</div>
-            <h3>Albert Einstein, apparently</h3>
-            <p class="body">Apparently I was the clever one all along.</p>
-            <span class="label kick">The big idea</span>
+            <h3 data-t="home_s1_title">Albert Einstein, apparently</h3>
+            <p class="body" data-t="home_s1_body">Apparently I was the clever one all along.</p>
+            <span class="label kick" data-t="home_s1_kick">The big idea</span>
           </div>
         </div>
       </article>
@@ -680,21 +685,21 @@
         <figure class="photo reveal">
           <div class="plate f32" style="--pr:.9deg">
             <span class="ph-bg"></span>
-            <img class="ph" src="two.jpeg" alt="Two pufferfishes" loading="lazy" decoding="async">
+            <img class="ph" src="two.jpeg" alt="Two pufferfishes" loading="lazy" decoding="async" data-t-attr="alt:home_s2_alt">
             <img class="fr" src="art/frame-32a.webp" width="988" height="708" alt="" loading="lazy" decoding="async">
           </div>
-          <figcaption class="cap"><span class="label"><b>Fig. 02</b></span><span class="credit">The little ones — from the archive</span></figcaption>
+          <figcaption class="cap"><span class="label"><b>Fig. 02</b></span><span class="credit" data-t="home_s2_credit">The little ones — from the archive</span></figcaption>
         </figure>
         <div class="copy">
           <figure class="art" style="--r:-1deg" aria-hidden="true">
             <img src="art/spread-lilies.webp" width="958" height="526" alt="" loading="lazy" decoding="async" data-drift="sec:.05">
-            <figcaption class="credit"><b>Pl. 04</b>Detail from Claude Monet, Water Lilies, 1906</figcaption>
+            <figcaption class="credit" data-th="home_s2_art_credit"><b>Pl. 04</b>Detail from Claude Monet, Water Lilies, 1906</figcaption>
           </figure>
           <div class="txt reveal">
             <div class="no">02</div>
-            <h3>Two pufferfishes</h3>
-            <p class="body">You are still the sharper one.</p>
-            <span class="label kick">The little ones</span>
+            <h3 data-t="home_s2_title">Two pufferfishes</h3>
+            <p class="body" data-t="home_s2_body">You are still the sharper one.</p>
+            <span class="label kick" data-t="home_s2_kick">The little ones</span>
           </div>
         </div>
       </article>
@@ -704,21 +709,21 @@
         <figure class="photo reveal">
           <div class="plate f11" style="--pr:-.5deg">
             <span class="ph-bg"></span>
-            <img class="ph" src="three.jpeg" alt="Wassup, beeyach" loading="lazy" decoding="async">
+            <img class="ph" src="three.jpeg" alt="Wassup, beeyach" loading="lazy" decoding="async" data-t-attr="alt:home_s3_alt">
             <img class="fr" src="art/frame-11a.webp" width="894" height="894" alt="" loading="lazy" decoding="async">
           </div>
-          <figcaption class="cap"><span class="label"><b>Fig. 03</b></span><span class="credit">Real homie — from the archive</span></figcaption>
+          <figcaption class="cap"><span class="label"><b>Fig. 03</b></span><span class="credit" data-t="home_s3_credit">Real homie — from the archive</span></figcaption>
         </figure>
         <div class="copy">
           <figure class="art" style="--r:1.3deg" aria-hidden="true">
             <img src="art/spread-irises.webp" width="766" height="787" alt="" loading="lazy" decoding="async" data-drift="sec:.05">
-            <figcaption class="credit"><b>Pl. 05</b>Detail from Vincent van Gogh, Irises, 1889</figcaption>
+            <figcaption class="credit" data-th="home_s3_art_credit"><b>Pl. 05</b>Detail from Vincent van Gogh, Irises, 1889</figcaption>
           </figure>
           <div class="txt reveal">
             <div class="no">03</div>
-            <h3>Wassup, beeyach</h3>
-            <p class="body">From the wrong side of town.</p>
-            <span class="label kick">Real homie</span>
+            <h3 data-t="home_s3_title">Wassup, beeyach</h3>
+            <p class="body" data-t="home_s3_body">From the wrong side of town.</p>
+            <span class="label kick" data-t="home_s3_kick">Real homie</span>
           </div>
         </div>
       </article>
@@ -728,21 +733,21 @@
         <figure class="photo reveal">
           <div class="plate f45" style="--pr:.7deg">
             <span class="ph-bg"></span>
-            <img class="ph" src="four.jpeg" alt="Still the man, of course" loading="lazy" decoding="async">
+            <img class="ph" src="four.jpeg" alt="Still the man, of course" loading="lazy" decoding="async" data-t-attr="alt:home_s4_alt">
             <img class="fr" src="art/frame-45b.webp" width="846" height="1026" alt="" loading="lazy" decoding="async">
           </div>
-          <figcaption class="cap"><span class="label"><b>Fig. 04</b></span><span class="credit">Our first hello — from the archive</span></figcaption>
+          <figcaption class="cap"><span class="label"><b>Fig. 04</b></span><span class="credit" data-t="home_s4_credit">Our first hello — from the archive</span></figcaption>
         </figure>
         <div class="copy">
           <figure class="art" style="--r:-1.2deg" aria-hidden="true">
             <img src="art/spread-footbridge.webp" width="638" height="802" alt="" loading="lazy" decoding="async" data-drift="sec:.05">
-            <figcaption class="credit"><b>Pl. 06</b>Detail from Claude Monet, The Japanese Footbridge, 1899</figcaption>
+            <figcaption class="credit" data-th="home_s4_art_credit"><b>Pl. 06</b>Detail from Claude Monet, The Japanese Footbridge, 1899</figcaption>
           </figure>
           <div class="txt reveal">
             <div class="no">04</div>
-            <h3>Still the man, of course</h3>
-            <p class="body">Still got the gangsta in me, you know.</p>
-            <span class="label kick">Our first hello</span>
+            <h3 data-t="home_s4_title">Still the man, of course</h3>
+            <p class="body" data-t="home_s4_body">Still got the gangsta in me, you know.</p>
+            <span class="label kick" data-t="home_s4_kick">Our first hello</span>
           </div>
         </div>
       </article>
@@ -752,21 +757,21 @@
         <figure class="photo reveal">
           <div class="plate f32" style="--pr:-.9deg">
             <span class="ph-bg"></span>
-            <img class="ph" src="eight.jpeg?v=2" alt="Our future honeymoon" loading="lazy" decoding="async">
+            <img class="ph" src="eight.jpeg?v=2" alt="Our future honeymoon" loading="lazy" decoding="async" data-t-attr="alt:home_s5_alt">
             <img class="fr" src="art/frame-32b.webp" width="988" height="708" alt="" loading="lazy" decoding="async">
           </div>
-          <figcaption class="cap"><span class="label"><b>Fig. 05</b></span><span class="credit">Future plans — from the archive</span></figcaption>
+          <figcaption class="cap"><span class="label"><b>Fig. 05</b></span><span class="credit" data-t="home_s5_credit">Future plans — from the archive</span></figcaption>
         </figure>
         <div class="copy">
           <figure class="art" style="--r:1deg" aria-hidden="true">
             <img src="art/spread-cliff.webp" width="958" height="566" alt="" loading="lazy" decoding="async" data-drift="sec:.05">
-            <figcaption class="credit"><b>Pl. 07</b>Detail from Claude Monet, Cliff Walk at Pourville, 1882</figcaption>
+            <figcaption class="credit" data-th="home_s5_art_credit"><b>Pl. 07</b>Detail from Claude Monet, Cliff Walk at Pourville, 1882</figcaption>
           </figure>
           <div class="txt reveal">
             <div class="no">05</div>
-            <h3>Our future honeymoon</h3>
-            <p class="body">(We've been married for 17 years. Whoa.)</p>
-            <span class="label kick">Future plans</span>
+            <h3 data-t="home_s5_title">Our future honeymoon</h3>
+            <p class="body" data-t="home_s5_body">(We've been married for 17 years. Whoa.)</p>
+            <span class="label kick" data-t="home_s5_kick">Future plans</span>
           </div>
         </div>
       </article>
@@ -778,30 +783,30 @@
 
   <section id="reasons" data-sec="03" data-name="And I love you">
     <div class="wrap">
-      <div class="sec-top reveal"><span class="label"><b>03</b>&nbsp;/&nbsp;04&nbsp;&nbsp;The reasons</span><span class="label">Tap to open</span><div class="hair"></div></div>
+      <div class="sec-top reveal"><span class="label" data-th="home_reasons_kicker"><b>03</b>&nbsp;/&nbsp;04&nbsp;&nbsp;The reasons</span><span class="label" data-t="home_reasons_hint">Tap to open</span><div class="hair"></div></div>
       <div class="grid split">
         <aside class="aside">
           <div class="stick">
             <div class="reasons-head reveal">
-              <h2>AND <em class="wavy">I love you</em></h2>
-              <span class="label">You are the prettiest woman I've ever met</span>
-              <button class="reveal-all" id="revealAll" type="button" aria-expanded="false">Reveal all</button>
+              <h2 data-th="home_reasons_title">AND <em class="wavy">I love you</em></h2>
+              <span class="label" data-t="home_reasons_label">You are the prettiest woman I've ever met</span>
+              <button class="reveal-all" id="revealAll" type="button" aria-expanded="false" data-t="home_reasons_reveal_all">Reveal all</button>
             </div>
           </div>
           <figure class="art" aria-hidden="true">
             <img src="art/reasons-jatte.webp" width="897" height="673" alt="" loading="lazy" decoding="async" data-drift="sec:.05">
-            <figcaption class="credit"><b>Pl. 08</b>Detail from Georges Seurat, A Sunday on La Grande Jatte, 1884–86</figcaption>
+            <figcaption class="credit" data-th="home_reasons_art_credit"><b>Pl. 08</b>Detail from Georges Seurat, A Sunday on La Grande Jatte, 1884–86</figcaption>
           </figure>
         </aside>
         <div class="ledger" id="reasons-list">
-          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">01</span><span class="lbl">Your Smile</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p>I'll MELTTTT!</p></div></div></div>
-          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">02</span><span class="lbl">Unsigmaness</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p>The Batman nobody officially appointed</p></div></div></div>
-          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">03</span><span class="lbl">Your Laugh</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p>It's kept me awake</p></div></div></div>
-          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">04</span><span class="lbl">Your Inner poet</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p>Think you should bring it out more often</p></div></div></div>
-          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">05</span><span class="lbl">Your lil tongue</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p>Neva seen it inside, I LOVE IT</p></div></div></div>
-          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">06</span><span class="lbl">Your Hugs</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p>Too bad you are always too far for one.</p></div></div></div>
-          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">07</span><span class="lbl">Those Eyes</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p>I could fall in love all over</p></div></div></div>
-          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">08</span><span class="lbl">Just You</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p>YHBMBASAILILILY</p></div></div></div>
+          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">01</span><span class="lbl" data-t="home_r1_label">Your Smile</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p data-t="home_r1_answer">I'll MELTTTT!</p></div></div></div>
+          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">02</span><span class="lbl" data-t="home_r2_label">Unsigmaness</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p data-t="home_r2_answer">The Batman nobody officially appointed</p></div></div></div>
+          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">03</span><span class="lbl" data-t="home_r3_label">Your Laugh</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p data-t="home_r3_answer">It's kept me awake</p></div></div></div>
+          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">04</span><span class="lbl" data-t="home_r4_label">Your Inner poet</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p data-t="home_r4_answer">Think you should bring it out more often</p></div></div></div>
+          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">05</span><span class="lbl" data-t="home_r5_label">Your lil tongue</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p data-t="home_r5_answer">Neva seen it inside, I LOVE IT</p></div></div></div>
+          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">06</span><span class="lbl" data-t="home_r6_label">Your Hugs</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p data-t="home_r6_answer">Too bad you are always too far for one.</p></div></div></div>
+          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">07</span><span class="lbl" data-t="home_r7_label">Those Eyes</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p data-t="home_r7_answer">I could fall in love all over</p></div></div></div>
+          <div class="row reveal"><button class="row-btn" type="button" aria-expanded="false"><span class="no">08</span><span class="lbl" data-t="home_r8_label">Just You</span><span class="pm" aria-hidden="true"></span></button><div class="ans"><div><p data-t="home_r8_answer">YHBMBASAILILILY</p></div></div></div>
         </div>
       </div>
     </div>
@@ -813,11 +818,11 @@
   <section id="snaps" data-sec="04" data-name="Snapshots">
     <div class="tear" aria-hidden="true"></div>
     <div class="wrap">
-      <div class="sec-top reveal"><span class="label"><b>04</b>&nbsp;/&nbsp;04&nbsp;&nbsp;Snapshots</span><span class="label">Plates</span><div class="hair"></div></div>
-      <h2 class="reveal" style="margin-top:clamp(2rem,5vw,4rem);max-width:14ch">A little gallery filled with <em>mostly you</em></h2>
+      <div class="sec-top reveal"><span class="label" data-th="home_snaps_kicker"><b>04</b>&nbsp;/&nbsp;04&nbsp;&nbsp;Snapshots</span><span class="label" data-t="home_snaps_kicker_right">Plates</span><div class="hair"></div></div>
+      <h2 class="reveal" style="margin-top:clamp(2rem,5vw,4rem);max-width:14ch" data-th="home_snaps_title">A little gallery filled with <em>mostly you</em></h2>
       <div class="grid gal">
         <div class="stage-wrap">
-          <div class="plate stage f32" id="stage" tabindex="0" aria-label="Photo gallery, use arrow keys">
+          <div class="plate stage f32" id="stage" tabindex="0" aria-label="Photo gallery, use arrow keys" data-t-attr="aria-label:home_snaps_aria">
             <span class="ph-bg"></span>
             <div class="slides" id="slides"></div>
             <img class="fr fr-l" src="art/frame-32a.webp" width="988" height="708" alt="" loading="lazy" decoding="async">
@@ -827,7 +832,7 @@
         <div class="side">
           <figure class="art" aria-hidden="true">
             <img src="art/snaps-sisters.webp" width="664" height="830" alt="" loading="lazy" decoding="async" data-drift="sec:.05">
-            <figcaption class="credit"><b>Pl. 09</b>Detail from Pierre-Auguste Renoir, Two Sisters (On the Terrace), 1881</figcaption>
+            <figcaption class="credit" data-th="home_snaps_art_credit"><b>Pl. 09</b>Detail from Pierre-Auguste Renoir, Two Sisters (On the Terrace), 1881</figcaption>
           </figure>
           <div class="meta">
             <div class="count" id="count"></div>
@@ -846,10 +851,10 @@
 <footer>
   <div class="tear" aria-hidden="true"></div>
   <div class="wrap">
-    <p class="big reveal"><em class="wavy">Yours,</em> always.</p>
+    <p class="big reveal" data-th="home_footer_big"><em class="wavy">Yours,</em> always.</p>
     <div class="row2">
-      <span class="label">Made only for you.</span>
-      <a class="go" href="#top" id="backTop">Back to top</a>
+      <span class="label" data-t="home_footer_note">Made only for you.</span>
+      <a class="go" href="#top" id="backTop" data-t="home_footer_back">Back to top</a>
     </div>
   </div>
   <figure class="art foot-band" aria-hidden="true">
@@ -868,17 +873,20 @@
 
   /* ---------- audio + theme ---------- */
   var bgMusic = $('#bgMusic'), musicToggle = $('#musicToggle'), themeToggle = $('#themeToggle');
+  /* wording comes from content/site-text.js; the strings here are the fallback */
+  var T = window.siteText || function(key, fallback){ return fallback; };
   function setAudioButton(btn, playing){
     btn.classList.toggle('is-playing', playing);
     btn.setAttribute('aria-pressed', String(playing));
-    var t = (playing ? 'Pause' : 'Play') + ' Dexys Midnight Runners';
+    var word = playing ? T('home_music_pause', 'Pause') : T('home_music_play', 'Play');
+    var t = word + ' ' + T('home_music_artist', 'Dexys Midnight Runners');
     btn.setAttribute('aria-label', t); btn.title = t;
-    btn.querySelector('.music-action').textContent = playing ? 'Pause' : 'Play';
+    btn.querySelector('.music-action').textContent = word;
   }
   musicToggle.addEventListener('click', function(){
     if(!bgMusic.paused){ bgMusic.pause(); setAudioButton(musicToggle,false); return; }
     bgMusic.play().then(function(){ setAudioButton(musicToggle,true); }).catch(function(){
-      musicToggle.querySelector('.music-action').textContent = 'Unavailable';
+      musicToggle.querySelector('.music-action').textContent = T('home_music_unavailable', 'Unavailable');
       setTimeout(function(){ setAudioButton(musicToggle,false); }, 2200);
     });
   });
@@ -888,8 +896,8 @@
     var night = theme === 'night';
     root.dataset.theme = night ? 'night' : 'twilight';
     themeToggle.setAttribute('aria-pressed', String(night));
-    themeToggle.setAttribute('aria-label', night ? 'Switch to paper theme' : 'Switch to night theme');
-    themeToggle.querySelector('span').textContent = night ? 'Paper theme' : 'Night theme';
+    themeToggle.setAttribute('aria-label', night ? T('home_theme_to_paper', 'Switch to paper theme') : T('home_theme_to_night', 'Switch to night theme'));
+    themeToggle.querySelector('span').textContent = night ? T('home_theme_paper', 'Paper theme') : T('home_theme_night', 'Night theme');
     var m = $('meta[name="theme-color"]'); if(m) m.setAttribute('content', night ? '#181e26' : '#efe4d2');
   }
   applyTheme(root.dataset.theme === 'twilight' ? 'twilight' : 'night');
@@ -906,7 +914,7 @@
   var rows = $$('#reasons-list .row'), revealAll = $('#revealAll');
   function syncRevealAll(){
     var allOpen = rows.length > 0 && rows.every(function(r){ return r.classList.contains('open'); });
-    revealAll.textContent = allOpen ? 'Hide all' : 'Reveal all';
+    revealAll.textContent = allOpen ? T('home_reasons_hide_all', 'Hide all') : T('home_reasons_reveal_all', 'Reveal all');
     revealAll.setAttribute('aria-expanded', String(allOpen));
   }
   function setRow(row, open){
@@ -919,23 +927,23 @@
   revealAll.addEventListener('click', function(){
     var shouldReveal = rows.some(function(r){ return !r.classList.contains('open'); });
     rows.forEach(function(r,i){ setTimeout(function(){ setRow(r, shouldReveal); }, i*70); });
-    revealAll.textContent = shouldReveal ? 'Hide all' : 'Reveal all';
+    revealAll.textContent = shouldReveal ? T('home_reasons_hide_all', 'Hide all') : T('home_reasons_reveal_all', 'Reveal all');
     revealAll.setAttribute('aria-expanded', String(shouldReveal));
   });
 
   /* ---------- gallery (slides after the first two load on demand) ---------- */
   var GALLERY = [
-    { src:'nine.jpeg',   caption:'Mimi, caught mid-laugh' },
-    { src:'ten.jpeg',    caption:'Have you met my girlfriend?' },
-    { src:'five.jpeg',   caption:'That should not be here' },
-    { src:'eleven.jpeg', caption:'Ever met this couple?' },
-    { src:'twelve.jpeg', caption:'Absolutely gorgeous' },
-    { src:'thirteen.jpeg', caption:'Leaning on each other' },
-    { src:'fourteen.jpeg', caption:'A very close-up moment' },
-    { src:'fifteen.jpeg', caption:'Strike a pose' },
-    { src:'sixteen.jpeg', caption:'One phone, two heads' },
-    { src:'seventeen.jpeg', caption:'Already stylish, even then' },
-    { src:'eighteen.jpeg', caption:'Serious face, big sunglasses' }
+    { src:'nine.jpeg',   caption:T('home_gallery_1', 'Mimi, caught mid-laugh') },
+    { src:'ten.jpeg',    caption:T('home_gallery_2', 'Have you met my girlfriend?') },
+    { src:'five.jpeg',   caption:T('home_gallery_3', 'That should not be here') },
+    { src:'eleven.jpeg', caption:T('home_gallery_4', 'Ever met this couple?') },
+    { src:'twelve.jpeg', caption:T('home_gallery_5', 'Absolutely gorgeous') },
+    { src:'thirteen.jpeg', caption:T('home_gallery_6', 'Leaning on each other') },
+    { src:'fourteen.jpeg', caption:T('home_gallery_7', 'A very close-up moment') },
+    { src:'fifteen.jpeg', caption:T('home_gallery_8', 'Strike a pose') },
+    { src:'sixteen.jpeg', caption:T('home_gallery_9', 'One phone, two heads') },
+    { src:'seventeen.jpeg', caption:T('home_gallery_10', 'Already stylish, even then') },
+    { src:'eighteen.jpeg', caption:T('home_gallery_11', 'Serious face, big sunglasses') }
   ];
   var stage = $('#stage'), slidesEl = $('#slides'), dots = $('#dots'), countEl = $('#count'), capEl = $('#cap'), pager = $('#pager');
   var slideEls = [], active = 0;
@@ -944,7 +952,7 @@
     var im = document.createElement('img'); im.alt = ''; im.decoding = 'async';
     im.addEventListener('error', function(){ stage.classList.add('missing'); s.style.visibility='hidden'; }, {once:true});
     s.appendChild(im); slidesEl.appendChild(s); slideEls.push({el:s, img:im, src:g.src, loaded:false});
-    var b = document.createElement('button'); b.type='button'; b.setAttribute('aria-label','Show snapshot ' + (i+1));
+    var b = document.createElement('button'); b.type='button'; b.setAttribute('aria-label',T('home_gallery_show', 'Show snapshot ') + (i+1));
     if(i===0) b.classList.add('active');
     b.addEventListener('click', function(){ setActive(i); });
     dots.appendChild(b);
@@ -953,8 +961,8 @@
     var s = slideEls[(i + slideEls.length) % slideEls.length];
     if(!s.loaded){ s.loaded = true; s.img.src = s.src; }
   }
-  var prev = document.createElement('button'); prev.className='ctl'; prev.type='button'; prev.textContent='Previous';
-  var next = document.createElement('button'); next.className='ctl'; next.type='button'; next.textContent='Next';
+  var prev = document.createElement('button'); prev.className='ctl'; prev.type='button'; prev.textContent=T('home_gallery_prev', 'Previous');
+  var next = document.createElement('button'); next.className='ctl'; next.type='button'; next.textContent=T('home_gallery_next', 'Next');
   prev.onclick = function(){ setActive((active - 1 + GALLERY.length) % GALLERY.length); };
   next.onclick = function(){ setActive((active + 1) % GALLERY.length); };
   pager.appendChild(prev); pager.appendChild(next);
@@ -1025,7 +1033,7 @@
 
   /* ---------- masthead section counter ---------- */
   var secObs = new IntersectionObserver(function(es){
-    es.forEach(function(e){ if(e.isIntersecting){ secNum.textContent = e.target.dataset.sec + ' / 04'; secName.textContent = e.target.dataset.name; } });
+    es.forEach(function(e){ if(e.isIntersecting){ secNum.textContent = e.target.dataset.sec + ' / 04'; secName.textContent = T('home_section_' + e.target.dataset.sec + '_name', e.target.dataset.name); } });
   }, { rootMargin:'-45% 0px -50% 0px' });
   $$('[data-sec]').forEach(function(s){ secObs.observe(s); });
 
@@ -1034,6 +1042,6 @@
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ document.body.classList.add('ready'); }); });
 })();
 </script>
-  <script src="paper-motion.js?v=paper-motion-10" defer></script>
+  <script src="paper-motion.js?v=paper-motion-11" defer></script>
 </body>
 </html>

@@ -8,12 +8,17 @@
   html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 </style>
 <script>['copy','cut','contextmenu','selectstart','dragstart'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},true)})</script>
-<title>One question</title>
+<!-- Every word on this page comes from these three files. Edit the first two,
+     then bump the ?v= number on all three so the browser loads the new words. -->
+<script src="content/site-text.js?v=1"></script>
+<script src="content/jerry-text.js?v=1"></script>
+<script src="content/apply-text.js?v=1"></script>
+<title data-t="index_title">One question</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
-<meta property="og:title" content="For You, Mimi">
-<meta property="og:description" content="One small question.">
+<meta property="og:title" content="For You, Mimi" data-t-attr="content:index_og_title">
+<meta property="og:description" content="One small question." data-t-attr="content:index_og_description">
 <meta property="og:image" content="https://nickle-creator.github.io/mi/og-preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="prefetch" href="home.html">
@@ -122,37 +127,41 @@
 <div class="dim" aria-hidden="true"></div><div class="top" aria-hidden="true"></div>
 <main>
   <section class="ask">
-    <p class="label">Gotham City · Confidential</p>
-    <h1 id="q" aria-label="Are you Batman?">Are you Batman?</h1>
+    <p class="label" data-t="index_kicker">Gotham City · Confidential</p>
+    <h1 id="q" aria-label="Are you Batman?" data-t="index_question" data-t-attr="aria-label:index_question">Are you Batman?</h1>
     <p class="count" id="count"><span id="cnt">&nbsp;</span><span class="meter" id="meter"><i id="fill"></i></span></p>
   </section>
   <section class="done" aria-live="polite">
-    <p class="label">The truth, at last</p>
-    <h2>Only I can be Batman.</h2>
-    <p>Now you may enter.</p>
-    <p class="done-note">Your secret is safe with me. The portrait has already told three people. Jerry is waiting on the other side.</p>
-    <a href="home.html">Come in</a>
+    <p class="label" data-t="index_done_kicker">The truth, at last</p>
+    <h2 data-t="index_done_title">Only I can be Batman.</h2>
+    <p data-t="index_done_body">Now you may enter.</p>
+    <p class="done-note" data-t="index_done_note">Your secret is safe with me. The portrait has already told three people. Jerry is waiting on the other side.</p>
+    <a href="home.html" data-t="index_done_link">Come in</a>
   </section>
 </main>
 <div class="say from-left" id="s-christ" aria-hidden="true"></div><div class="say from-right" id="s-beard" aria-hidden="true"></div><div class="say from-left" id="s-green" aria-hidden="true"></div>
-<p class="plate">Caravaggio, The Supper at Emmaus, 1601</p>
+<p class="plate" data-t="index_plate">Caravaggio, The Supper at Emmaus, 1601</p>
 <span id="slot"></span>
-<button id="no" type="button">No</button>
-<button id="yes" type="button">Yes</button>
+<button id="no" type="button" data-t="index_no">No</button>
+<button id="yes" type="button" data-t="index_yes">Yes</button>
 <div class="curtain" aria-hidden="true"></div>
 <script>
-/* Edit the wording here. Painting coordinates are in the 1100 x 782 image. */
+/* The wording comes from content/jerry-text.js (page1). The lines below are
+   only the fallback if a key is missing. Painting coordinates are in the
+   1100 x 782 image. */
+var JT = window.jerryTextList || function (path, fallback) { return fallback; };
+var JT1 = window.jerryText || function (path, fallback) { return fallback; };
 var CFG = {
   attemptsToGiveUp: 100,
   lines: {
-    christ: ["It is on the table. Press No.","Go on. Press No.","You know the answer.","Press No, my dear.","The bread is innocent.","We have been waiting since 1601.","One small click. No prophecy required.","I am trying to make eye contact.","Please stop interrogating the fruit.","That is a very dramatic pause."],
-    beard:  ["Not that one!","Yes? Never!","The other button!","Stop chasing it!","That is one suspicious cape.","I have seen subtler detectives.","The table is not part of the case.","Careful with the tablecloth.","We were promised a quiet supper.","I would testify, but I have no idea."],
-    green:  ["Do not chase it.","It only runs.","Just press No.","Be sensible.","The bread had nothing to do with it.","Even the painting knows.","The grapes are not taking questions.","Could we finish dinner first?","This is not what the candles are for.","A tap will do. No interrogation needed."]
+    christ: JT('page1.christ', ["It is on the table. Press No.","Go on. Press No.","You know the answer.","Press No, my dear.","The bread is innocent.","We have been waiting since 1601.","One small click. No prophecy required.","I am trying to make eye contact.","Please stop interrogating the fruit.","That is a very dramatic pause."]),
+    beard:  JT('page1.beard', ["Not that one!","Yes? Never!","The other button!","Stop chasing it!","That is one suspicious cape.","I have seen subtler detectives.","The table is not part of the case.","Careful with the tablecloth.","We were promised a quiet supper.","I would testify, but I have no idea."]),
+    green:  JT('page1.green', ["Do not chase it.","It only runs.","Just press No.","Be sensible.","The bread had nothing to do with it.","Even the painting knows.","The grapes are not taking questions.","Could we finish dinner first?","This is not what the candles are for.","A tap will do. No interrogation needed."])
   },
-  giveUp: "Fine. Go on, then.",
+  giveUp: JT1('page1.giveUp', "Fine. Go on, then."),
   finalAttempts: 150,
-  oops: "Oops. I meant 150.",
-  oopsReply: "He moved the goalposts."
+  oops: JT1('page1.oops', "Oops. I meant 150."),
+  oopsReply: JT1('page1.oopsReply', "He moved the goalposts.")
 };
 var IW=1100, IH=782;
 var ANCHOR={ christ:[430,285], beard:[1085,420], green:[330,340], no:[925,655] };
@@ -194,7 +203,7 @@ function speak(k,t,ms){ var e=document.getElementById('s-'+k); document.querySel
 function chatter(){ var ks=['christ','beard','green'],k=ks[said%3],a=CFG.lines[k]; speak(k,a[Math.floor(said/3)%a.length]); said++; }
 var shownLimit=CFG.attemptsToGiveUp, extended=false, countEl=document.getElementById('count'), cntEl=document.getElementById('cnt'), meterEl=document.getElementById('meter'), fillEl=document.getElementById('fill');
 function ui(){
-  cntEl.textContent=caught?'':'Attempts '+dodges+' / '+Math.round(shownLimit);
+  cntEl.textContent=caught?'':(window.siteText?window.siteText('index_attempts','Attempts '):'Attempts ')+dodges+' / '+Math.round(shownLimit);
   meterEl.style.visibility=caught?'hidden':'visible';
   fillEl.style.width=Math.min(100,dodges/shownLimit*100)+'%';
 }
@@ -251,7 +260,7 @@ function goHome(e){
   leaving=true; yes.disabled=true; no.disabled=true;
   try{ sessionStorage.setItem('mimi-jellyfish-arrival','1'); }catch(err){ }
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  speak('christ','Finally. Mind the jellyfish.',2200);
+  speak('christ',JT1('page1.finally','Finally. Mind the jellyfish.'),2200);
   document.body.classList.add('preflight');
   setTimeout(function(){
     document.body.classList.add('leaving');
@@ -262,7 +271,7 @@ no.addEventListener('click',goHome);
 document.querySelector('.done a').addEventListener('click',goHome);
 function boot(){ introDone=false; yes.disabled=true; no.disabled=true; layout(); yes.style.transition='none'; home(); requestAnimationFrame(function(){ yes.style.transition=''; }); ui(); }
 function startIntro(onReveal){
-  var root=document.documentElement,q=document.getElementById('q'),full='Are you Batman?';
+  var root=document.documentElement,q=document.getElementById('q'),full=(window.siteText?window.siteText('index_question','Are you Batman?'):'Are you Batman?');
   q.setAttribute('aria-label',full); root.classList.add('open');
   function reveal(){ q.classList.remove('typing'); root.classList.remove('prelude','typing'); root.classList.add('revealed'); introDone=true; yes.disabled=false; no.disabled=false; if(onReveal) onReveal(); }
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){ q.textContent=full; reveal(); return; }

@@ -672,23 +672,37 @@
   const spokenSections = new Set();
   const idleStart = Math.floor(Math.random() * 11);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
-  const SECTION_LINES = {
-    bright: ['Oh, this one is a good memory.', 'Look at that smile.', 'I would frame this one.'],
-    curious: ['Hmm. Curious.', 'What are we looking at?', 'There is a story here.'],
-    sunglasses: ['Very cool.', 'Look at you.', 'Stylish.'],
-    wave: ['Hi there!', 'Hello!', 'Wave back. Go on.'],
-    dreamy: ['Aww.', 'I could stay here a while.', 'Is it getting dusty in here?']
+
+  /* Every line he says lives in content/jerry-text.js. The lists written here
+     are only the fallback, used when that file is missing or a key is empty. */
+  const contentLines = (path, fallback) => {
+    let node = window.JERRY_TEXT;
+    const parts = path.split('.');
+    for (let i = 0; i < parts.length && node != null; i++) node = node[parts[i]];
+    if (!Array.isArray(node)) return fallback;
+    const clean = node.filter((line) => typeof line === 'string' && line !== '');
+    return clean.length ? clean : fallback;
   };
-  const POKE_SEQ = ['Ouch!', 'Hey!', 'Rude.', 'Okay, that hurts.', 'I am warning you.', 'Stop it.', 'Last warning.'];
-  const POKE_AFTER = ['Again?!', 'I have more ink.', 'Do not test me.', 'Last. Warning.'];
+  const oneLine = (path, fallback) => pick(contentLines(path, [fallback]));
+
+  const SECTION_LINES = {
+    bright: contentLines('sections.bright', ['Oh, this one is a good memory.', 'Look at that smile.', 'I would frame this one.']),
+    curious: contentLines('sections.curious', ['Hmm. Curious.', 'What are we looking at?', 'There is a story here.']),
+    sunglasses: contentLines('sections.sunglasses', ['Very cool.', 'Look at you.', 'Stylish.']),
+    wave: contentLines('sections.wave', ['Hi there!', 'Hello!', 'Wave back. Go on.']),
+    dreamy: contentLines('sections.dreamy', ['Aww.', 'I could stay here a while.', 'Is it getting dusty in here?'])
+  };
+  const POKE_SEQ = contentLines('pokes', ['Ouch!', 'Hey!', 'Rude.', 'Okay, that hurts.', 'I am warning you.', 'Stop it.', 'Last warning.']);
+  const POKE_AFTER = contentLines('pokesAgain', ['Again?!', 'I have more ink.', 'Do not test me.', 'Last. Warning.']);
   const hr = new Date().getHours();
-  const IDLE_LINES = [
+  const idlePart = hr >= 23 || hr < 5 ? 'late' : hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening';
+  const timeLine = hr >= 23 || hr < 5 ? 'It is late. Are you sleepy?' : hr < 12 ? 'Good morning, by the way.' : hr < 18 ? 'Nice afternoon for floating.' : 'Good evening.';
+  const IDLE_LINES = contentLines('idle', [
     'You there?', 'Still here?', 'I will just float.', 'Take your time.', 'No rush. I live here.', 'Nice page, right?',
     'Fun fact: I have no brain. It is great.', 'Fun fact: I am mostly water. So are you.', 'Fun fact: some of my cousins never die.',
-    'I do not have bones either.', 'Careful. I sting. Allegedly.',
-    hr >= 23 || hr < 5 ? 'It is late. Are you sleepy?' : hr < 12 ? 'Good morning, by the way.' : hr < 18 ? 'Nice afternoon for floating.' : 'Good evening.'
-  ];
-  const THEME_LINES = { paper: ['Ooh. Paper.', 'Bright in here.', 'My eyes. I have none, but still.'], night: ['Back to the dark.', 'Ah, that is better.', 'Lights out. Good.'] };
+    'I do not have bones either.', 'Careful. I sting. Allegedly.'
+  ]).concat(contentLines('idleByTime.' + idlePart, [timeLine]).slice(0, 1));
+  const THEME_LINES = { paper: contentLines('theme.paper', ['Ooh. Paper.', 'Bright in here.', 'My eyes. I have none, but still.']), night: contentLines('theme.night', ['Back to the dark.', 'Ah, that is better.', 'Lights out. Good.']) };
   const dialogueBusy = () => !dialogue.hidden && dialogue.classList.contains('is-visible');
   function positionDialogue() {
     if (!dialogue || dialogue.hidden) return;
@@ -915,12 +929,12 @@
     inkRunning = true;
     rages++;
     pokeTimes = [];
-    showDialogue(rages > 1 ? 'That is it. AGAIN.' : 'Okay. That is enough.', 1400);
+    showDialogue(rages > 1 ? oneLine('ink.again', 'That is it. AGAIN.') : oneLine('ink.start', 'Okay. That is enough.'), 1400);
 
     if (reducedMotion) {
       window.setTimeout(() => {
         inkRunning = false;
-        speak('Please be gentle.', 2400);
+        speak(oneLine('ink.gentle', 'Please be gentle.'), 2400);
       }, 2200);
       return;
     }
@@ -1298,12 +1312,12 @@
       view.style.opacity = '0';
       window.setTimeout(teardown, 300);
       window.setTimeout(() => {
-        showDialogue(pick([
+        showDialogue(pick(contentLines('ink.sorry', [
           'Sorry. I overreact.',
           'I will wash that off later.',
           'Do not tell the others.',
           'That was not my best moment.'
-        ]), 2600);
+        ])), 2600);
       }, 700);
     }
 
@@ -1343,7 +1357,7 @@
         corkscrew = Math.random() < 0.5 ? -0.8 : 0.8;
         ruffle = 1.3;
         tricks.corkscrew();
-        showDialogue('Take that!', 900);
+        showDialogue(oneLine('ink.lunge', 'Take that!'), 900);
         const cx = currentX + W * SCALE * 0.5, cy = currentY + H * SCALE * 0.3;
         const d = Math.hypot(px - cx, py - cy) || 1;
         dartVX = (px - cx) / d * 1500;
@@ -1371,19 +1385,19 @@
 
       if (t > 2000 && lineStage === 0) {
         lineStage = 1;
-        showDialogue(pick(['Ink attack!', 'Blue everything!', 'Swim in it.']), 1000);
+        showDialogue(pick(contentLines('ink.attack', ['Ink attack!', 'Blue everything!', 'Swim in it.'])), 1000);
       }
       if (t > 2900 && lineStage === 1) {
         lineStage = 2;
-        showDialogue('You were warned.', 1400);
+        showDialogue(oneLine('ink.warned', 'You were warned.'), 1400);
       }
       if (t > cfg.holdUntil + 500 && lineStage === 2) {
         lineStage = 3;
-        showDialogue(pick([
+        showDialogue(pick(contentLines('ink.drain', [
           'Now look what you made me do.',
           'I did not want to do that.',
           'It is draining. Finally.'
-        ]), 1600);
+        ])), 1600);
       }
 
       updateSparks(dt, t);
@@ -1627,19 +1641,19 @@
   /* ---- a few more things worth a comment ---- */
   const bgMusic = document.getElementById('bgMusic');
   let musicPlayed = false, musicPaused = false;
-  bgMusic?.addEventListener('play', () => { if (!musicPlayed) { musicPlayed = true; speak('Good song.', 2400); } });
-  bgMusic?.addEventListener('pause', () => { if (musicPlayed && !musicPaused) { musicPaused = true; speak('Aw. I was dancing.', 2600); } });
+  bgMusic?.addEventListener('play', () => { if (!musicPlayed) { musicPlayed = true; speak(oneLine('music.play', 'Good song.'), 2400); } });
+  bgMusic?.addEventListener('pause', () => { if (musicPlayed && !musicPaused) { musicPaused = true; speak(oneLine('music.pause', 'Aw. I was dancing.'), 2600); } });
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = performance.now(); return; }
-    if (hiddenAt && performance.now() - hiddenAt > 20000) window.setTimeout(() => say('Oh, you are back.', 2400), 900);
+    if (hiddenAt && performance.now() - hiddenAt > 20000) window.setTimeout(() => say(oneLine('scroll.return', 'Oh, you are back.'), 2400), 900);
   });
-  window.setTimeout(() => say('Still reading? I am touched.', 3000), 150000);
+  window.setTimeout(() => say(oneLine('scroll.long', 'Still reading? I am touched.'), 3000), 150000);
   function commentOnScroll() {
     const d = depthOnPage();
     deepest = Math.max(deepest, d);
-    if (!endSaid && d > 0.94) { endSaid = true; window.setTimeout(() => say('That is the end. Go back up?', 3000), 700); }
-    if (!backSaid && deepest > 0.5 && d < 0.04) { backSaid = true; window.setTimeout(() => say('Back at the top. Again?', 2600), 700); }
+    if (!endSaid && d > 0.94) { endSaid = true; window.setTimeout(() => say(oneLine('scroll.end', 'That is the end. Go back up?'), 3000), 700); }
+    if (!backSaid && deepest > 0.5 && d < 0.04) { backSaid = true; window.setTimeout(() => say(oneLine('scroll.top', 'Back at the top. Again?'), 2600), 700); }
   }
 
   const wake = () => { lastActive = performance.now(); };
@@ -1657,7 +1671,7 @@
     if (reducedMotion) return;
     commentOnScroll();
     if (speed > 1.25) {
-      if (!fastScrolling && ++fastBursts === 4 && !slowSaid) { slowSaid = true; window.setTimeout(() => say('Slow down. You will miss things.', 3000), 1200); }
+      if (!fastScrolling && ++fastBursts === 4 && !slowSaid) { slowSaid = true; window.setTimeout(() => say(oneLine('scroll.fast', 'Slow down. You will miss things.'), 3000), 1200); }
       fastScrolling = true;
       root.dataset.scroll = 'fast';
       window.clearTimeout(moodSettleTimer);

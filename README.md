@@ -10,6 +10,7 @@ A small interactive scrapbook made for Mimi. The site combines a personal archiv
 ## What is inside
 
 - `home.html` — the main scrapbook experience with four sections: opening, story, reasons, and snapshots.
+- `content/` — every word on the site and every line Jerry says, in two easy files: `site-text.js` and `jerry-text.js`. Start with [`content/README.md`](content/README.md). `content/check.html` lists every line and marks problems; it is not linked from the site.
 - `index.html` — the interactive “Are you Batman?” question page. The moving **No** button leads into the scrapbook.
 - `ascii-jellyfish.js` and `ascii-jellyfish.css` — Jerry, the custom canvas-rendered ASCII moon jellyfish.
 - `fish-school.js` — the small school of fish that can interact with Jerry.

@@ -178,8 +178,13 @@
         g.fillRect(Math.round(ox) - 1 - Math.round(q * 0.5), kb + 3 + Math.round(q * 0.5), 1, 1);
         g.fillRect(Math.round(ox) + 1 + Math.round(q * 0.5), kb + 3 + Math.round(q * 0.5), 1, 1);
       }
-      drawWord(g, 'HAPPY', Math.round(ox - (5 * 6 - 1) / 2), by + 4, rgb(CREAM), rgb([120, 40, 50]));
-      drawWord(g, 'ANNIVERSARY', Math.round(ox - (11 * 6 - 1) / 2), by + 13, rgb(CREAM), rgb([120, 40, 50]));
+      /* the two banner words come from content/site-text.js (BALLOON BANNER).
+         Only the letters H A P Y N I V E R S exist in the pixel font above. */
+      var say = window.siteText || function (key, fallback) { return fallback; };
+      var word1 = say('balloon_word_1', 'HAPPY');
+      var word2 = say('balloon_word_2', 'ANNIVERSARY');
+      drawWord(g, word1, Math.round(ox - (word1.length * 6 - 1) / 2), by + 4, rgb(CREAM), rgb([120, 40, 50]));
+      drawWord(g, word2, Math.round(ox - (word2.length * 6 - 1) / 2), by + 13, rgb(CREAM), rgb([120, 40, 50]));
     }
     return { c: c, cw: cw, ch: ch, ox: ox, oy: oy, w: (special ? 76 : W) * PX, h: H * PX, col: col };
   }
@@ -305,7 +310,7 @@
       window.setTimeout(function () { flinch(6); }, 560);
     }
     window.setTimeout(function () {
-      if (window.jerry) { try { window.jerry.speak(jerryLine('firecracker', 'Whoa! Happy anniversary, you two.'), 3400); } catch (err) { /* ignore */ } }
+      if (window.jerry) { try { window.jerry.speak((window.jerryText ? window.jerryText('firecracker', 'Whoa! Happy anniversary, you two.') : 'Whoa! Happy anniversary, you two.'), 3400); } catch (err) { /* ignore */ } }
     }, 1150);
   }
 

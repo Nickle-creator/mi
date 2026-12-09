@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lost, sorry</title>
+<!-- Every word on this page comes from these three files. Edit the first two,
+     then bump the ?v= number on all three so the browser loads the new words. -->
+<script src="content/site-text.js?v=1"></script>
+<script src="content/jerry-text.js?v=1"></script>
+<script src="content/apply-text.js?v=1"></script>
+<title data-t="nf_title">Lost, sorry</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0d0b0a">
 <link rel="preload" as="font" type="font/woff2" href="fonts/instrument-serif-regular.woff2" crossorigin>
@@ -24,12 +29,12 @@
   @keyframes bob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-8px); } }
   @media (prefers-reduced-motion:reduce){ pre{ animation:none; } }
 </style>
-<script src="ascii-jellyfish.js?v=scrapbook-palette-7" defer></script>
+<script src="ascii-jellyfish.js?v=scrapbook-palette-9" defer></script>
 </head>
 <body>
 
 <div id="asciiJellyfish" class="ascii-jellyfish" aria-hidden="true">
-  <canvas class="ascii-jellyfish__canvas" width="648" height="616">A 3D ASCII jellyfish.</canvas>
+  <canvas class="ascii-jellyfish__canvas" width="648" height="616" data-t="nf_canvas">A 3D ASCII jellyfish.</canvas>
 </div>
 
 <main>
@@ -41,9 +46,9 @@
    ' | || | '
      ' || '
       '  '</pre></noscript>
-<h1>Oops. I took a wrong turn.</h1>
-<p>Jerry is very sorry. This page does not exist, but home does.</p>
-<a href="home.html">Take me home</a>
+<h1 data-t="nf_heading">Oops. I took a wrong turn.</h1>
+<p data-t="nf_body">Jerry is very sorry. This page does not exist, but home does.</p>
+<a href="home.html" data-t="nf_link">Take me home</a>
 </main>
 </body>
 </html>

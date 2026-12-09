@@ -190,7 +190,9 @@ html[data-theme="night"].jellyfish-inked #asciiJellyfish canvas {
     }
 
     if (window.jerry) {
-      try { window.jerry.speak('I was not asleep.', 2200); } catch (err) { /* ignore */ }
+      /* the words come from content/jerry-text.js (the key "wake") */
+      var wakeLine = window.jerryText ? window.jerryText('wake', 'I was not asleep.') : 'I was not asleep.';
+      try { window.jerry.speak(wakeLine, 2200); } catch (err) { /* ignore */ }
     }
   }
 

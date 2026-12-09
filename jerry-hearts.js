@@ -150,6 +150,8 @@ html.jerry-no-select body * {
   }
 
   function line(key) {
+    /* the words live in content/jerry-text.js */
+    if (window.jerryText) return window.jerryText(key, '');
     var L = window.JERRY_LINES || {};
     var v = L[key];
     if (Array.isArray(v)) return v.length ? v[Math.floor(Math.random() * v.length)] : '';
@@ -437,7 +439,7 @@ html.jerry-no-select body * {
      so home.html does not need another script tag */
   if (!window.__jerryLinesLoaded && !document.querySelector('script[data-jerry-lines]')) {
     var linesScript = document.createElement('script');
-    linesScript.src = 'jerry-lines.js?v=1';
+    linesScript.src = 'jerry-lines.js?v=2';
     linesScript.async = true;
     linesScript.setAttribute('data-jerry-lines', '1');
     document.head.appendChild(linesScript);

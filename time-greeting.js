@@ -13,23 +13,26 @@
   var slot = document.getElementById('timeGreeting');
   if (!slot) return;
 
+  /* the words live in content/site-text.js (the GREETING banner); these are
+     the fallback if a key is missing */
+  var fromContent = window.siteTextList || function (prefix, count, fallback) { return fallback; };
   var LINES = {
-    morning: [
+    morning: fromContent('greeting_morning', 2, [
       'Good morning, Mimi.',
       'Morning, Mimi. I hope today is gentle with you.'
-    ],
-    afternoon: [
+    ]),
+    afternoon: fromContent('greeting_afternoon', 2, [
       'Good afternoon, Mimi.',
       'The afternoon is better with you in it.'
-    ],
-    evening: [
+    ]),
+    evening: fromContent('greeting_evening', 2, [
       'Good evening, Mimi.',
       'Evening, Mimi. Sit down, stay a while.'
-    ],
-    late: [
+    ]),
+    late: fromContent('greeting_late', 2, [
       'Still up, Mimi?',
       'Still awake, Mimi? So am I.'
-    ]
+    ])
   };
 
   var hour = new Date().getHours();

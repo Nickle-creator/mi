@@ -19,7 +19,10 @@
    when each list is used. You never need to edit it.
    ========================================================================== */
 
-window.JERRY_LINES = {
+/* The words that are actually used now live in content/jerry-text.js. This
+   object is only the fallback, for the case where that file is missing or a
+   key was removed. */
+var FALLBACK_LINES = {
 
   /* ---- the loose tape on the first photograph ---- */
   tape: ['Woah.'],
@@ -128,6 +131,9 @@ window.JERRY_LINES = {
   firecracker: ['Whoa! Happy anniversary, you two.']
 
 };
+
+/* content/jerry-text.js wins; the list above is the safety net */
+window.JERRY_LINES = window.JERRY_TEXT || FALLBACK_LINES;
 
 
 /* ========================== the code below ==============================
