@@ -45,7 +45,7 @@ window.SITE_TEXT = {
   // HOME > TOP BAR > screen reader name for the group of buttons
   home_controls_label: "Page controls",
   // HOME > TOP BAR > music button, spoken name when the music is stopped
-  home_music_play_label: "Cone on Eileen",
+  home_music_play_label: "Come on Eileen",
   // HOME > TOP BAR > music button, the band name under the record
   home_music_artist: "Dexys Midnight Runners",
   // HOME > TOP BAR > music button, small word when the music is stopped
