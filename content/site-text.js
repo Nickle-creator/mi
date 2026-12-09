@@ -45,7 +45,7 @@ window.SITE_TEXT = {
   // HOME > TOP BAR > screen reader name for the group of buttons
   home_controls_label: "Page controls",
   // HOME > TOP BAR > music button, spoken name when the music is stopped
-  home_music_play_label: "Play Dexys Midnight Runners",
+  home_music_play_label: "Cone on Eileen",
   // HOME > TOP BAR > music button, the band name under the record
   home_music_artist: "Dexys Midnight Runners",
   // HOME > TOP BAR > music button, small word when the music is stopped
@@ -80,18 +80,18 @@ window.SITE_TEXT = {
   // HOME > HERO > the sentence under the title (contains <em> markup)
   home_hero_lede: "I still cannot put into words how much <em>I love you</em>.",
   // HOME > HERO > the link that starts the story
-  home_hero_cta: "Begin our story",
+  home_hero_cta: "Youll find a lot more down",
 
   /* =======================================================================
      HOME PAGE / JERRY'S SMALL NOTE (the paper note above his speech box)
      ======================================================================= */
 
   // HOME > JERRY NOTE > the line inside the note (only after coming from the question page)
-  home_jerry_intro_copy: "Meet Jerry. He dims when he drifts past your words, sometimes backflips, and naps if left alone.",
+  home_jerry_intro_copy: "Meet Jerry!. He dims when he drifts past words, sometimes backflips (woah), and naps if left alone.",
   // HOME > JERRY NOTE > the button that closes the note
   home_jerry_intro_button: "Hi, Jerry",
   // HOME > JERRY > the words inside his drawing for screen readers (never seen on screen)
-  home_jerry_canvas: "A 3D ASCII jellyfish.",
+  home_jerry_canvas: "My pet jellyfish.",
 
   /* =======================================================================
      HOME PAGE / SECTION NAMES (the small name in the top bar)
@@ -102,7 +102,7 @@ window.SITE_TEXT = {
   // HOME > TOP BAR > section name while the story is on screen
   home_section_02_name: "mwah.",
   // HOME > TOP BAR > section name while the reasons are on screen
-  home_section_03_name: "And I love you",
+  home_section_03_name: "I love you",
   // HOME > TOP BAR > section name while the gallery is on screen
   home_section_04_name: "Snapshots",
 
@@ -124,17 +124,17 @@ window.SITE_TEXT = {
      ======================================================================= */
 
   // HOME > STORY > SPREAD 1 > description of the photograph for screen readers
-  home_s1_alt: "Albert Einstein, apparently",
+  home_s1_alt: "Albert Einstein,I am",
   // HOME > STORY > SPREAD 1 > small line under the photograph
   home_s1_credit: "The big idea — from the archive",
   // HOME > STORY > SPREAD 1 > credit under the painting (contains <b> markup)
   home_s1_art_credit: "<b>Pl. 03</b>Detail from Gustav Klimt, The Kiss, 1907–08",
   // HOME > STORY > SPREAD 1 > the heading beside the photograph
-  home_s1_title: "Albert Einstein, apparently",
+  home_s1_title: "Albert Einstein",
   // HOME > STORY > SPREAD 1 > the sentence under the heading
-  home_s1_body: "Apparently I was the clever one all along.",
+  home_s1_body: "Times relative?, Nahh we relative",
   // HOME > STORY > SPREAD 1 > the small label at the end
-  home_s1_kick: "The big idea",
+  home_s1_kick: "My big brian",
 
   /* =======================================================================
      HOME PAGE / 02 STORY / SPREAD 2
@@ -143,13 +143,13 @@ window.SITE_TEXT = {
   // HOME > STORY > SPREAD 2 > description of the photograph for screen readers
   home_s2_alt: "Two pufferfishes",
   // HOME > STORY > SPREAD 2 > small line under the photograph
-  home_s2_credit: "The little ones — from the archive",
+  home_s2_credit: "Only puff up when mad — from the archive",
   // HOME > STORY > SPREAD 2 > credit under the painting (contains <b> markup)
   home_s2_art_credit: "<b>Pl. 04</b>Detail from Claude Monet, Water Lilies, 1906",
   // HOME > STORY > SPREAD 2 > the heading beside the photograph
   home_s2_title: "Two pufferfishes",
   // HOME > STORY > SPREAD 2 > the sentence under the heading
-  home_s2_body: "You are still the sharper one.",
+  home_s2_body: "Quirky!",
   // HOME > STORY > SPREAD 2 > the small label at the end
   home_s2_kick: "The little ones",
 
@@ -177,7 +177,7 @@ window.SITE_TEXT = {
   // HOME > STORY > SPREAD 4 > description of the photograph for screen readers
   home_s4_alt: "Still the man, of course",
   // HOME > STORY > SPREAD 4 > small line under the photograph
-  home_s4_credit: "Our first hello — from the archive",
+  home_s4_credit: "its missing a rose — from the archive",
   // HOME > STORY > SPREAD 4 > credit under the painting (contains <b> markup)
   home_s4_art_credit: "<b>Pl. 06</b>Detail from Claude Monet, The Japanese Footbridge, 1899",
   // HOME > STORY > SPREAD 4 > the heading beside the photograph
@@ -185,24 +185,24 @@ window.SITE_TEXT = {
   // HOME > STORY > SPREAD 4 > the sentence under the heading
   home_s4_body: "Still got the gangsta in me, you know.",
   // HOME > STORY > SPREAD 4 > the small label at the end
-  home_s4_kick: "Our first hello",
+  home_s4_kick: "who da dude behind me",
 
   /* =======================================================================
      HOME PAGE / 02 STORY / SPREAD 5
      ======================================================================= */
 
   // HOME > STORY > SPREAD 5 > description of the photograph for screen readers
-  home_s5_alt: "Our future honeymoon",
+  home_s5_alt: "Made me sad yo",
   // HOME > STORY > SPREAD 5 > small line under the photograph
-  home_s5_credit: "Future plans — from the archive",
+  home_s5_credit: "That smirk! — from the archive",
   // HOME > STORY > SPREAD 5 > credit under the painting (contains <b> markup)
   home_s5_art_credit: "<b>Pl. 07</b>Detail from Claude Monet, Cliff Walk at Pourville, 1882",
   // HOME > STORY > SPREAD 5 > the heading beside the photograph
-  home_s5_title: "Our future honeymoon",
+  home_s5_title: "We'd make swans jealous",
   // HOME > STORY > SPREAD 5 > the sentence under the heading
   home_s5_body: "(We've been married for 17 years. Whoa.)",
   // HOME > STORY > SPREAD 5 > the small label at the end
-  home_s5_kick: "Future plans",
+  home_s5_kick: "That hand is sure where it belongs",
 
   /* =======================================================================
      HOME PAGE / 03 REASONS
@@ -226,35 +226,35 @@ window.SITE_TEXT = {
   // HOME > REASONS > row 1 > the words on the closed row
   home_r1_label: "Your Smile",
   // HOME > REASONS > row 1 > the answer that opens
-  home_r1_answer: "I'll MELTTTT!",
+  home_r1_answer: "Extravagant",
   // HOME > REASONS > row 2 > the words on the closed row
   home_r2_label: "Unsigmaness",
   // HOME > REASONS > row 2 > the answer that opens
-  home_r2_answer: "The Batman nobody officially appointed",
+  home_r2_answer: "Its got the wabi sabi",
   // HOME > REASONS > row 3 > the words on the closed row
   home_r3_label: "Your Laugh",
   // HOME > REASONS > row 3 > the answer that opens
-  home_r3_answer: "It's kept me awake",
+  home_r3_answer: "Real reason why I dont sleep",
   // HOME > REASONS > row 4 > the words on the closed row
-  home_r4_label: "Your Inner poet",
+  home_r4_label: "The poet",
   // HOME > REASONS > row 4 > the answer that opens
-  home_r4_answer: "Think you should bring it out more often",
+  home_r4_answer: "I'd like to meet her too often",
   // HOME > REASONS > row 5 > the words on the closed row
   home_r5_label: "Your lil tongue",
   // HOME > REASONS > row 5 > the answer that opens
-  home_r5_answer: "Neva seen it inside, I LOVE IT",
+  home_r5_answer: "Neva seen it inside",
   // HOME > REASONS > row 6 > the words on the closed row
   home_r6_label: "Your Hugs",
   // HOME > REASONS > row 6 > the answer that opens
-  home_r6_answer: "Too bad you are always too far for one.",
+  home_r6_answer: "Too bad you too far for one.",
   // HOME > REASONS > row 7 > the words on the closed row
   home_r7_label: "Those Eyes",
   // HOME > REASONS > row 7 > the answer that opens
   home_r7_answer: "I could fall in love all over",
   // HOME > REASONS > row 8 > the words on the closed row
-  home_r8_label: "Just You",
+  home_r8_label: "Your hair",
   // HOME > REASONS > row 8 > the answer that opens
-  home_r8_answer: "YHBMBASAILILILY",
+  home_r8_answer: "AGHHH itss on ma face",
 
   /* =======================================================================
      HOME PAGE / 04 SNAPSHOTS (the gallery)
@@ -263,36 +263,36 @@ window.SITE_TEXT = {
   // HOME > SNAPSHOTS > top label line, left (contains <b> markup)
   home_snaps_kicker: "<b>04</b>&nbsp;/&nbsp;04&nbsp;&nbsp;Snapshots",
   // HOME > SNAPSHOTS > top label line, right
-  home_snaps_kicker_right: "Plates",
+  home_snaps_kicker_right: "Slides",
   // HOME > SNAPSHOTS > the heading above the gallery (contains <em> markup)
   home_snaps_title: "A little gallery filled with <em>mostly you</em>",
   // HOME > SNAPSHOTS > screen reader name for the picture frame
-  home_snaps_aria: "Photo gallery, use arrow keys",
+  home_snaps_aria: "A photo gallery",
   // HOME > SNAPSHOTS > credit under the painting (contains <b> markup)
   home_snaps_art_credit: "<b>Pl. 09</b>Detail from Pierre-Auguste Renoir, Two Sisters (On the Terrace), 1881",
 
   // HOME > SNAPSHOTS > gallery picture 1 > the caption beside it
-  home_gallery_1: "Mimi, caught mid-laugh",
+  home_gallery_1: "Seen her?, she on the FBI most wanted list",
   // HOME > SNAPSHOTS > gallery picture 2 > the caption beside it
-  home_gallery_2: "Have you met my girlfriend?",
+  home_gallery_2: "Met my girlfriend?, she a little shy",
   // HOME > SNAPSHOTS > gallery picture 3 > the caption beside it
   home_gallery_3: "That should not be here",
   // HOME > SNAPSHOTS > gallery picture 4 > the caption beside it
-  home_gallery_4: "Ever met this couple?",
+  home_gallery_4: "Taunting",
   // HOME > SNAPSHOTS > gallery picture 5 > the caption beside it
-  home_gallery_5: "Absolutely gorgeous",
+  home_gallery_5: "Nawww i'll melt",
   // HOME > SNAPSHOTS > gallery picture 6 > the caption beside it
-  home_gallery_6: "Leaning on each other",
+  home_gallery_6: "Mogged",
   // HOME > SNAPSHOTS > gallery picture 7 > the caption beside it
-  home_gallery_7: "A very close-up moment",
+  home_gallery_7: "Whose tongue is dat?",
   // HOME > SNAPSHOTS > gallery picture 8 > the caption beside it
-  home_gallery_8: "Strike a pose",
+  home_gallery_8: "Nawwww this must be an error, it shouldnt be here!",
   // HOME > SNAPSHOTS > gallery picture 9 > the caption beside it
-  home_gallery_9: "One phone, two heads",
+  home_gallery_9: "Think im scared",
   // HOME > SNAPSHOTS > gallery picture 10 > the caption beside it
-  home_gallery_10: "Already stylish, even then",
+  home_gallery_10: "We dont need words for this one",
   // HOME > SNAPSHOTS > gallery picture 11 > the caption beside it
-  home_gallery_11: "Serious face, big sunglasses",
+  home_gallery_11: "Those glasses still fit you",
 
   // HOME > SNAPSHOTS > the button that goes back one picture
   home_gallery_prev: "Previous",
@@ -323,17 +323,17 @@ window.SITE_TEXT = {
   // PAGE 1 > LINK PREVIEW DESCRIPTION
   index_og_description: "One small question.",
   // PAGE 1 > the small label above the question
-  index_kicker: "Gotham City · Confidential",
+  index_kicker: "Must answer · Confidential",
   // PAGE 1 > the question itself, typed out letter by letter
-  index_question: "Are you Batman?",
+  index_question: "Do you love me more?",
   // PAGE 1 > the small label above the ending
   index_done_kicker: "The truth, at last",
   // PAGE 1 > the big ending line
-  index_done_title: "Only I can be Batman.",
+  index_done_title: "Only I can love you more.",
   // PAGE 1 > the line under the ending
   index_done_body: "Now you may enter.",
   // PAGE 1 > the small note under that line
-  index_done_note: "Your secret is safe with me. The portrait has already told three people. Jerry is waiting on the other side.",
+  index_done_note: "This secret is safe with me. The portrait has already told three people. Jerry is waiting on the other side.",
   // PAGE 1 > the link into the scrapbook
   index_done_link: "Come in",
   // PAGE 1 > the credit line at the bottom left
@@ -352,7 +352,7 @@ window.SITE_TEXT = {
   // 404 > TAB TITLE
   nf_title: "Lost, sorry",
   // 404 > the big line
-  nf_heading: "Oops. I took a wrong turn.",
+  nf_heading: "Oops. I mightve took a wrong turn.",
   // 404 > the sentence under it
   nf_body: "Jerry is very sorry. This page does not exist, but home does.",
   // 404 > the link back to the scrapbook
@@ -408,20 +408,20 @@ window.SITE_TEXT = {
      ======================================================================= */
 
   // GREETING > morning (05:00 to 11:59) > line 1
-  greeting_morning_1: "Good morning, Mimi.",
+  greeting_morning_1: "Good morning!.",
   // GREETING > morning > line 2
-  greeting_morning_2: "Morning, Mimi. I hope today is gentle with you.",
+  greeting_morning_2: "Morning!, have a great day today",
   // GREETING > afternoon (12:00 to 17:59) > line 1
-  greeting_afternoon_1: "Good afternoon, Mimi.",
+  greeting_afternoon_1: "Good afternoon!.",
   // GREETING > afternoon > line 2
-  greeting_afternoon_2: "The afternoon is better with you in it.",
+  greeting_afternoon_2: "This afternoon is better with you in it.",
   // GREETING > evening (18:00 to 22:59) > line 1
   greeting_evening_1: "Good evening, Mimi.",
   // GREETING > evening > line 2
-  greeting_evening_2: "Evening, Mimi. Sit down, stay a while.",
+  greeting_evening_2: "Evening, Mimi. Dont nerd out yet studying.",
   // GREETING > late night (23:00 to 04:59) > line 1
-  greeting_late_1: "Still up, Mimi?",
+  greeting_late_1: "Still up?",
   // GREETING > late night > line 2
-  greeting_late_2: "Still awake, Mimi? So am I."
+  greeting_late_2: "Why you still up yo GO TO BED"
 
 };
