@@ -105,6 +105,7 @@
   const frameInterval = 1000 / 30;
   const jellyReactionRange = 170;
   let paper = document.documentElement.dataset.theme === 'night' ? 0 : 1;
+  let scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
   let textRects = [], lastTextScan = -Infinity;
   let bag = [], lastSpecies = -1, lastCombo = -1;
 
@@ -149,6 +150,9 @@
     canvasHasInk = false;
   }
   window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener('scroll', () => {
+    scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+  }, { passive: true });
   resize();
 
   /* ---------------- fish construction ---------------- */
@@ -394,7 +398,7 @@
       fish.direction = direction;
       fish.speed = baseSpeed * random(0.87, 1.16) * (1.12 - 0.22 * clamp((size - 0.5) / 1.5, 0, 1)) * sp.speed;
       fish.x = direction > 0 ? -w - random(20, 90) - i * 24 * size : width + w + random(20, 90) + i * 24 * size;
-      fish.y = lane + (i - (count - 1) / 2) * spread + random(-9, 9);
+      fish.dy = scrollY + lane + (i - (count - 1) / 2) * spread + random(-9, 9);
       fish.phase = random(0, Math.PI * 2);
       fish.tune = random(0, 100);
       fish.beat = 2.4 + fish.speed / 560;          /* tail beats per second */
@@ -416,7 +420,7 @@
   function drawFish(fish, now) {
     if (now < fish.bornAt) return;
     const age = (now - fish.bornAt) * 0.001;
-    const swimY = fish.y + Math.sin(age * 8.8 + fish.phase) * 3.5 * fish.size;
+    const swimY = (fish.dy - scrollY) + Math.sin(age * 8.8 + fish.phase) * 3.5 * fish.size;
     const tilt = Math.sin(age * 5.4 + fish.phase) * 0.04;
     const fr = Math.floor(age * fish.beat * FRAMES + fish.tune) % FRAMES;
     const hw = (fish.cols * fish.cell) / 2, hh = (fish.rows * fish.cell) / 2;
@@ -474,7 +478,7 @@
         if (now < fish.bornAt) continue;
         fish.x += fish.direction * fish.speed * dt;
         const centerX = fish.x + fish.direction * fish.width * 0.5;
-        const centerY = fish.y + Math.sin((now - fish.bornAt) * 0.0088 + fish.phase) * 4.5;
+        const centerY = (fish.dy - scrollY) + Math.sin((now - fish.bornAt) * 0.0088 + fish.phase) * 4.5;
 
         if (jelly && !school.startleSent && now - lastScareAt > 1250 &&
             Math.hypot(jelly.x - centerX, jelly.y - centerY) < jellyReactionRange) {
