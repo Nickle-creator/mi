@@ -2,72 +2,69 @@
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   /* ------------------------------------------------------------------
-     Pixel/dot-art fish schools — every creature is drawn as small
-     filled squares on the canvas (no font, no fillText). Each species
-     has its own silhouette, internal detail (stripes, spots, belly,
-     fins, tail) and a flapping fin across the frame cycle.
+     Dot-art fish. Only fish, thirteen kinds. Each one is built from a
+     parametric outline (body profile, tail, fins, pattern, eye) on a
+     small grid and drawn as round dots, rim-lit like Jerry. The sprite
+     for every swim frame is painted once onto a tiny offscreen canvas,
+     so each frame on screen is a single drawImage, not hundreds of dots.
+
+     Every fish rolls its own colours: one for the body and a second for
+     the details (fins, stripes, spots, tail), plus its own length, depth,
+     pattern and swim wave.
   ------------------------------------------------------------------- */
 
-  /* colour palette indices: 0 = gold, 1 = teal (matches existing) */
-  /* retro palette: gold, amber, teal, slate, bone, jade, rose, cyan */
-  const NIGHT_COLORS = [
-    [232, 199, 102], [255, 184, 92], [145, 202, 209], [150, 160, 180],
-    [230, 220, 200], [100, 200, 160], [220, 140, 160], [120, 220, 220]
-  ];
-  const PAPER_COLORS = [
-    [41, 32, 27], [90, 60, 30], [44, 74, 134], [40, 45, 55],
-    [90, 80, 70], [30, 90, 70], [120, 40, 60], [30, 80, 100]
-  ];
+  const FRAMES = 6;
 
-  /* a species: grid rows of chars, fin dots with flap, glow flag */
-  /* char legend: . space, # body, s stripe, b belly, t tail,
-     f fin, a accent (bright, non-eye), g glow core */
+  /* body colour + detail colour, night values; paper values are derived */
+  const COMBOS = [
+    { b: [236, 196, 98],  d: [255, 128, 78]  },   /* gold, orange */
+    { b: [118, 198, 206], d: [250, 232, 186] },   /* teal, cream */
+    { b: [232, 132, 132], d: [255, 218, 168] },   /* coral, apricot */
+    { b: [110, 204, 160], d: [244, 226, 120] },   /* jade, lemon */
+    { b: [132, 152, 218], d: [190, 234, 242] },   /* periwinkle, ice */
+    { b: [232, 222, 200], d: [222, 112, 88]  },   /* bone, vermilion */
+    { b: [255, 170, 82],  d: [255, 242, 204] },   /* amber, cream */
+    { b: [176, 142, 216], d: [122, 224, 204] },   /* violet, mint */
+    { b: [100, 190, 236], d: [255, 202, 92]  },   /* sky, saffron */
+    { b: [192, 208, 102], d: [92, 172, 142]  },   /* olive, sea green */
+    { b: [150, 164, 186], d: [240, 200, 120] },   /* slate, honey */
+    { b: [226, 150, 190], d: [150, 226, 226] }    /* orchid, aqua */
+  ];
+  const EYE_NIGHT = [255, 250, 236], EYE_PAPER = [22, 16, 12];
+
+  /* nose-left outline parameters.
+     body/tail: columns. depth: half height in rows. peak: where the body is deepest (0..1).
+     p: roundness of the nose (small = blunt). ped: half height at the tail stalk.
+     tailType: fork | lunate | veil | round, spread: tail half height at its tip,
+     notch: depth of the fork (0..1). dorsal/anal: {a,b,h,shape}. pec: {u,l}. */
   const SPECIES = [
-    { name:'minnow', paletteIndex:0, glow:false, speed:1.0,
-      grid:['          t####          ','         tt#####         ','        ttt######        ','         tt#####         ','          t####          '],
-      fins:[{x:6,y:-1}], finAmp:1 },
-    { name:'sardine', paletteIndex:1, glow:false, speed:1.05,
-      grid:['          t#####         ','         tt######        ','        tttsssss###      ','         tt######        ','          t#####         '],
-      fins:[{x:6,y:-1}], finAmp:1 },
-    { name:'goldfish', paletteIndex:2, glow:true, speed:0.85,
-      grid:['            t######             ','           tt########           ','          ttt###bbb####         ','         tttt############       ','          ttt###bbb####         ','           tt########           ','            t######             ','               ttt              '],
-      fins:[{x:7,y:-1},{x:8,y:-1},{x:9,y:1}], finAmp:2 },
-    { name:'koi', paletteIndex:6, glow:true, speed:0.78,
-      grid:['          t########          ','         tt##########       ','        ttt##ss##ss###      ','       tttt############     ','        ttt##ss##ss###      ','         tt##########       ','          t########          '],
-      fins:[{x:6,y:-1},{x:7,y:-1},{x:8,y:1}], finAmp:2 },
-    { name:'lanternfish', paletteIndex:7, glow:true, speed:0.9,
-      grid:['                    a       ','                   aaa      ','                t########   ','               tt#########  ','              ttt########## ','               tt#########  ','                t########   '],
-      fins:[{x:6,y:-1},{x:7,y:-1}], finAmp:1 },
-    { name:'ribbonfish', paletteIndex:3, glow:false, speed:1.15,
-      grid:[' ttt################################','tttt################################',' ttt################################'],
-      fins:[{x:6,y:-1},{x:12,y:-1},{x:18,y:-1},{x:24,y:-1}], finAmp:1 },
-    { name:'whale', paletteIndex:4, glow:true, speed:0.55,
-      grid:['                t###########                ','               tt#############             ','              ttt###############           ','             tttt###############           ','              ttt###############           ','               tt#############             ','                t###########                ','                  ttt                      '],
-      fins:[{x:9,y:-2},{x:11,y:-2}], finAmp:2 },
-    { name:'shark', paletteIndex:5, glow:false, speed:1.2,
-      grid:['                   t######                  ','                  tt#######                 ','                 ttt########                ',' tttttt####################                 ','                 ttt########                ','                  tt#######                 ','                   t######                  '],
-      fins:[{x:4,y:-2},{x:5,y:-2}], finAmp:1 },
-    { name:'manta', paletteIndex:7, glow:true, speed:0.7,
-      grid:['              ################              ','            ####################            ','          ########################          ','        ############################        ','          ########################          ','            ####################            ','              ################              ','                   tttt                     '],
-      fins:[{x:5,y:1},{x:22,y:1},{x:5,y:-1},{x:22,y:-1}], finAmp:2 },
-    { name:'seahorse', paletteIndex:2, glow:true, speed:0.6,
-      grid:['        ###         ','       #####        ','       ##           ','      ###           ','       ##           ','      ####          ','     ######         ','     ######         ','      ####          ','       ttt          '],
-      fins:[{x:4,y:-1}], finAmp:1 },
-    { name:'eel', paletteIndex:5, glow:true, speed:0.95,
-      grid:[' ttt###########################','tttt#s#s#s#s#s#s#s#s#s#s#s####'],
-      fins:[{x:5,y:-1},{x:11,y:-1},{x:17,y:-1},{x:23,y:-1}], finAmp:1 },
-    { name:'octopus', paletteIndex:6, glow:true, speed:0.65,
-      grid:['         ######         ','       ##########       ','      ############      ','      ##  ##  ##        ','      #    #    #       ','       #    #    #      '],
-      fins:[{x:2,y:1},{x:9,y:1}], finAmp:1 },
-    { name:'angelfish', paletteIndex:0, glow:true, speed:0.82,
-      grid:['            t###            ','           tt#s##          ','          ttt#s###         ','         tttt#s####        ','        ttttt#s#####       ','         tttt#s####        ','          ttt#s###         ','           tt#s##          ','            t###            '],
-      fins:[{x:4,y:-2},{x:4,y:2},{x:5,y:-2},{x:5,y:2}], finAmp:2 },
-    { name:'pufferfish', paletteIndex:3, glow:false, speed:0.72,
-      grid:['            t######            ','           tt########          ','          ttt###ss###          ','         tttt#########         ','          ttt###ss###          ','           tt########          ','            t######            ','             aaaa              '],
-      fins:[{x:6,y:-1},{x:7,y:-1}], finAmp:1 }
+    { name: 'minnow', body: 12, tail: 5, depth: 2.4, peak: 0.4, p: 0.55, ped: 1, tailType: 'fork', spread: 2.6, notch: 0.45,
+      dorsal: { a: 0.38, b: 0.6, h: 1.2, shape: 'tri' }, anal: null, pec: { u: 0.3, l: 2 }, pattern: 'lateral', alt: ['plain', 'speckle'], eyeU: 0.12, wave: 1.1, speed: 1.1 },
+    { name: 'herring', body: 18, tail: 6, depth: 2.7, peak: 0.4, p: 0.5, ped: 1.3, tailType: 'fork', spread: 3.4, notch: 0.5,
+      dorsal: { a: 0.4, b: 0.56, h: 1.4, shape: 'tri' }, anal: { a: 0.68, b: 0.82, h: 1, shape: 'tri' }, pec: { u: 0.27, l: 3 }, pattern: 'lateral', alt: ['backstripes', 'plain'], eyeU: 0.1, wave: 1.3, speed: 1.1 },
+    { name: 'goldfish', body: 16, tail: 11, depth: 5.2, peak: 0.45, p: 0.6, ped: 1.4, tailType: 'veil', spread: 6.2, notch: 0.25,
+      dorsal: { a: 0.2, b: 0.7, h: 3.2, shape: 'sweep' }, anal: { a: 0.62, b: 0.8, h: 2, shape: 'tri' }, pec: { u: 0.3, l: 4 }, pattern: 'plain', alt: ['blotch', 'speckle'], eyeU: 0.12, wave: 1.1, speed: 0.85 },
+    { name: 'clownfish', body: 17, tail: 5, depth: 4.4, peak: 0.5, p: 0.55, ped: 2, tailType: 'round', spread: 3.4, notch: 0,
+      dorsal: { a: 0.15, b: 0.85, h: 1.8, shape: 'long' }, anal: { a: 0.62, b: 0.8, h: 1.2, shape: 'tri' }, pec: { u: 0.3, l: 3 }, pattern: 'bands', alt: ['bands'], eyeU: 0.1, wave: 0.8, speed: 0.95, pal: [0, 2, 5, 6] },
+    { name: 'angelfish', body: 14, tail: 6, depth: 6.4, peak: 0.5, p: 0.7, ped: 1.6, tailType: 'fork', spread: 3, notch: 0.2,
+      dorsal: { a: 0.3, b: 0.8, h: 6, shape: 'sweep' }, anal: { a: 0.35, b: 0.85, h: 5.4, shape: 'sweep' }, pec: { u: 0.3, l: 3 }, pattern: 'stripes2', alt: ['plain', 'bar'], eyeU: 0.14, wave: 0.7, speed: 0.8 },
+    { name: 'pufferfish', body: 14, tail: 4, depth: 6.2, peak: 0.52, p: 0.75, ped: 1.6, tailType: 'round', spread: 2.6, notch: 0,
+      dorsal: { a: 0.6, b: 0.76, h: 1.6, shape: 'tri' }, anal: { a: 0.6, b: 0.74, h: 1.2, shape: 'tri' }, pec: { u: 0.34, l: 4 }, pattern: 'spots', alt: ['speckle', 'plain'], eyeU: 0.16, wave: 0.5, speed: 0.72, spikes: true },
+    { name: 'mackerel', body: 24, tail: 8, depth: 4.4, peak: 0.38, p: 0.5, ped: 1, tailType: 'lunate', spread: 5.2, notch: 0.62,
+      dorsal: { a: 0.3, b: 0.4, h: 2.2, shape: 'tri' }, anal: { a: 0.62, b: 0.7, h: 1.4, shape: 'tri' }, pec: { u: 0.26, l: 3 }, pattern: 'backstripes', alt: ['lateral', 'plain'], eyeU: 0.09, wave: 1, speed: 1.2 },
+    { name: 'butterflyfish', body: 13, tail: 4, depth: 6, peak: 0.5, p: 0.8, ped: 1.5, tailType: 'round', spread: 3,
+      notch: 0, dorsal: { a: 0.2, b: 0.86, h: 2.2, shape: 'long' }, anal: { a: 0.3, b: 0.8, h: 1.8, shape: 'long' }, pec: { u: 0.3, l: 3 }, pattern: 'bar', alt: ['stripes2', 'bands'], eyeU: 0.15, wave: 0.6, speed: 0.78 },
+    { name: 'tang', body: 17, tail: 6, depth: 5.5, peak: 0.5, p: 0.7, ped: 1.3, tailType: 'lunate', spread: 4, notch: 0.5,
+      dorsal: { a: 0.2, b: 0.9, h: 2.2, shape: 'long' }, anal: { a: 0.45, b: 0.9, h: 1.8, shape: 'long' }, pec: { u: 0.3, l: 3 }, pattern: 'lateral', alt: ['plain', 'spots'], eyeU: 0.12, wave: 0.8, speed: 0.9 },
+    { name: 'lanternfish', body: 18, tail: 6, depth: 3.6, peak: 0.4, p: 0.55, ped: 1.2, tailType: 'fork', spread: 3.6, notch: 0.45,
+      dorsal: { a: 0.45, b: 0.58, h: 1.6, shape: 'tri' }, anal: null, pec: { u: 0.28, l: 3 }, pattern: 'plain', alt: ['plain'], eyeU: 0.1, wave: 1, speed: 0.9, lure: true, photo: true },
+    { name: 'koi', body: 22, tail: 9, depth: 5, peak: 0.45, p: 0.55, ped: 1.5, tailType: 'veil', spread: 4.6, notch: 0.3,
+      dorsal: { a: 0.42, b: 0.74, h: 1.6, shape: 'tri' }, anal: { a: 0.62, b: 0.76, h: 1.2, shape: 'tri' }, pec: { u: 0.28, l: 4 }, pattern: 'blotch', alt: ['blotch', 'spots'], eyeU: 0.1, wave: 1.1, speed: 0.78, pal: [5, 1, 10, 2] },
+    { name: 'barracuda', body: 26, tail: 6, depth: 2.7, peak: 0.6, p: 0.42, ped: 1.2, tailType: 'fork', spread: 3.6, notch: 0.45,
+      dorsal: { a: 0.72, b: 0.86, h: 2, shape: 'tri' }, anal: { a: 0.7, b: 0.84, h: 1.6, shape: 'tri' }, pec: { u: 0.28, l: 3 }, pattern: 'bars', alt: ['lateral', 'plain'], eyeU: 0.07, wave: 1.5, speed: 1.25 },
+    { name: 'catfish', body: 20, tail: 7, depth: 3.7, peak: 0.4, p: 0.6, ped: 1.4, tailType: 'round', spread: 3.4, notch: 0,
+      dorsal: { a: 0.32, b: 0.46, h: 2, shape: 'tri' }, anal: { a: 0.5, b: 0.9, h: 1.6, shape: 'long' }, pec: { u: 0.25, l: 3 }, pattern: 'speckle', alt: ['blotch', 'plain'], eyeU: 0.1, wave: 1, speed: 0.85, barbels: true }
   ];
-
-  const GLOW_MODES = ['steady', 'pulse', 'flicker', 'sweep', 'neon'];
 
   const canvas = document.createElement('canvas');
   canvas.id = 'asciiFishSchool';
@@ -84,6 +81,19 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const random = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const cssRgb = (c) => 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+  function hash(x, y, s) {
+    let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177 | 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function noise(x, y, s) {                     /* smooth value noise */
+    const xi = Math.floor(x), yi = Math.floor(y), xf = smooth(x - xi), yf = smooth(y - yi);
+    const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+    return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
+  }
 
   let width = 0, height = 0;
   let schools = [];
@@ -96,20 +106,15 @@
   const jellyReactionRange = 170;
   let paper = document.documentElement.dataset.theme === 'night' ? 0 : 1;
   let textRects = [], lastTextScan = -Infinity;
+  let bag = [], lastSpecies = -1, lastCombo = -1;
 
   const debug = /[?&]fishdebug(?:=|&|$)/.test(location.search);
   if (debug) {
     window.__asciiFish = {
       count: () => schools.reduce((n, s) => n + s.fishes.length, 0),
-      schools: () => schools.length
+      schools: () => schools.length,
+      species: SPECIES.map((s) => s.name)
     };
-  }
-
-  function colorForFish(fish) {
-    const night = NIGHT_COLORS[fish.look.paletteIndex];
-    const paperColor = PAPER_COLORS[fish.look.paletteIndex];
-    const rgb = night.map((v, i) => Math.round(v + (paperColor[i] - v) * paper));
-    return { rgb, css: 'rgb(' + rgb.join(',') + ')' };
   }
 
   function refreshTextRects(now) {
@@ -146,65 +151,243 @@
   window.addEventListener('resize', resize, { passive: true });
   resize();
 
-  function shuffledSpecies() {
-    return SPECIES.map((_, i) => i).sort(() => Math.random() - 0.5);
+  /* ---------------- fish construction ---------------- */
+
+  function nextSpecies() {
+    if (!bag.length) {
+      bag = SPECIES.map((_, i) => i).sort(() => Math.random() - 0.5);
+      if (bag[bag.length - 1] === lastSpecies) bag.unshift(bag.pop());
+    }
+    lastSpecies = bag.pop();
+    return SPECIES[lastSpecies];
   }
 
-  function rollSize() {
-    return Math.exp(random(Math.log(0.7), Math.log(2.4)));
+  function nextCombo(sp) {
+    const pool = sp.pal || COMBOS.map((_, i) => i);
+    let i = pick(pool), guard = 0;
+    while (i === lastCombo && guard++ < 4) i = pick(pool);
+    lastCombo = i;
+    return COMBOS[i];
   }
 
-  function rollLook(size, paletteIndex) {
-    const mode = pick(GLOW_MODES);
-    return {
-      paletteIndex,
-      sat: random(65, 95),
-      baseL: mode === 'neon' ? random(56, 68) : random(46, 62),
-      glowMode: mode,
-      glowBlur: 0,
-      glowAlpha: random(0.55, 0.85),
-      glowSpeed: random(1.2, 3.2),
-      glowDepth: random(0.25, 0.55),
-      bodyAlpha: random(0.62, 0.9) * (size > 1.5 ? 0.92 : 1)
+  function buildFish(sp, size, combo) {
+    const lenK = random(0.9, 1.12), depthK = random(0.9, 1.12);
+    const f = {
+      sp, combo,
+      body: Math.max(8, Math.round(sp.body * lenK)),
+      tail: Math.max(3, Math.round(sp.tail * random(0.9, 1.12))),
+      depth: sp.depth * depthK,
+      wave: sp.wave * random(0.8, 1.25),
+      pattern: Math.random() < 0.3 ? pick(sp.alt) : sp.pattern,
+      seed: Math.floor(random(1, 9999)),
+      bands: Math.random() < 0.5 ? [0.3, 0.56, 0.8] : [0.26, 0.52, 0.78]
     };
+    f.len = f.body + f.tail;
+    f.R = Math.ceil(Math.max(f.depth + (sp.dorsal ? sp.dorsal.h : 0), f.depth + (sp.anal ? sp.anal.h : 0), sp.spread, 5)) + Math.ceil(f.wave) + 3;
+    f.XO = 7;
+    f.cols = f.len + f.XO + 1;
+    f.rows = f.R * 2 + 1;
+    f.size = size;
+    f.dot = Math.max(2, Math.round(2.8 * size));
+    f.cell = f.dot + Math.max(1, Math.round(f.dot * 0.55));
+    f.pad = f.dot * 2;
+    f.grids = [];
+    f.sprites = [[], []];
+    return f;
   }
 
-  function gridDims(sp) {
-    let w = 0, h = sp.grid.length;
-    for (let r of sp.grid) if (r.length > w) w = r.length;
-    return { w, h };
+  function halfBody(f, u) {
+    const sp = f.sp;
+    const k = Math.log(0.5) / Math.log(sp.peak);
+    let h = f.depth * Math.pow(Math.sin(Math.PI * Math.pow(clamp(u, 0, 1), k)), sp.p);
+    if (u > 0.72) h = h + (sp.ped - h) * smooth((u - 0.72) / 0.28);
+    return Math.max(h, 0);
+  }
+
+  /* categories: 1 body, 2 belly, 3 detail, 4 fin, 5 eye, 6 glow */
+  function makeGrid(f, fr) {
+    const sp = f.sp, cols = f.cols, rows = f.rows, R = f.R, XO = f.XO;
+    const g = new Uint8Array(cols * rows);
+    const sh = new Float32Array(cols * rows);
+    const ph = (Math.PI * 2 * fr) / FRAMES;
+    const dy = (x) => {
+      const u = clamp(x / f.len, 0, 1);
+      return Math.round(f.wave * Math.pow(u, 1.45) * Math.sin(ph - x * 0.3));
+    };
+    function set(x, y, cat, shade) {
+      const gx = cols - 1 - (x + XO);               /* mirrored: nose to the right */
+      const gy = y + (x >= 0 ? dy(x) : 0) + R;
+      if (gx < 0 || gx >= cols || gy < 0 || gy >= rows) return;
+      const i = gy * cols + gx;
+      if (g[i] === 5 && cat !== 5) return;
+      g[i] = cat; sh[i] = shade;
+    }
+    const eyeX = Math.round(sp.eyeU * f.body);
+    const tops = [];
+
+    /* body */
+    for (let x = 0; x < f.body; x++) {
+      const u = (x + 0.5) / f.body;
+      const h = halfBody(f, u);
+      if (h < 0.3) continue;
+      const lim = Math.max(0, Math.floor(h - 0.15));
+      tops[x] = lim;
+      for (let y = -lim; y <= lim; y++) {
+        const t = y / Math.max(h, 1);
+        let cat = t > 0.5 ? 2 : 1;
+        const pat = f.pattern;
+        if (pat === 'lateral') { if (y === Math.round(-h * 0.1) && u > 0.14 && u < 0.92) cat = 3; }
+        else if (pat === 'bands') { for (const b of f.bands) if (Math.abs(u - b) * f.body < 1.1) cat = 3; }
+        else if (pat === 'stripes2') { if (Math.abs(u - 0.38) * f.body < 0.65 || Math.abs(u - 0.62) * f.body < 0.65) cat = 3; }
+        else if (pat === 'bar') { if (x >= eyeX - 1 && x <= eyeX) cat = 3; }
+        else if (pat === 'spots') { if (hash(x, y, f.seed) > 0.82 && u > 0.2) cat = 3; }
+        else if (pat === 'speckle') { if (hash(x, y, f.seed) > 0.9) cat = 3; }
+        else if (pat === 'blotch') { if (noise(x * 0.3, y * 0.36, f.seed) > 0.6 && u > 0.12) cat = 3; }
+        else if (pat === 'backstripes') { if (t < -0.1 && t > -0.9 && (x + 2 * y + 40) % 5 === 0 && u > 0.12) cat = 3; }
+        else if (pat === 'bars') { if (x % 5 === 2 && t < 0.35 && u > 0.2) cat = 3; }
+        set(x, y, cat, t);
+      }
+      if (sp.spikes && x % 3 === 1 && u > 0.2 && u < 0.85) { set(x, -lim - 1, 4, 1); set(x, lim + 1, 4, 1); }
+    }
+
+    /* eye */
+    const eh = tops[eyeX] || Math.floor(f.depth);
+    set(eyeX, -Math.round(Math.max(1, eh * 0.35)), 5, 0);
+
+    /* tail */
+    for (let xt = 0; xt < f.tail; xt++) {
+      const x = f.body + xt, v = (xt + 0.5) / f.tail;
+      let ht = sp.ped + (sp.spread - sp.ped) * Math.pow(v, 0.85);
+      if (sp.tailType === 'veil') ht *= 1 + 0.16 * Math.sin(v * 9 + 1);
+      const notch = sp.notch * Math.pow(v, 1.2) * ht;
+      const lim = Math.floor(ht);
+      for (let y = -lim; y <= lim; y++) {
+        if (Math.abs(y) < notch) continue;
+        const outer = Math.abs(y) > ht - 1.2 || v > 0.84;
+        if (xt < 2) set(x, y, 1, y / Math.max(ht, 1)); else set(x, y, 4, outer ? 0.85 : 0.45);
+      }
+    }
+
+    /* dorsal and anal fins */
+    function fin(def, down) {
+      if (!def) return;
+      const x0 = Math.floor(def.a * f.body), x1 = Math.floor(def.b * f.body);
+      for (let x = x0; x <= x1; x++) {
+        const w = (x1 === x0) ? 0.5 : (x - x0) / (x1 - x0);
+        let hh;
+        if (def.shape === 'tri') hh = def.h * (1 - Math.abs(2 * w - 1));
+        else if (def.shape === 'sweep') hh = def.h * (w < 0.18 ? w / 0.18 : 1 - (w - 0.18) / 0.82 * 0.85);
+        else hh = def.h * (0.6 + 0.25 * Math.sin(w * Math.PI));
+        const edge = tops[x] === undefined ? Math.floor(f.depth) : tops[x];
+        const n = Math.round(hh);
+        for (let k = 1; k <= n; k++) set(x, down ? edge + k : -edge - k, 4, k / Math.max(n, 1));
+      }
+    }
+    fin(sp.dorsal, false);
+    fin(sp.anal, true);
+
+    /* pectoral fin, flaps with the swim frame */
+    const flap = [0, 1, 1, 0, -1, -1][fr];
+    const px = Math.round(sp.pec.u * f.body), py = Math.round(f.depth * 0.18);
+    for (let i = 0; i < sp.pec.l; i++) set(px + i, py + Math.round(i * 0.5) + (i > 0 ? flap : 0), 4, 0.6 + i * 0.1);
+
+    /* extras */
+    if (sp.barbels) for (let i = 1; i <= 3; i++) { set(-i, 1 + Math.floor(i / 2), 4, 0.8); set(-i, 2 + Math.floor(i / 2), 4, 0.8); }
+    if (sp.lure) {
+      const lx = Math.round(0.28 * f.body), top = tops[lx] || Math.floor(f.depth);
+      for (let i = 1; i <= 4; i++) set(lx - i, -top - i, 4, 0.9);
+      set(lx - 5, -top - 4, 6, 1); set(lx - 5, -top - 5, 6, 1); set(lx - 4, -top - 5, 6, 1);
+    }
+    if (sp.photo) for (let x = 3; x < f.body - 3; x += 3) { const l = tops[x]; if (l !== undefined) set(x, Math.max(0, l - 1), 6, 1); }
+
+    return { g, sh };
+  }
+
+  /* paint one frame of one theme to an offscreen canvas */
+  function makeSprite(f, fr, theme) {
+    const grid = f.grids[fr] || (f.grids[fr] = makeGrid(f, fr));
+    const { g, sh } = grid;
+    const cols = f.cols, rows = f.rows, cell = f.cell, dot = f.dot, pad = f.pad;
+    const c = document.createElement('canvas');
+    c.width = cols * cell + pad * 2;
+    c.height = rows * cell + pad * 2;
+    const x = c.getContext('2d');
+    const night = theme === 0;
+    const B = night ? f.combo.b : f.combo.b.map((v) => Math.round(v * 0.5));
+    const D = night ? f.combo.d : f.combo.d.map((v) => Math.round(v * 0.42));
+    const BELLY = night ? mix(B, [255, 255, 255], 0.3) : B.map((v) => Math.min(255, Math.round(v * 1.18)));
+    const GLOW = night ? mix(D, [255, 255, 255], 0.45) : D;
+    const EYE = night ? EYE_NIGHT : EYE_PAPER;
+    const boost = night ? 0 : 0.22;
+    const pulse = 0.5 + 0.5 * Math.sin((Math.PI * 2 * fr) / FRAMES);
+
+    function at(gx, gy) { return gx < 0 || gx >= cols || gy < 0 || gy >= rows ? 0 : g[gy * cols + gx]; }
+    function dotAt(cx, cy, r, col, a) {
+      x.globalAlpha = clamp(a, 0, 1);
+      x.fillStyle = cssRgb(col);
+      x.beginPath(); x.arc(cx, cy, r, 0, 6.2832); x.fill();
+    }
+
+    for (let gy = 0; gy < rows; gy++) {
+      for (let gx = 0; gx < cols; gx++) {
+        const cat = g[gy * cols + gx];
+        if (!cat) continue;
+        const cx = pad + gx * cell + cell / 2, cy = pad + gy * cell + cell / 2;
+        const s = sh[gy * cols + gx];
+        if (cat === 1 || cat === 2) {
+          const rim = !at(gx - 1, gy) || !at(gx + 1, gy) || !at(gx, gy - 1) || !at(gx, gy + 1);
+          const lum = (0.8 + 0.28 * s) * (rim ? 1.14 : 1);
+          const base = cat === 2 ? BELLY : B;
+          const col = base.map((v) => clamp(Math.round(v * lum), 0, 255));
+          if (rim && night) dotAt(cx, cy, dot * 1.05, col, 0.14);
+          dotAt(cx, cy, dot * 0.5, col, (rim ? 0.95 : 0.66) + boost);
+        } else if (cat === 3) {
+          dotAt(cx, cy, dot * 0.5, D, 0.9 + boost * 0.5);
+        } else if (cat === 4) {
+          if (s > 0.9 && ((gx + gy) & 1)) continue;
+          dotAt(cx, cy, dot * 0.44, D, 0.55 + 0.3 * s + boost);
+        } else if (cat === 5) {
+          dotAt(cx, cy, dot * 0.55, EYE, 1);
+        } else if (cat === 6) {
+          if (night) dotAt(cx, cy, dot * 1.15, GLOW, 0.16 + 0.12 * pulse);
+          dotAt(cx, cy, dot * 0.44, GLOW, 0.55 + 0.45 * pulse);
+        }
+      }
+    }
+    x.globalAlpha = 1;
+    return { c, ay: pad + f.R * cell + cell / 2, w: c.width };
+  }
+
+  function spriteFor(f, fr, theme) {
+    const list = f.sprites[theme];
+    return list[fr] || (list[fr] = makeSprite(f, fr, theme));
   }
 
   function spawnGroup(now, count) {
     const direction = Math.random() < 0.5 ? 1 : -1;
-    const accentFish = Math.floor(Math.random() * count);
-    const speciesOrder = shuffledSpecies();
-    const swarmType = Math.floor(Math.random() * 3); // 0 tight, 1 loose, 2 mixed
+    const swarmType = Math.floor(Math.random() * 3); /* 0 tight, 1 loose, 2 mixed */
     const lane = random(Math.max(110, height * 0.14), Math.max(160, height * 0.86));
-    const spread = swarmType === 0 ? random(8, 16) : (swarmType === 1 ? random(26, 46) : random(16, 30));
+    const spread = swarmType === 0 ? random(12, 22) : (swarmType === 1 ? random(30, 52) : random(20, 34));
     const baseSpeed = random(650, 1040);
     const school = { fishes: [], direction, startleSent: false };
+    const lead = nextSpecies();
     for (let i = 0; i < count; i++) {
-      const sp = SPECIES[speciesOrder[i % SPECIES.length]];
-      const size = rollSize();
+      const sp = (i === 0 || Math.random() < 0.65) ? lead : nextSpecies();
+      const size = Math.exp(random(Math.log(0.75), Math.log(1.9)));
+      const fish = buildFish(sp, size, nextCombo(sp));
       const delay = i * random(0.035, 0.105);
-      const x = direction > 0
-        ? -random(44, 120) - i * 24 * size
-        : width + random(44, 120) + i * 24 * size;
-      const speed = baseSpeed * random(0.87, 1.16) * (1.12 - 0.22 * clamp((size - 0.5) / 1.5, 0, 1)) * sp.speed;
-      const dims = gridDims(sp);
-      const dot = Math.max(2, Math.round(3 * size));
-      const cell = dot + Math.max(1, Math.round(size + 1));
-      school.fishes.push({
-        species: sp, direction, size, speed, dot, cell,
-        look: rollLook(size, sp.paletteIndex),
-        x, y: lane + (i - (count - 1) / 2) * spread + random(-9, 9),
-        phase: random(0, Math.PI * 2),
-        seed: random(0, 100),
-        bornAt: now + delay * 1000,
-        cols: dims.w, rows: dims.h,
-        width: dims.w * cell
-      });
+      const w = fish.len * fish.cell;
+      fish.width = w;
+      fish.direction = direction;
+      fish.speed = baseSpeed * random(0.87, 1.16) * (1.12 - 0.22 * clamp((size - 0.5) / 1.5, 0, 1)) * sp.speed;
+      fish.x = direction > 0 ? -w - random(20, 90) - i * 24 * size : width + w + random(20, 90) + i * 24 * size;
+      fish.y = lane + (i - (count - 1) / 2) * spread + random(-9, 9);
+      fish.phase = random(0, Math.PI * 2);
+      fish.tune = random(0, 100);
+      fish.beat = 2.4 + fish.speed / 560;          /* tail beats per second */
+      fish.bodyAlpha = random(0.78, 1) * (size > 1.5 ? 0.9 : 1);
+      fish.bornAt = now + delay * 1000;
+      school.fishes.push(fish);
     }
     schools.push(school);
     nextSchoolAt = now + random(1800, 2900);
@@ -217,134 +400,33 @@
     return { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.31 };
   }
 
-  function glowAt(look, age, col, cols) {
-    const t = age * look.glowSpeed;
-    switch (look.glowMode) {
-      case 'pulse': {
-        const p = 0.5 + 0.5 * Math.sin(t);
-        return { lift: (p - 0.5) * 0.5 * look.glowDepth, alpha: 0.7 + 0.3 * p };
-      }
-      case 'flicker': {
-        const f = Math.sin(t * 3.1 + col * 1.9) * Math.sin(t * 1.7 + col * 0.6);
-        const on = f > 0.15 ? 1 : 0.2;
-        return { lift: (on - 0.5) * 0.4 * look.glowDepth, alpha: 0.65 + 0.35 * on };
-      }
-      case 'sweep': {
-        const head = ((t * 0.28) % 1.6) * (cols + 2) - 1;
-        const d = Math.abs(col - head);
-        const band = Math.exp(-d * d / 2.2);
-        return { lift: band * 0.35 * look.glowDepth, alpha: 0.6 + 0.4 * band };
-      }
-      case 'neon':
-        return { lift: 0.12 + 0.06 * Math.sin(t * 0.6), alpha: 1 };
-      default:
-        return { lift: 0, alpha: 0.9 };
-    }
-  }
-
-  function frameIndex(fish, now) {
-    const age = (now - fish.bornAt) * 0.001;
-    // 2 fin positions, beat ~6 Hz
-    return Math.floor(age * 6 + fish.seed) & 1;
-  }
-
   function drawFish(fish, now) {
     if (now < fish.bornAt) return;
-    const look = fish.look;
-    const sp = fish.species;
     const age = (now - fish.bornAt) * 0.001;
-    const swimY = fish.y + Math.sin(age * 8.8 + fish.phase) * 4.5 * fish.size;
-    const tilt = Math.sin(age * 5.4 + fish.phase) * 0.045;
-    const color = colorForFish(fish);
-    const dot = fish.dot;
-    const cell = fish.cell;
-    const cols = fish.cols, rows = fish.rows;
-    const fi = frameIndex(fish, now);
-    const tailWag = Math.round(Math.sin(age * 9 + fish.phase) * cell * 0.45);
-
-    const boxTop = swimY - (rows * cell) / 2 - 4;
-    const boxBottom = swimY + (rows * cell) / 2 + 4;
-    const boxLeft = fish.x - (cols * cell) / 2 - 4;
-    const boxRight = fish.x + (cols * cell) / 2 + 4;
-    const overText = overlapsText(boxLeft, boxTop, boxRight, boxBottom);
+    const swimY = fish.y + Math.sin(age * 8.8 + fish.phase) * 3.5 * fish.size;
+    const tilt = Math.sin(age * 5.4 + fish.phase) * 0.04;
+    const fr = Math.floor(age * fish.beat * FRAMES + fish.tune) % FRAMES;
+    const hw = (fish.cols * fish.cell) / 2, hh = (fish.rows * fish.cell) / 2;
+    const overText = overlapsText(fish.x - hw, swimY - hh, fish.x + hw, swimY + hh);
+    const shimmer = 0.9 + 0.1 * Math.sin(age * 2.6 + fish.tune);
+    const a = fish.bodyAlpha * shimmer * (overText ? 0.5 : 1);
 
     ctx.save();
     ctx.translate(fish.x, swimY);
     if (fish.direction < 0) ctx.scale(-1, 1);
     ctx.rotate(tilt);
-
-    ctx.shadowColor = color.css;
-    ctx.shadowBlur = Math.max(3, 7 * fish.size);
-    // body dots
-    for (let r = 0; r < rows; r++) {
-      const row = sp.grid[r] || '';
-      for (let c = 0; c < cols; c++) {
-        const ch = c < row.length ? row[c] : '.';
-        if (ch === '.' || ch === ' ') continue;
-        const phase = cols > 1 ? c / (cols - 1) : 0.5;
-        const g = glowAt(look, age, c, cols);
-        const shimmer = 3 * Math.sin(age * 3.2 + c * 0.7 + r);
-        const nightL = clamp(look.baseL + shimmer + g.lift * 30, 40, 80) * 0.92;
-        const paperL = clamp(nightL * 0.48, 14, 34);
-        const brightness = (nightL / 50) + (paperL / 25 - nightL / 50) * paper;
-
-        let typeMul = 1;
-        if (ch === 's') typeMul = 0.9;
-        else if (ch === 'b') typeMul = 1.05;
-        else if (ch === 't') typeMul = 0.85;
-        else if (ch === 'a' || ch === 'g') typeMul = 1.0;
-
-        const alphaBase = look.bodyAlpha * g.alpha * typeMul;
-        let alpha = clamp((alphaBase + 0.18 * paper) * brightness, 0.2, 0.95);
-        if (overText) alpha *= 0.5;
-
-        const L = clamp(look.baseL + shimmer * 0.2, 28, 62);
-        const rgb = color.rgb.map((v) => clamp(Math.round(v * (0.85 + 0.25 * (L / 50))), 0, 255));
-
-        const px = Math.round((c - cols / 2) * cell) + (ch === 't' ? tailWag : 0);
-        const py = Math.round((r - rows / 2) * cell);
-        ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
-        // soft glow halo
-        ctx.globalAlpha = clamp(alpha * 0.5, 0.18, 0.6);
-        ctx.fillRect(px - 2, py - 2, dot + 4, dot + 4);
-        ctx.globalAlpha = alpha;
-        ctx.fillRect(px, py, dot, dot);
-
-        // subtle core detail (not over-bright)
-        if (sp.glow && (ch === 'g' || ch === 'a')) {
-          ctx.globalAlpha = clamp(alpha * 0.35, 0.04, 0.22);
-          ctx.fillRect(px, py, dot, dot);
-        }
-      }
+    if (paper < 0.995) {
+      const s = spriteFor(fish, fr, 0);
+      ctx.globalAlpha = a * (1 - paper);
+      ctx.drawImage(s.c, -s.w / 2, -s.ay);
     }
-
-    // fins: illuminated details for depth
-    const flap = fi === 0 ? -cell : cell;
-    for (const fd of sp.fins) {
-      const phase = cols > 1 ? fd.x / (cols - 1) : 0.5;
-      const g = glowAt(look, age, fd.x, cols);
-      const shimmer = 4 * Math.sin(age * 4 + fd.x * 0.7);
-      const nightL = clamp(look.baseL + 18 + shimmer + g.lift * 25, 42, 78) * 0.85;
-      const paperL = clamp(nightL * 0.48, 18, 38);
-      const brightness = (nightL / 55) + (paperL / 28 - nightL / 55) * paper;
-      let alpha = clamp((0.7 + look.bodyAlpha * g.alpha * 0.8 + 0.22 * paper) * brightness, 0.4, 0.98);
-      if (overText) alpha *= 0.5;
-      const rgb = color.rgb.map((v) => clamp(Math.round(v * 1.05), 0, 255));
-      ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
-      ctx.globalAlpha = alpha;
-      const px = Math.round((fd.x - cols / 2) * cell);
-      const py = Math.round((fd.y - rows / 2) * cell + flap);
-      ctx.fillRect(px, py, dot, dot);
-      // fin highlight dot
-      ctx.globalAlpha = clamp(alpha * 0.5, 0.1, 0.45);
-      ctx.fillRect(px, py - (fi === 0 ? 1 : -1), dot, dot);
+    if (paper > 0.005) {
+      const s = spriteFor(fish, fr, 1);
+      ctx.globalAlpha = a * paper;
+      ctx.drawImage(s.c, -s.w / 2, -s.ay);
     }
-
-    ctx.shadowBlur = 0;
     ctx.restore();
   }
-
-  function frameRateSeed(seed) { return 95 + (seed % 5) * 20; }
 
   function animate(now) {
     frameHandle = 0;
@@ -392,7 +474,8 @@
 
         drawFish(fish, now);
         drewFish = true;
-        const offscreen = fish.direction > 0 ? fish.x > width + fish.width + 90 : fish.x < -fish.width - 90;
+        const off = fish.width + 120;
+        const offscreen = fish.direction > 0 ? fish.x > width + off : fish.x < -off;
         if (offscreen) school.fishes.splice(i, 1);
       }
       if (!school.fishes.length) schools.splice(s, 1);
@@ -400,6 +483,24 @@
 
     canvasHasInk = drewFish;
     if (!frameHandle) frameHandle = requestAnimationFrame(animate);
+  }
+
+  if (debug) {
+    /* ?fishdebug: window.__asciiFish.sheet(theme, frame) returns a canvas with every kind once */
+    window.__asciiFish.sheet = (theme, fr) => {
+      const out = document.createElement('canvas');
+      out.width = 1180; out.height = 14 * 130;
+      const o = out.getContext('2d');
+      SPECIES.forEach((sp, i) => {
+        const f = buildFish(sp, 1.4, COMBOS[i % COMBOS.length]);
+        const s = spriteFor(f, fr || 0, theme);
+        o.drawImage(s.c, 20, i * 130 + 10);
+        const f2 = buildFish(sp, 1.4, COMBOS[(i + 5) % COMBOS.length]);
+        const s2 = spriteFor(f2, (fr || 0) + 3, theme);
+        o.drawImage(s2.c, 520, i * 130 + 10);
+      });
+      return out;
+    };
   }
 
   frameHandle = requestAnimationFrame(animate);
