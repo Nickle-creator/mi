@@ -1,0 +1,54 @@
+name: fish page space
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fish-page.yml']
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: edit
+        run: |
+          python3 - <<'PY'
+          p='fish-school.js'
+          s=open(p,encoding='utf-8').read()
+          s=s.replace(
+          "  let paper = document.documentElement.dataset.theme === 'night' ? 0 : 1;",
+          "  let paper = document.documentElement.dataset.theme === 'night' ? 0 : 1;\n  let scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;")
+          s=s.replace(
+          "      fish.y = lane + (i - (count - 1) / 2) * spread + random(-9, 9);",
+          "      fish.dy = scrollY + lane + (i - (count - 1) / 2) * spread + random(-9, 9);")
+          s=s.replace(
+          "    const swimY = fish.y + Math.sin(age * 8.8 + fish.phase) * 3.5 * fish.size;",
+          "    const swimY = (fish.dy - scrollY) + Math.sin(age * 8.8 + fish.phase) * 3.5 * fish.size;")
+          s=s.replace(
+          "        const centerY = fish.y + Math.sin((now - fish.bornAt) * 0.0088 + fish.phase) * 4.5;",
+          "        const centerY = (fish.dy - scrollY) + Math.sin((now - fish.bornAt) * 0.0088 + fish.phase) * 4.5;")
+          s=s.replace(
+          "  window.addEventListener('resize', resize, { passive: true });\n  resize();",
+          "  window.addEventListener('resize', resize, { passive: true });\n  window.addEventListener('scroll', () => {\n    scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;\n  }, { passive: true });\n  resize();")
+          open(p,'w',encoding='utf-8').write(s)
+
+          h='home.html'
+          t=open(h,encoding='utf-8').read()
+          t=t.replace('fish-school.js?v=dotfish-2','fish-school.js?v=dotfish-3')
+          open(h,'w',encoding='utf-8').write(t)
+          print('done')
+          PY
+          node --check fish-school.js
+          grep -n "dotfish" home.html
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add fish-school.js home.html
+          git commit -m "Tie fish to the page like the balloons" || echo "nothing to commit"
+          git push
+      - name: remove workflow
+        run: |
+          git rm .github/workflows/fish-page.yml
+          git commit -m "Remove fish-page workflow" || echo "nothing"
+          git push
