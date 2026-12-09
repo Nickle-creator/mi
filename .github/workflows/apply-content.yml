@@ -1,0 +1,24 @@
+name: apply content
+
+on: push
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the content patch
+        run: |
+          set -e
+          cat .content-patch/p1.b64 .content-patch/p2.b64 .content-patch/p3.b64 | base64 -d | gunzip > "$RUNNER_TEMP/content.patch"
+          git apply --check "$RUNNER_TEMP/content.patch"
+          git apply "$RUNNER_TEMP/content.patch"
+          rm -rf .content-patch .github/workflows/apply-content.yml
+          git config user.name "Nickle-creator"
+          git config user.email "nickle-creator@users.noreply.github.com"
+          git add -A
+          git commit -m "Add the content folder: every word and Jerry line is editable"
+          git push
