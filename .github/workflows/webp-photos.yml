@@ -1,0 +1,45 @@
+name: webp photos
+
+on: push
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Convert photos to WebP and update the page
+        run: |
+          set -e
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import glob, os
+          total_in = total_out = 0
+          names = sorted(glob.glob('*.jpeg'))
+          for f in names:
+              im = Image.open(f)
+              icc = im.info.get('icc_profile')
+              out = os.path.splitext(f)[0] + '.webp'
+              kw = {'quality': 82, 'method': 6}
+              if icc:
+                  kw['icc_profile'] = icc
+              im.convert('RGB').save(out, 'WEBP', **kw)
+              total_in += os.path.getsize(f)
+              total_out += os.path.getsize(out)
+              print(f, '->', out, os.path.getsize(out))
+          html = open('home.html', encoding='utf-8').read()
+          for f in names:
+              html = html.replace(f, os.path.splitext(f)[0] + '.webp')
+          open('home.html', 'w', encoding='utf-8').write(html)
+          print('TOTAL', total_in, '->', total_out)
+          PY
+          grep -c '\.jpeg' home.html || true
+          rm -f .github/workflows/webp-photos.yml
+          git config user.name "Nickle-creator"
+          git config user.email "nickle-creator@users.noreply.github.com"
+          git add -A
+          git commit -m "Use WebP for the photos: same size, smaller files"
+          git push
