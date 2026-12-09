@@ -1,0 +1,25 @@
+name: fix eileen
+
+on: push
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix the song name and refresh the cache version
+        run: |
+          set -e
+          sed -i 's/Cone on Eileen/Come on Eileen/' content/site-text.js
+          sed -i 's/site-text.js?v=1/site-text.js?v=2/' home.html index.html 404.html
+          grep -n 'home_music_play_label' content/site-text.js
+          grep -n 'site-text.js?v=' home.html index.html 404.html
+          rm -f .github/workflows/fix-eileen.yml
+          git config user.name "Nickle-creator"
+          git config user.email "nickle-creator@users.noreply.github.com"
+          git add -A
+          git commit -m "Fix the song name: Come on Eileen"
+          git push
