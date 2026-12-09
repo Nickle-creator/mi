@@ -190,7 +190,7 @@
     f.size = size;
     f.dot = Math.max(2, Math.round(2.8 * size));
     f.cell = f.dot + Math.max(1, Math.round(f.dot * 0.55));
-    f.pad = f.dot * 2;
+    f.pad = Math.round(f.dot * 3.6);
     f.grids = [];
     f.sprites = [[], []];
     return f;
@@ -328,6 +328,21 @@
       x.beginPath(); x.arc(cx, cy, r, 0, 6.2832); x.fill();
     }
 
+    /* light given off: soft overlapping halos under every dot */
+    const gk = night ? 1 : 0.35;
+    for (let gy = 0; gy < rows; gy++) {
+      for (let gx = 0; gx < cols; gx++) {
+        const cat = g[gy * cols + gx];
+        if (!cat || cat === 5) continue;
+        const cx = pad + gx * cell + cell / 2, cy = pad + gy * cell + cell / 2;
+        const col = cat === 6 ? GLOW : (cat === 3 || cat === 4) ? D : (cat === 2 ? BELLY : B);
+        const big = cat === 6 ? 2.6 : (cat === 4 ? 1.7 : 1.9);
+        const al = cat === 6 ? 0.2 : (cat === 4 ? 0.04 : 0.1);
+        dotAt(cx, cy, dot * big, col, al * gk);
+        dotAt(cx, cy, dot * big * 0.55, col, al * 1.1 * gk);
+      }
+    }
+
     for (let gy = 0; gy < rows; gy++) {
       for (let gx = 0; gx < cols; gx++) {
         const cat = g[gy * cols + gx];
@@ -336,11 +351,10 @@
         const s = sh[gy * cols + gx];
         if (cat === 1 || cat === 2) {
           const rim = !at(gx - 1, gy) || !at(gx + 1, gy) || !at(gx, gy - 1) || !at(gx, gy + 1);
-          const lum = (0.8 + 0.28 * s) * (rim ? 1.14 : 1);
+          const lum = (night ? 0.95 : 0.8) + 0.3 * s + (rim ? 0.16 : 0);
           const base = cat === 2 ? BELLY : B;
           const col = base.map((v) => clamp(Math.round(v * lum), 0, 255));
-          if (rim && night) dotAt(cx, cy, dot * 1.05, col, 0.14);
-          dotAt(cx, cy, dot * 0.5, col, (rim ? 0.95 : 0.66) + boost);
+                    dotAt(cx, cy, dot * 0.5, col, (rim ? 1 : 0.8) + boost);
         } else if (cat === 3) {
           dotAt(cx, cy, dot * 0.5, D, 0.9 + boost * 0.5);
         } else if (cat === 4) {
@@ -349,8 +363,7 @@
         } else if (cat === 5) {
           dotAt(cx, cy, dot * 0.55, EYE, 1);
         } else if (cat === 6) {
-          if (night) dotAt(cx, cy, dot * 1.15, GLOW, 0.16 + 0.12 * pulse);
-          dotAt(cx, cy, dot * 0.44, GLOW, 0.55 + 0.45 * pulse);
+                    dotAt(cx, cy, dot * 0.44, GLOW, 0.55 + 0.45 * pulse);
         }
       }
     }
@@ -407,9 +420,8 @@
     const tilt = Math.sin(age * 5.4 + fish.phase) * 0.04;
     const fr = Math.floor(age * fish.beat * FRAMES + fish.tune) % FRAMES;
     const hw = (fish.cols * fish.cell) / 2, hh = (fish.rows * fish.cell) / 2;
-    const overText = overlapsText(fish.x - hw, swimY - hh, fish.x + hw, swimY + hh);
-    const shimmer = 0.9 + 0.1 * Math.sin(age * 2.6 + fish.tune);
-    const a = fish.bodyAlpha * shimmer * (overText ? 0.5 : 1);
+    const shimmer = 0.88 + 0.12 * Math.sin(age * 2.6 + fish.tune);
+    const a = fish.bodyAlpha * shimmer * 1;
 
     ctx.save();
     ctx.translate(fish.x, swimY);
@@ -418,7 +430,9 @@
     if (paper < 0.995) {
       const s = spriteFor(fish, fr, 0);
       ctx.globalAlpha = a * (1 - paper);
+      ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(s.c, -s.w / 2, -s.ay);
+      ctx.globalCompositeOperation = 'source-over';
     }
     if (paper > 0.005) {
       const s = spriteFor(fish, fr, 1);
@@ -452,7 +466,6 @@
 
     if (schools.length || canvasHasInk) ctx.clearRect(0, 0, width, height);
     let drewFish = false;
-    if (schools.length) refreshTextRects(now);
     const jelly = jellyCenter();
     for (let s = schools.length - 1; s >= 0; s--) {
       const school = schools[s];
