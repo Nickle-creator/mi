@@ -638,8 +638,17 @@
     }
   }
 
+  /* The masthead is fixed to the top of the window, so Jerry must never rise
+     above its bottom edge: there he would be cut off and read as a small
+     blob. minY() is the lowest top edge he is allowed to have. */
+  const mastEl = document.querySelector('.mast');
+  const minY = () => {
+    const box = mastEl && mastEl.getBoundingClientRect();
+    const bar = box && box.height ? box.bottom : 0;
+    return Math.max(58, Math.round(bar) + 6);
+  };
   const maxX = () => Math.max(8, window.innerWidth - W * SCALE - 8);
-  const maxY = () => Math.max(58, window.innerHeight - H * SCALE - 12);
+  const maxY = () => Math.max(minY() + 12, window.innerHeight - H * SCALE - 12);
   const depthOnPage = () => {
     const range = document.documentElement.scrollHeight - window.innerHeight;
     return range > 0 ? clamp(window.scrollY / range, 0, 1) : 0;
@@ -1750,7 +1759,7 @@
   }, { passive: true });
   window.addEventListener('resize', () => {
     currentX = clamp(currentX, 8, maxX());
-    currentY = clamp(currentY, 26, maxY());
+    currentY = clamp(currentY, minY(), maxY());
     readjustIdleAnchor();
     positionDialogue();
   }, { passive: true });
@@ -1760,7 +1769,7 @@
   scrollDepth = initialDepth;
   diving = !reducedMotion && window.scrollY > 4;
   currentX = maxX() * 0.62;
-  currentY = arrivalIntro ? maxY() : (diving ? 48 + initialDepth * (maxY() - 48) : Math.max(26, window.innerHeight * 0.035));
+  currentY = arrivalIntro ? maxY() : (diving ? minY() + initialDepth * (maxY() - minY()) : Math.max(minY(), window.innerHeight * 0.035));
   prevX = currentX; prevY = currentY;
   readjustIdleAnchor();
   const firstIntroProgress = introProgress(performance.now());
@@ -1785,9 +1794,10 @@
     const leg = Math.floor(route);
     const phase = route - leg;
     const eased = smooth(0, 1, phase);
+    const top = minY();
     const corners = [
-      [8, 58],
-      [maxX(), 58],
+      [8, top],
+      [maxX(), top],
       [maxX(), maxY()],
       [8, maxY()]
     ];
@@ -1798,7 +1808,7 @@
     targetX = from[0] + (to[0] - from[0]) * eased + (to[0] === from[0] ? arc * arcSign : 0);
     targetY = from[1] + (to[1] - from[1]) * eased + (to[1] === from[1] ? arc * arcSign : 0);
     targetX = clamp(targetX, 8, maxX());
-    targetY = clamp(targetY, 8, maxY());
+    targetY = clamp(targetY, minY(), maxY());
     targetScale = 1;
 
     const follow = holdStill ? 0 : diving ? 1 - Math.exp(-dt * 1.8) : 1 - Math.exp(-dt * 1.65);
@@ -1807,7 +1817,7 @@
     const decay = Math.exp(-dt * 2.4);
     dartVX *= decay; dartVY *= decay;
     currentX = clamp(currentX, 8, maxX());
-    currentY = clamp(currentY, 8, maxY());
+    currentY = clamp(currentY, minY(), maxY());
     const intro = introProgress(now);
     const introOffset = arrivalIntro && !reducedMotion ? (1 - intro) * (window.innerWidth + W * SCALE) : 0;
     const introScale = arrivalIntro && !reducedMotion ? 0.76 + 0.24 * intro : targetScale;
